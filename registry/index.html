@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#151f3a"><title>Атлас ЦМПОН · ФТТ ГИС ЦАП 5.8</title><link rel="stylesheet" href="styles.css?v=5.7-quality2"><link rel="stylesheet" href="resources.css?v=58"><link rel="stylesheet" href="winter-art.css?v=1"><link rel="stylesheet" href="winter-effects.css?v=58"><script defer src="read-data.js?v=5.8"></script><script defer src="detail.js?v=5.8"></script><script defer src="app.js?v=5.8"></script><script defer src="winter-art.js?v=1"></script><script type="module" src="winter-effects.mjs?v=58" data-winter-effects data-right-switch="true"></script></head>
+<body>
+<a class="skip" href="#workspace">К рабочей области</a>
+<div class="shell">
+<aside class="sidebar" id="sidebar" aria-label="Основная навигация">
+  <div class="winter-accent" aria-hidden="true"><span class="fir-twig twig-one"></span><span class="fir-twig twig-two"></span><span class="fir-twig twig-three"></span><span class="winter-thread"></span><span class="winter-bauble"></span></div>
+  <a class="brand" href="#map" aria-label="Карта требований"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>СУТ<span class="brand-project">ГИС ЦАП</span></span></a>
+  <div class="nav-caption">Рабочая область</div>
+  <nav class="navigation"><a href="#map" data-view="map"><i data-icon="map"></i>Карта требований</a><a href="#registry" data-view="registry"><i data-icon="list"></i>Реестр</a><a href="#questions" data-view="questions"><i data-icon="question"></i>Вопросы к коллегам</a></nav>
+  <div class="nav-caption author-caption">Аналитики</div><div class="author-nav" id="authorNav"></div>
+  <div class="sidebar-end"><nav class="project-links" aria-label="Другие ресурсы проекта"><a href="../atlas.html#cmpon/map">Сопоставление от 02.11</a><a href="./resources.html">Ресурсы проекта</a></nav><button id="methodBtn"><i data-icon="book"></i>Методика оценки</button><div class="version"><i></i>ФТТ ГИС ЦАП <b id="version">5.8</b></div></div>
+</aside>
+<button class="scrim" id="scrim" aria-label="Закрыть меню" hidden></button>
+<main class="workspace" id="workspace" tabindex="-1">
+<header class="topbar"><div class="path"><button class="icon-btn mobile-toggle" id="mobileToggle" aria-label="Открыть меню"><i data-icon="menu"></i></button><span>ГИС ЦАП</span><i data-icon="chevron"></i><strong id="crumb">Карта требований</strong></div>
+<div class="search-wrap"><i data-icon="search"></i><input id="search" type="search" autocomplete="off" aria-label="Поиск по коду, тексту и автору" title="Поиск по номеру из прежней редакции: 5.7: 7.15.149" placeholder="Найти код или текст"><kbd>/</kbd></div></header>
+<div class="workspace-inner">
+<div id="loading" role="status">Открываем реестр требований…</div>
+<div id="app" hidden>
+<section class="intro"><div><h1 id="viewTitle">Карта требований</h1><p id="viewDesc"></p></div><button id="filtersBtn" class="btn-filter" aria-expanded="false" aria-controls="filters"><i data-icon="filter"></i>Фильтры<span id="filterCount" hidden></span></button></section>
+<form class="filter-panel" id="filters" hidden><label>Раздел<select id="sectionFilter"></select></label><label>Аналитик<select id="authorFilter"></select></label><label>Критерий<select id="criterionFilter"></select></label><label>Оценка<select id="statusFilter"></select></label><label>Покрытие<select id="coverageFilter"></select></label><button type="button" class="text-btn" id="resetFilters">Сбросить</button></form>
+<div id="activeFilters" class="active-filters"></div>
+<div id="stats" class="stats"></div>
+<div id="mainViews">
+<div id="mapView" class="map-layout">
+<section class="panel map-panel">
+  <div class="panel-head"><div class="panel-title"><i data-icon="map"></i><h2>Топография требований</h2></div><div class="zoom" aria-label="Размер ячейки"><button id="zoomOut" aria-label="Уменьшить ячейки">−</button><span id="zoomValue">100%</span><button id="zoomIn" aria-label="Увеличить ячейки">+</button></div></div>
+  <div class="map-tools"><div class="segmented" aria-label="Группировка"><button data-group="section">По разделам</button><button data-group="author">По аналитикам</button></div><label class="criterion-picker"><i data-icon="palette"></i><span class="sr">Цвет по критерию</span><select id="mapCriterion"></select></label></div>
+  <div id="legend" class="legend" role="group" aria-label="Требования по оценкам. Выберите статус для фильтрации"></div><div id="mapGroups" class="map-groups"></div>
+</section>
+<aside class="insights"><section class="panel quality-panel"><div class="panel-head"><div class="panel-title"><i data-icon="chart"></i><h2>Качество требований</h2></div></div><div class="quality-content"><div class="muted" id="qualityScope"></div><div id="qualityBars"></div><p class="quality-help">«К разбору» включает замечания и выявленные дефекты.</p><div class="coverage-stats"><h3>Рецензии и испытания</h3><div id="coverageCriterion" class="coverage-criterion"></div><div id="workCoverage"></div></div></div></section>
+<section class="panel attention"><div class="panel-head"><div class="panel-title"><i data-icon="question"></i><h2>На уточнение</h2></div></div><div id="attentionList"></div><a href="#questions" class="panel-link">Все вопросы к коллегам</a></section></aside>
+</div>
+<section class="panel reg-panel" id="registryView" hidden><div class="panel-head"><div class="panel-title"><i data-icon="list"></i><h2>Требования</h2></div><span class="muted" id="regCount"></span></div><div id="registry"></div><div class="pagination" id="pagination"></div></section>
+<section class="questions-layout" id="questionsView" hidden><div id="questions"></div></section>
+</div></div></div></main></div>
+<div class="map-tip" role="tooltip" id="mapTip" hidden></div>
+<dialog id="detailDialog" class="detail-dialog" aria-label="Карточка требования"><div id="detail"></div></dialog>
+<dialog id="methodDialog" class="method-dialog" aria-label="Методика оценки"><div class="method-heading"><h2>Методика оценки</h2><button class="icon-btn" id="methodClose" aria-label="Закрыть">×</button></div><div id="methodBody"></div></dialog>
+<noscript>Для открытия интерактивной карты включите JavaScript.</noscript>
+</body></html>

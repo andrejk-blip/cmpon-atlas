@@ -1,0 +1,88 @@
+.winter-field-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  pointer-events: none;
+  contain: strict;
+}
+.winter-field-canvas[hidden], .winter-field-globe[hidden],
+.winter-field-switch[hidden], body.menu-open .winter-field-canvas { display: none; }
+
+/* The Atlas header uses its own little version of the tree ornament. */
+#atlas-winter-control { display: inline-flex; flex: 0 0 auto; align-items: center; }
+button.winter-field-globe {
+  position: relative; display: grid; place-items: center;
+  width: 46px; height: 48px; box-sizing: border-box; padding: 0;
+  border: 0; border-radius: 12px; background: transparent; cursor: pointer;
+  color: inherit; box-shadow: none;
+}
+button.winter-field-globe:hover { background: rgba(122, 169, 161, .12); }
+button.winter-field-globe.winter-field-fixed {
+  position: fixed; top: 10px; right: 14px; z-index: 15; background: #f2f6f0ed;
+}
+.winter-field-globe:focus-visible, .winter-field-switch:focus-visible {
+  outline: 2px solid #47837b; outline-offset: 2px;
+}
+.winter-field-ornament {
+  position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 0;
+  pointer-events: none;
+}
+.winter-field-ornament img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.winter-field-ornament:not(.with-image)::before {
+  content: ''; display: block; position: absolute; top: 1px; left: calc(50% - 3px);
+  width: 6px; height: 11px; border: 1px solid #95703f; border-radius: 50%;
+}
+.winter-field-ornament:not(.with-image)::after {
+  content: '✦'; position: absolute; left: calc(50% - 16px); top: 9px; display: grid; place-items: center;
+  width: 32px; height: 33px; color: #f3d78c; border-radius: 50%; font-size: 19px;
+  background: radial-gradient(circle at 30% 23%, #e7f0d9 0%, #4e9586 18%, #205657 51%, #173446 83%, #ad8d53 100%);
+  box-shadow: inset 0 0 1px #c8bb80, 0 2px 3px #1e393328;
+}
+[data-winter-toggle][aria-pressed='false'] .winter-field-ornament { filter: saturate(.6); }
+.solstice-globe[data-winter-toggle][aria-pressed='false'],
+.solstice-globe[data-winter-toggle][aria-pressed='false'] .solstice-spark { animation: none !important; }
+.solstice-globe[data-winter-toggle][aria-pressed='false'] .solstice-spark { opacity: 0; }
+.solstice-globe[data-winter-toggle][aria-pressed='false'] img { filter: saturate(.65) drop-shadow(0 4px 7px #05111e35); }
+@keyframes winter-field-sway {
+  0%, 15%, 100% { transform: rotate(0); }
+  32% { transform: rotate(3deg); }
+  61% { transform: rotate(-2.4deg); }
+  83% { transform: rotate(.7deg); }
+}
+@media(prefers-reduced-motion: no-preference) {
+  .winter-field-globe[aria-pressed='true'] .winter-field-ornament {
+    animation: winter-field-sway 5.8s ease-in-out infinite;
+  }
+  .solstice-globe[data-winter-toggle][aria-pressed='true']:not(.is-lit) {
+    animation: winter-field-sway 7s ease-in-out infinite;
+  }
+}
+.topbar:has(.winter-field-switch) .search-wrap { margin-inline-start: auto; }
+button.winter-field-switch {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; gap: .35rem;
+  min-height: 2.15rem; padding: .24rem .6rem; color: #335e64; background: #f1f8f6;
+  border: 1px solid #c9e0da; border-radius: 2rem; line-height: 1.1; cursor: pointer;
+  font-family: inherit; font-size: .76rem; font-weight: 600;
+}
+.winter-field-switch:hover { background: #e7f3ed; }
+.winter-field-switch i {
+  width: 1.25rem; height: .74rem; padding: 2px; display: flex; box-sizing: border-box;
+  align-items: center; border-radius: 1rem; background: #7b8594;
+}
+.winter-field-switch i::after { content: ''; width: .47rem; height: .47rem; border-radius: 50%; background: white; }
+.winter-field-switch[aria-checked='true'] i { justify-content: flex-end; background: #397769; }
+@media (max-width: 730px) {
+  .topbar:has(.winter-field-switch) { gap: .38rem; }
+  button.winter-field-switch { min-height: 2.75rem; padding-inline: .48rem; }
+  .winter-field-label { display: none; }
+  button.winter-field-globe { width: 44px; height: 44px; }
+}
+@media (max-width: 475px) {
+  .topbar:has(.winter-field-switch) .search-wrap { width: min(53%, 14rem); min-width: 0; }
+}
+@media print {
+  .winter-field-canvas, button.winter-field-globe, button.winter-field-switch { display: none; }
+}

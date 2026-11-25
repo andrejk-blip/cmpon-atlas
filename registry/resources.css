@@ -1,0 +1,22 @@
+.portal{margin:0;background:#f5f7fa;color:#16243b;font:1rem/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.portal a{color:inherit}.portal header{background:#16243b;color:#fff}
+.portal-bar,.portal main{max-width:68rem;margin-inline:auto;padding-inline:clamp(1.1rem,5vw,4rem)}
+.portal-bar{min-height:4.25rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.portal-bar>a:last-child{color:#dce4ef;font-size:.92rem;text-underline-offset:.25rem}
+.portal-brand{display:inline-flex;align-items:center;gap:.55rem;font-weight:750;text-decoration:none}
+.portal-brand>span:last-child{font-size:.78rem;letter-spacing:.06em;color:#cbd5e6}
+.portal-mark{background:conic-gradient(#b7c6ff 25%,transparent 0 50%,#a9b8ff 0 75%,transparent 0);width:1.45rem;height:1.45rem;border:4px solid #889ae7;border-radius:5px}
+.portal main{padding-block:clamp(1.6rem,4vw,3.6rem) 3rem}.portal h1{margin:0 0 2rem;font-size:clamp(2.15rem,5.5vw,3.5rem);letter-spacing:-.055em;line-height:1.05}
+.portal section+section{margin-top:2rem}.portal h2{font-size:1.13rem;margin:0 0 .85rem}
+.portal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+.resource-card{display:block;text-decoration:none;border:1px solid #d6dfe9;border-radius:12px;background:white;padding:1rem 1.18rem}
+.resource-card h3{margin:0;color:#243e67;font-weight:650;font-size:1.05rem}
+.resource-card p{margin:.35rem 0 0;color:#526278;font-size:.94rem}
+.resource-card.featured{background:#eaf0fb;border-color:#bdcbe4}
+.resource-card:hover{border-color:#7b96bb;background:#edf2f9}
+.resource-card:hover h3{text-decoration:underline;text-underline-offset:.19rem}
+.portal a:focus-visible,.project-links a:focus-visible{outline:3px solid #677ee0;outline-offset:3px}
+.project-links{display:grid;gap:.17rem;margin:0 0 .55rem;padding:0 0 .66rem;border-bottom:1px solid #ffffff21}
+.project-links a{display:block;color:#e1e8fa;font:inherit;font-size:.88rem;padding:.36rem .55rem;text-decoration:none;border-radius:5px}
+.project-links a:hover,.project-links a:focus-visible{color:#fff;background:#ffffff14}
+@media(max-width:580px){.portal-grid{grid-template-columns:1fr}.portal-bar{min-height:3.75rem}.portal h1{margin-bottom:1.4rem}}

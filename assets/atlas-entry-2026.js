@@ -7,7 +7,7 @@
   const destination = view => new URL('./atlas.html#cmpon/' + (views.has(view) ? view : 'map'), location.href).href;
   if ((!path || path === 'index.html') && !gameHashes.has(location.hash)) {
     const view = location.hash.slice(1);
-    location.replace(destination(view));
+    location.replace(view ? destination(view) : new URL('./registry/', location.href).href);
     return;
   }
   document.addEventListener('click', event => {

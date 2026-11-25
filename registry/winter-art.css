@@ -1,0 +1,69 @@
+/* Winter edition of the map header. The registry and review screens keep their compact heading. */
+.solstice-scene,.solstice-sky{display:none}
+.intro.winter-hero{
+  --art-width:clamp(11.5rem,27%,24rem);
+  position:relative;isolation:isolate;overflow:hidden;display:grid;
+  grid-template-columns:minmax(0,1fr) var(--art-width);grid-template-rows:auto auto;
+  gap:.85rem 0;align-content:center;align-items:start;
+  min-height:13rem;padding:1.35rem clamp(1.15rem,2.7vw,2.75rem);border:1px solid #213f50;
+  border-radius:14px;color:#f6f4e8;
+  background:radial-gradient(ellipse at 84% 33%,#1d575b 0%,#133f49 26%,transparent 59%),
+    linear-gradient(110deg,#111e36 5%,#162d42 52%,#103644 100%);
+}
+.winter-hero>.solstice-sky{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.winter-hero>.solstice-intro{grid-column:1;grid-row:1}
+.winter-hero h1{font-weight:620;font-size:clamp(1.85rem,3vw,3.25rem);letter-spacing:-.05em;text-wrap:balance}
+.winter-hero .solstice-intro p{color:#d1e1df;margin-top:.5rem;line-height:1.48;max-width:54ch}
+.winter-hero .btn-filter{grid-column:1;grid-row:2;justify-self:start;align-self:start;
+  color:#f3f4eb;border-color:#89a7a786;background:#203e4f;min-height:2.15rem;padding:.35rem .8rem}
+.winter-hero .btn-filter:hover,.winter-hero .btn-filter[aria-expanded=true]{color:#fff5d3;border-color:#deca91;background:#284b57}
+.winter-hero :focus-visible{outline-color:#f4dba0;outline-offset:3px}
+.winter-hero .solstice-scene{
+  position:absolute;display:block;inset:0 clamp(.6rem,3.8vw,4.2rem) 0 auto;
+  width:var(--art-width);isolation:isolate;pointer-events:none;
+}
+.solstice-globe{
+  position:absolute;isolation:isolate;display:block;padding:0;border:0;inset:.12rem 0 .2rem;
+  width:100%;height:calc(100% - .32rem);color:inherit;background:transparent;
+  border-radius:45%;pointer-events:auto;transform-origin:50% 0;
+}
+.solstice-globe::before{content:"";position:absolute;left:50%;top:-.14rem;width:1px;height:var(--cord-length,5px);background:linear-gradient(#ad9965a8,#e2c58b);pointer-events:none}
+.solstice-globe:focus-visible{outline:2px dashed #f4dba0;outline-offset:-3px}
+.solstice-globe img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;
+  filter:drop-shadow(0 6px 9px #020e1940)}
+.solstice-dust{position:absolute;pointer-events:none;inset:0;display:block}
+.solstice-spark{position:absolute;display:block;left:var(--x);top:var(--y);width:var(--s);height:var(--s);
+  background:#ffe9a6;clip-path:polygon(50% 0,60% 37%,100% 50%,60% 62%,50% 100%,40% 62%,0 50%,40% 37%);opacity:0}
+.solstice-globe.is-lit img{filter:drop-shadow(0 0 9px #f1cb7480) drop-shadow(0 6px 9px #020e1940)}
+.solstice-globe.is-lit .solstice-spark{opacity:.85}
+@keyframes solstice-swing{
+  0%{transform:rotate(0)}18%{transform:rotate(6deg)}42%{transform:rotate(-4.2deg)}66%{transform:rotate(2.1deg)}84%{transform:rotate(-.85deg)}100%{transform:rotate(0)}
+}
+@keyframes solstice-shimmer{
+  0%,100%{opacity:0;transform:scale(.45) rotate(12deg)}
+  40%{opacity:.95;transform:scale(1) rotate(0)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .solstice-globe.is-lit{animation:solstice-swing 1.8s cubic-bezier(.32,0,.28,1)}
+  .solstice-globe.is-lit .solstice-spark{opacity:0;animation:solstice-shimmer 1.25s ease-in-out var(--d)}
+}
+@media(max-width:1120px) and (min-width:731px){
+  .intro.winter-hero{--art-width:clamp(9rem,24%,13rem);padding:1.1rem 1.25rem;min-height:12rem}
+  .winter-hero .solstice-scene{right:.8rem}
+}
+@media(max-width:730px){
+  .intro.winter-hero{--art-width:clamp(7rem,29%,13rem);padding:1rem 1.2rem;min-height:10rem}
+  .winter-hero .solstice-scene{right:.65rem}
+}
+@media(max-width:475px){
+  .intro.winter-hero{--art-width:clamp(5.35rem,29%,8rem);padding:.95rem .8rem;min-height:10rem;gap:.65rem 0}
+  .winter-hero h1{font-size:clamp(1.4rem,6.8vw,1.8rem);line-height:1.05}
+  .winter-hero .solstice-intro p{font-size:.77rem;line-height:1.32;margin-top:.42rem}
+  .winter-hero .solstice-scene{right:.18rem}
+  .winter-hero .btn-filter{min-height:1.92rem;padding:.28rem .65rem}
+}
+@media print{
+  .intro.winter-hero{display:block;padding:0;min-height:0;border:0;background:none;color:inherit}
+  .winter-hero .solstice-intro p{color:inherit}
+  .winter-hero>.solstice-sky,.winter-hero>.solstice-scene{display:none}
+}
