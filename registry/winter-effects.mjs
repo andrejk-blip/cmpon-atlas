@@ -1,12 +1,16 @@
+import {createGuests} from './winter-guests.mjs?v=20261128';
+import {createTileSnow} from './winter-tiles.mjs?v=20261128';
+
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 export class WinterField {
   constructor(width, height, random = Math.random) {
     this.random = random;
     this.clock = 0;
-    this.nextVisitor = 10 + random() * 7;
+    this.nextVisitor = 3.5 + random() * 2;
     this.visitor = null;
     this.flakes = [];
+    this.spray = [];
     this.resize(width, height);
   }
 
@@ -28,7 +32,7 @@ export class WinterField {
   }
 
   freshFlake(scatter = false) {
-    const size = .9 + this.random() * 1.55;
+    const size = 1.3 + this.random() ** 1.5 * 3.1;
     return { x: this.random() * this.width, y: scatter ? this.random() * this.height : -5,
       radius: size, speed: 17 + size * 10, phase: this.random() * Math.PI * 2 };
   }
@@ -38,8 +42,8 @@ export class WinterField {
   safeX(x) { return clamp(x, Math.min(81, this.width / 2), Math.max(this.width - 81, this.width / 2)); }
 
   showVisitor(x) {
-    this.visitor = { x: this.safeX(x), start: this.clock };
-    this.nextVisitor = this.clock + 23 + this.random() * 20;
+    this.visitor = { x: this.safeX(x), start: this.clock, until: this.clock + 8 };
+    this.nextVisitor = this.clock + 20 + this.random() * 10;
   }
 
   shovel(x, y, lastX) {
@@ -70,22 +74,41 @@ export class WinterField {
     return removed > .1;
   }
 
-  advance(dt) {
+  puff(x, y, count, accent) {
+    for (let i = 0; i < count && this.spray.length < 85; i++) {
+      const a = this.random() * Math.PI, speed = 18 + this.random() * (accent ? 90 : 35);
+      this.spray.push({x, y, vx:Math.cos(a)*speed, vy:-Math.sin(a)*speed - 12,
+        life:.45 + this.random() * .52, radius:1 + this.random()*2.1, accent});
+    }
+  }
+
+  advance(dt, land) {
     this.clock += dt;
-    if (this.visitor && this.clock - this.visitor.start >= 5.4) this.visitor = null;
+    if (this.visitor && this.clock >= this.visitor.until) this.visitor = null;
     if (!this.visitor && this.clock >= this.nextVisitor) this.showVisitor(this.width * (.15 + .7 * this.random()));
     for (let i = 0; i < this.flakes.length; i++) {
       const f = this.flakes[i];
+      const previousY = f.y;
       f.y += f.speed * dt;
       f.x += (Math.sin(this.clock * .62 + f.phase) * 7 + 4) * dt;
       if (f.x > this.width + 3) f.x = -2;
       if (f.x < -3) f.x = this.width + 2;
+      if (land?.(f.x, previousY, f.y)) {
+        this.flakes[i] = this.freshFlake();
+        continue;
+      }
       if (f.y < this.surfaceAt(f.x)) continue;
       const index = this.indexAt(f.x);
       for (let j = Math.max(0, index - 1); j <= Math.min(this.depth.length - 1, index + 1); j++) {
         this.depth[j] = Math.min(this.ceiling, this.depth[j] + (j === index ? .76 : .33));
       }
       this.flakes[i] = this.freshFlake();
+    }
+    for (let i = this.spray.length - 1; i >= 0; i--) {
+      const p = this.spray[i];
+      p.life -= dt;
+      if (p.life <= 0) { this.spray.splice(i,1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 105 * dt;
     }
     // Subsequent snowfall gradually covers a trail left by the pointer.
     for (let i = 0; i < this.depth.length; i++) {
@@ -95,71 +118,42 @@ export class WinterField {
   }
 }
 
-const signText = 'Гиссап вперёд';
-
-function drawSnowman(ctx, x, y, age, width) {
-  const rise = clamp(age / .48, 0, 1);
-  const sink = clamp((5.4 - age) / .6, 0, 1);
-  const lift = (1 - (1 - rise) ** 3) * sink;
-  const size = width < 600 ? .88 : 1;
-  const direction = x > width * .57 ? -1 : 1;
-  ctx.save();
-  ctx.translate(x, y + 70 * (1 - lift));
-  ctx.scale(size, size);
+function drawFlakes(ctx, field) {
   ctx.lineCap = 'round';
-  ctx.lineWidth = 1.1;
-  const circle = (cx, cy, r, fill, stroke) => {
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fillStyle = fill; ctx.fill();
-    if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
-  };
-  const strokeLine = (points, color, weight) => {
-    ctx.strokeStyle = color; ctx.lineWidth = weight; ctx.beginPath();
-    points.forEach(([px, py], i) => i ? ctx.lineTo(px, py) : ctx.moveTo(px, py));
-    ctx.stroke();
-  };
-  // The sign swings upright when he appears, and always reads left to right.
-  const hand = 12 * direction;
-  const pole = 33 * direction;
-  const signY = -42;
-  ctx.save();
-  ctx.translate(pole, -12);
-  ctx.rotate(direction * (.08 + .1 * Math.sin(age * 9) * Math.exp(-2 * age)));
-  strokeLine([[0, 0],[0, signY + 12]], '#88623f', 2.6);
-  ctx.fillStyle = '#fff2d3'; ctx.strokeStyle = '#8b6545'; ctx.lineWidth = 1.35;
-  ctx.beginPath(); ctx.roundRect(-46, signY + 5, 92, 21, 4); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#452e22'; ctx.font = 'bold 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle'; ctx.fillText(signText, 0, signY + 16);
-  ctx.restore();
-  strokeLine([[-11 * direction,-13],[-22 * direction,-21],[-23 * direction,-27]], '#765a40', 2);
-  strokeLine([[-21 * direction,-21],[-26 * direction,-21]], '#765a40', 1.6);
-  strokeLine([[hand,-15],[24 * direction,-11],[pole,-19]], '#765a40', 2);
-  circle(0,-4,13.4,'#eff9fa','#8ba9b3');
-  circle(0,-23,10,'#f9fcfc','#88a8b2');
-  circle(3 * direction,-23,1,'#263943');
-  circle(-3 * direction,-24,1,'#263943');
-  ctx.fillStyle = '#dd733b'; ctx.beginPath(); ctx.moveTo(0,-22.6);
-  ctx.lineTo(9 * direction,-20.7); ctx.lineTo(0,-20); ctx.fill();
-  circle(0,-6,1.25,'#46606d'); circle(0,0,1.25,'#46606d');
-  strokeLine([[-7,-14.7],[0,-13],[7,-14.4]], '#b84f49', 3.7);
-  strokeLine([[3,-13],[7,-7.8],[8,-5]], '#b84f49', 3.1);
-  ctx.fillStyle = '#21494e'; ctx.beginPath(); ctx.roundRect(-7.7,-37,14.3,8,2); ctx.fill();
-  strokeLine([[-10,-30],[9,-30]], '#21494e', 3);
-  strokeLine([[-6,-31.5],[6,-31.5]], '#c79854', 1.4);
-  ctx.restore();
+  for (const f of field.flakes) {
+    const {x, y, radius} = f;
+    ctx.beginPath();
+    if (radius < 2.65) {
+      ctx.arc(x, y, radius * .8, 0, Math.PI * 2);
+      ctx.fillStyle = '#e1f4ff'; ctx.fill();
+      ctx.strokeStyle = '#6499bb'; ctx.lineWidth = .9; ctx.stroke();
+    } else {
+      // Two strokes keep the crystal legible on both white panels and the dark banner.
+      const angle = f.phase + field.clock * .18;
+      for (let arm = 0; arm < 6; arm++) {
+        const theta = angle + arm * Math.PI / 3;
+        const dx = Math.cos(theta) * radius, dy = Math.sin(theta) * radius;
+        ctx.moveTo(x, y); ctx.lineTo(x + dx, y + dy);
+        ctx.moveTo(x + dx*.57 - dy*.22, y + dy*.57 + dx*.22);
+        ctx.lineTo(x + dx*.39, y + dy*.39);
+        ctx.lineTo(x + dx*.57 + dy*.22, y + dy*.57 - dx*.22);
+      }
+      ctx.strokeStyle = '#477fa7'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.strokeStyle = '#c6ebff'; ctx.lineWidth = .72; ctx.stroke();
+    }
+  }
+  for (const p of field.spray) {
+    ctx.globalAlpha = Math.min(1, p.life * 3.2);
+    ctx.fillStyle = p.accent || '#73a9cb';
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.radius,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 }
 
 function drawField(ctx, field) {
   const {width, height, depth, step} = field;
   ctx.clearRect(0, 0, width, height);
-  for (const flake of field.flakes) {
-    ctx.beginPath(); ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
-    ctx.fillStyle = flake.radius > 1.9 ? 'rgba(248,252,255,.83)' : 'rgba(240,249,254,.66)';
-    ctx.fill(); ctx.lineWidth = .7; ctx.strokeStyle = 'rgba(103,151,175,.26)'; ctx.stroke();
-  }
-  if (field.visitor) {
-    drawSnowman(ctx, field.visitor.x, field.surfaceAt(field.visitor.x) - 1,
-      field.clock - field.visitor.start, width);
-  }
+  drawFlakes(ctx, field);
   const fill = ctx.createLinearGradient(0, height - field.ceiling, 0, height);
   fill.addColorStop(0, '#fff'); fill.addColorStop(.65, '#f3f9fc'); fill.addColorStop(1, '#dcebf1');
   ctx.beginPath(); ctx.moveTo(-step, height - depth[0]);
@@ -214,11 +208,20 @@ function setup() {
   document.body.append(canvas);
   const ctx = canvas.getContext('2d');
   let field = null, frame = 0, previous = 0, lastX = null;
+  const tileSnow = createTileSnow(document.getElementById('mapGroups'));
+  const sprinkle = (x,y,count) => field?.puff(x,y,count);
+  const guests = createGuests((x, y, kind) => {
+    if (!field?.visitor) return;
+    const colors = {snowman:'#82bde0', fox:'#d9a04f', penguin:'#76b8c6', bird:'#d67964'};
+    field.visitor.until = Math.max(field.visitor.until, field.clock + 2.5);
+    field.puff(x, y, 22, colors[kind]);
+  });
   const currentChoice = () => choice === 'on' || (choice === null && !reduced.matches);
-  const pageReady = () => !map?.hidden && !document.hidden && !document.querySelector('dialog[open]');
+  const pageReady = () => !map?.hidden && !document.hidden && !document.body.classList.contains('menu-open') && !document.querySelector('dialog[open]');
   function size() {
     const width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height || !ctx) return;
+    tileSnow.invalidate();
     const pixelRatio = Math.min(devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(width * pixelRatio); canvas.height = Math.round(height * pixelRatio);
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
@@ -226,7 +229,9 @@ function setup() {
   }
   function tick(time) {
     if (!previous || time - previous >= 1000 / 28) {
-      if (previous) field.advance(Math.min(.15,(time - previous) / 1000));
+      tileSnow.prepare();
+      if (previous) field.advance(Math.min(.15,(time - previous) / 1000), tileSnow.land);
+      guests.update(field.visitor);
       drawField(ctx,field); previous = time;
     }
     frame = requestAnimationFrame(tick);
@@ -241,7 +246,12 @@ function setup() {
     if (!oldGlobe) globe.hidden = Boolean(map?.hidden);
     const run = Boolean(enabled && ctx && pageReady());
     canvas.hidden = !run;
-    if (!run) { cancelAnimationFrame(frame); frame = 0; previous = 0; lastX = null; }
+    document.documentElement.classList.toggle('winter-snow-active',run);
+    if (!run) {
+      cancelAnimationFrame(frame); frame = 0; previous = 0; lastX = null;
+      guests.hide();
+      if (field?.visitor) field.visitor = null;
+    }
     else if (!frame) { size(); if (field) frame = requestAnimationFrame(tick); }
   }
   for (const handle of handles) handle.addEventListener('click', () => {
@@ -250,7 +260,10 @@ function setup() {
     sync();
   });
   function move(x, y) {
-    if (!frame || !field || y < field.height - field.ceiling - 20) { lastX = null; return; }
+    if (!frame || !field) return;
+    tileSnow.prepare();
+    tileSnow.brush(x,y,sprinkle);
+    if (y < field.height - field.ceiling - 20) { lastX = null; return; }
     field.shovel(x, y, lastX); lastX = x;
   }
   window.addEventListener('pointermove', event => move(event.clientX,event.clientY), { capture:true, passive:true });
@@ -267,6 +280,7 @@ function setup() {
   });
   reduced.addEventListener('change',sync); document.addEventListener('visibilitychange',sync);
   const observer = new MutationObserver(sync);
+  observer.observe(document.body,{attributes:true,attributeFilter:['class']});
   if (map) observer.observe(map,{attributes:true,attributeFilter:['hidden']});
   for (const dialog of document.querySelectorAll('dialog')) observer.observe(dialog,{attributes:true,attributeFilter:['open']});
   window.addEventListener('pagehide', () => { cancelAnimationFrame(frame); frame = 0; previous = 0; });
