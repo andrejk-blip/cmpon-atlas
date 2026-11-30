@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#151f3a"><title>Атлас ЦМПОН · ФТТ ГИС ЦАП 5.8</title><link rel="stylesheet" href="styles.css?v=5.7-quality2"><link rel="stylesheet" href="resources.css?v=58"><link rel="stylesheet" href="winter-art.css?v=1"><link rel="stylesheet" href="winter-effects.css?v=20261130"><script defer src="read-data.js?v=5.8"></script><script defer src="detail.js?v=5.8"></script><script defer src="app.js?v=5.8"></script><script defer src="winter-art.js?v=1"></script><script type="module" src="winter-effects.mjs?v=20261130" data-winter-effects data-right-switch="true"></script></head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#151f3a"><title>Атлас ЦМПОН · ФТТ ГИС ЦАП 5.9</title><link rel="stylesheet" href="styles.css?v=5.9"><link rel="stylesheet" href="resources.css?v=58"><link rel="stylesheet" href="winter-art.css?v=1"><link rel="stylesheet" href="winter-effects.css?v=20261130"><script defer src="read-data.js?v=5.9"></script><script defer src="detail.js?v=5.9"></script><script defer src="app.js?v=5.9"></script><script defer src="winter-art.js?v=1"></script><script type="module" src="winter-effects.mjs?v=20261130" data-winter-effects data-right-switch="true"></script></head>
 <body>
 <a class="skip" href="#workspace">К рабочей области</a>
 <div class="shell">
@@ -7,19 +7,19 @@
   <div class="winter-accent" aria-hidden="true"><span class="fir-twig twig-one"></span><span class="fir-twig twig-two"></span><span class="fir-twig twig-three"></span><span class="winter-thread"></span><span class="winter-bauble"></span></div>
   <a class="brand" href="#map" aria-label="Карта требований"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>СУТ<span class="brand-project">ГИС ЦАП</span></span></a>
   <div class="nav-caption">Рабочая область</div>
-  <nav class="navigation"><a href="#map" data-view="map"><i data-icon="map"></i>Карта требований</a><a href="#registry" data-view="registry"><i data-icon="list"></i>Реестр</a><a href="#questions" data-view="questions"><i data-icon="question"></i>Вопросы к коллегам</a></nav>
+  <nav class="navigation"><a href="#map" data-view="map"><i data-icon="map"></i>Карта требований</a><a href="#registry" data-view="registry"><i data-icon="list"></i>Реестр</a><a href="#porting" data-view="porting"><i data-icon="branch"></i>Портирование функций</a><a href="#questions" data-view="questions"><i data-icon="question"></i>Вопросы к коллегам</a></nav>
   <div class="nav-caption author-caption">Аналитики</div><div class="author-nav" id="authorNav"></div>
-  <div class="sidebar-end"><nav class="project-links" aria-label="Другие ресурсы проекта"><a href="../atlas.html#cmpon/map" title="Сопоставление от 2 ноября">Атлас ЦМПОН</a><a href="./resources.html">Ресурсы проекта</a></nav><button id="methodBtn"><i data-icon="book"></i>Методика оценки</button><div class="version"><i></i>ФТТ ГИС ЦАП <b id="version">5.8</b></div></div>
+  <div class="sidebar-end"><nav class="project-links" aria-label="Другие ресурсы проекта"><a href="../atlas.html#cmpon/map" title="Сопоставление от 2 ноября">Атлас ЦМПОН</a><a href="./sources/ftt-5.9.docx" download>Скачать ФТТ 5.9</a><a href="./resources.html">Ресурсы проекта</a></nav><button id="methodBtn"><i data-icon="book"></i>Методика оценки</button><div class="version"><i></i>ФТТ ГИС ЦАП <b id="version">5.9</b></div></div>
 </aside>
 <button class="scrim" id="scrim" aria-label="Закрыть меню" hidden></button>
 <main class="workspace" id="workspace" tabindex="-1">
 <header class="topbar"><div class="path"><button class="icon-btn mobile-toggle" id="mobileToggle" aria-label="Открыть меню"><i data-icon="menu"></i></button><span>ГИС ЦАП</span><i data-icon="chevron"></i><strong id="crumb">Карта требований</strong></div>
-<div class="search-wrap"><i data-icon="search"></i><input id="search" type="search" autocomplete="off" aria-label="Поиск по коду, тексту и автору" title="Поиск по номеру из прежней редакции: 5.7: 7.15.149" placeholder="Найти код или текст"><kbd>/</kbd></div></header>
+<div class="search-wrap"><i data-icon="search"></i><input id="search" type="search" autocomplete="off" aria-label="Поиск по коду, тексту и автору" title="Поиск по номеру из прежней редакции: 5.8: 7.6.44" placeholder="Найти код или текст"><kbd>/</kbd></div></header>
 <div class="workspace-inner">
 <div id="loading" role="status">Открываем реестр требований…</div>
 <div id="app" hidden>
 <section class="intro"><div><h1 id="viewTitle">Карта требований</h1><p id="viewDesc"></p></div><button id="filtersBtn" class="btn-filter" aria-expanded="false" aria-controls="filters"><i data-icon="filter"></i>Фильтры<span id="filterCount" hidden></span></button></section>
-<form class="filter-panel" id="filters" hidden><label>Раздел<select id="sectionFilter"></select></label><label>Аналитик<select id="authorFilter"></select></label><label>Критерий<select id="criterionFilter"></select></label><label>Оценка<select id="statusFilter"></select></label><label>Покрытие<select id="coverageFilter"></select></label><button type="button" class="text-btn" id="resetFilters">Сбросить</button></form>
+<form class="filter-panel" id="filters" hidden><label>Раздел<select id="sectionFilter"></select></label><label>Аналитик<select id="authorFilter"></select></label><label>Критерий<select id="criterionFilter"></select></label><label>Оценка<select id="statusFilter"></select></label><label>Портирование функций<select id="portingFilter"></select></label><label>Покрытие<select id="coverageFilter"></select></label><button type="button" class="text-btn" id="resetFilters">Сбросить</button></form>
 <div id="activeFilters" class="active-filters"></div>
 <div id="stats" class="stats"></div>
 <div id="mainViews">
@@ -29,10 +29,13 @@
   <div class="map-tools"><div class="segmented" aria-label="Группировка"><button data-group="section">По разделам</button><button data-group="author">По аналитикам</button></div><label class="criterion-picker"><i data-icon="palette"></i><span class="sr">Цвет по критерию</span><select id="mapCriterion"></select></label></div>
   <div id="legend" class="legend" role="group" aria-label="Требования по оценкам. Выберите статус для фильтрации"></div><div id="mapGroups" class="map-groups"></div>
 </section>
-<aside class="insights"><section class="panel quality-panel"><div class="panel-head"><div class="panel-title"><i data-icon="chart"></i><h2>Качество требований</h2></div></div><div class="quality-content"><div class="muted" id="qualityScope"></div><div id="qualityBars"></div><p class="quality-help">«К разбору» включает замечания и выявленные дефекты.</p><div class="coverage-stats"><h3>Рецензии и испытания</h3><div id="coverageCriterion" class="coverage-criterion"></div><div id="workCoverage"></div></div></div></section>
+<aside class="insights"><section class="panel quality-panel"><div class="panel-head"><div class="panel-title"><i data-icon="chart"></i><h2>Качество требований</h2></div></div><div class="quality-content"><div class="muted" id="qualityScope"></div><div id="qualityBars"></div><p class="quality-help">«К разбору» включает замечания и выявленные дефекты.</p><div class="coverage-stats"><a class="port-summary" href="#porting">Портирование функций <strong id="portingCount"></strong></a></div><div class="coverage-stats"><h3>Рецензии и испытания</h3><div id="coverageCriterion" class="coverage-criterion"></div><div id="workCoverage"></div></div></div></section>
 <section class="panel attention"><div class="panel-head"><div class="panel-title"><i data-icon="question"></i><h2>На уточнение</h2></div></div><div id="attentionList"></div><a href="#questions" class="panel-link">Все вопросы к коллегам</a></section></aside>
 </div>
 <section class="panel reg-panel" id="registryView" hidden><div class="panel-head"><div class="panel-title"><i data-icon="list"></i><h2>Требования</h2></div><span class="muted" id="regCount"></span></div><div id="registry"></div><div class="pagination" id="pagination"></div></section>
+<section class="panel port-panel" id="portingView" hidden>
+<div class="port-head"><div class="segmented"><button id="portAll" type="button">Все отмеченные</button><button id="portHigh" type="button">В первую очередь</button></div><span class="muted" id="portTotals"></span></div><div id="portRequirements"></div><details id="portPassages"><summary id="portPassageCount">Заголовки и абзацы без номера</summary><div id="portLocations"></div></details>
+</section>
 <section class="questions-layout" id="questionsView" hidden><div id="questions"></div></section>
 </div></div></div></main></div>
 <div class="map-tip" role="tooltip" id="mapTip" hidden></div>

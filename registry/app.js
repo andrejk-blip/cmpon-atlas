@@ -22,7 +22,8 @@ const fmt=new Intl.NumberFormat('ru-RU'), n=x=>fmt.format(x), alphabet=(a,b)=>a.
 const GENERAL='Общие требования', statuses=['clear','screened','review','issue','unknown'];
 const labels={clear:'Признак подтверждён',screened:'Проверено по формальным признакам',review:'Проверить',issue:'Выявлен дефект',unknown:'Недостаточно данных'};
 const viewNames={map:'Карта требований',registry:'Реестр требований',questions:'Вопросы к коллегам'};
-const descriptions={map:'Одна ячейка соответствует одному требованию. Выберите её, чтобы открыть формулировку, оценку и связи.',registry:'Исходные формулировки, ответственные аналитики и оценка по выбранному критерию.',questions:'Десять решений по сводной редакции ФТТ. В карточках указаны адресаты и затронутые пункты.'};
+viewNames.porting='Портирование функций';
+const descriptions={porting:'Требования, в которых предусмотрен перенос функций или программных модулей. В первую очередь проверьте объём переноса и результат, по которому можно принять работы.',map:'Одна ячейка соответствует одному требованию. Выберите её, чтобы открыть формулировку, оценку и связи.',registry:'Исходные формулировки, ответственные аналитики и оценка по выбранному критерию.',questions:'Десять решений по сводной редакции ФТТ. В карточках указаны адресаты и затронутые пункты.'};
 const authorColors=['#9faef9','#73c6bc','#e9ba76','#8fb9e4','#cf9eeb','#dc9cb3','#abc980','#d3b6a3','#8bbab6'];
 const state={view:'map',group:'section',criterion:'atomicity',section:'',author:'',status:'',coverage:'',query:'',zoom:1,page:0,question:'',current:'',ready:false,columns:3};
 let doc,ql,trace,manual={reviews:{},links:[]},readonly=true,byId,sectionTitles,groupMembers,searchText,authorCounts=new Map(),authorTint=new Map(),active=[],statusScope=[],storeLoaded=false,confirmedTests=new Set(),observer,watchColumns=0,lastHashView='map';
@@ -45,6 +46,7 @@ function matchesCoverage(r) {
 }
 function caption(id){return ql.criteria.find(c=>c.id===id)?.label || id}
 function qReviewers(q){return Array.isArray(q.reviewers)?q.reviewers.join(', '):String(q.reviewers||'')}
+const portLabels={all:'Все отмеченные', high:'В первую очередь'};
 const byUid = new Map();
 const byPreviousCode = new Map();
 function setupIndexes(){
@@ -70,14 +72,19 @@ function requestedCode(query) {
  if (!match) return null;
  const [, edition, rawCode] = match;
  const code = rawCode.toUpperCase();
- if (edition === doc.previousEdition?.version) return {row:byPreviousCode.get(code), retired:doc.previousEdition.unnumbered?.[code], code};
+ if (edition === doc.previousEdition?.version) return {row:byPreviousCode.get(code), retired:doc.previousEdition.unnumbered?.[code], code, edition};
+ if (edition && doc.editionHistory?.[edition]) {const old=doc.editionHistory[edition];return {row:byId.get(old.codes[code]),retired:old.unnumbered?.[code],code,edition};}
  if (edition && edition !== doc.version) return {row:null};
  // Incomplete numbers can also describe a whole section.
  if (!edition && !byId.has(code)) return null;
  return {row:byId.get(code)};
 }
+function matchesPort(r) {
+ const filter = state.port || (state.view === 'porting' ? 'all' : '');
+ return !filter || (r.porting && (filter !== 'high' || r.porting.priority === 'high'));
+}
 function matches(r, lookup) {
- return (!state.section || r.section === state.section) &&
+ return matchesPort(r) && (!state.section || r.section === state.section) &&
   (!state.author || assigned(r).includes(state.author)) && matchesCoverage(r) &&
   (lookup ? lookup.row === r : strMatch(searchText.get(r.id)+' '+normalize(manual.reviews?.[r.id]?.assignee)));
 }
@@ -86,7 +93,7 @@ function dot(status){const t=el('span','swatch');t.dataset.status=status;return 
 function statusLabel(status){const s=el('span','status-label');s.append(dot(status),labels[status]||status);return s}
 function sourceMenu(){const a=[...authorCounts.keys()].filter(v=>v!==GENERAL).sort(alphabet);return [...a,...authorCounts.has(GENERAL)?[GENERAL]:[]]}
 function setFilter(k,value){state[k]=value;state.page=0;if(k==='criterion'&&state.view==='questions')return;render()}
-function reset(){Object.assign(state,{section:'',author:'',status:'',coverage:'',query:'',page:0});$('search').value='';render()}
+function reset(){Object.assign(state,{section:'',author:'',status:'',coverage:'',port:'',query:'',page:0});$('search').value='';render()}
 function navAuthor(a){if(state.view==='questions'){state.view='map';lastHashView='map';history.replaceState(null,'','#map')}state.author=state.author===a?'':a;state.page=0;toggleMenu(false);render()}
 function renderAuthorNav(){const nav=$('authorNav');nav.replaceChildren();const a=sourceMenu();for(const name of a){const b=btn('','',()=>navAuthor(name));b.setAttribute('aria-pressed',String(state.author===name));b.title=name;const dot=el('i','avatar-dot');dot.style.setProperty('--avatar',authorTint.get(name));const label=el('span','author-short',name===GENERAL?'Общие требования':shortName(name));b.append(dot,label,el('span','nav-num',n(authorCounts.get(name))));nav.append(b)}}
 function shortName(name){if(name==='Костюк Андрей'||name==='Зонов Валентин')return name;const list=name.split(/\s+/);if(list.length>=2)return list[list.length-1]+' '+list[0][0]+'.';return name}
@@ -96,7 +103,8 @@ function renderControls(){
  const cs=ql.criteria.map(c=>[c.id,c.label]);selectOptions($('criterionFilter'),cs,state.criterion);selectOptions($('mapCriterion'),cs,state.criterion);
  selectOptions($('coverageFilter'),[['','Любое покрытие'],...Object.entries(coverageLabels)],state.coverage);$('coverageFilter').disabled=!storeLoaded;
  selectOptions($('statusFilter'),[['','Все оценки'],...statuses.map(s=>[s,labels[s]])],state.status);
- const filters=[['section',state.section&&('Раздел '+state.section)],['author',state.author],['status',state.status&&labels[state.status]],['coverage',state.coverage&&coverageLabels[state.coverage]],['query',state.query&&('Поиск: '+state.query)]].filter(([,v])=>v);
+ selectOptions($('portingFilter'),[['','Все требования'],...Object.entries(portLabels)],state.port||'');
+ const filters=[['port',portLabels[state.port]],['section',state.section&&('Раздел '+state.section)],['author',state.author],['status',state.status&&labels[state.status]],['coverage',state.coverage&&coverageLabels[state.coverage]],['query',state.query&&('Поиск: '+state.query)]].filter(([,v])=>v);
  $('activeFilters').replaceChildren(...filters.map(([key,label])=>{const b=btn(label+'  ×','',()=>{if(key==='query')$('search').value='';setFilter(key,'')});b.setAttribute('aria-label','Снять фильтр: '+label);return b}));
  $('filterCount').textContent=String(filters.length);$('filterCount').hidden=!filters.length;
  renderAuthorNav();
@@ -142,6 +150,7 @@ function buildBars(){
   }
   b.append(numberLine,bar);box.append(b);
  }
+ $('portingCount').textContent=n(active.filter(r=>r.porting).length);
  const metrics=$('workCoverage');metrics.replaceChildren();
  if (!storeLoaded) {
   metrics.append(el('p','coverage-fallback','Данные о сохранённых рецензиях и подтверждённых испытаниях в эту публикацию не входят.'));return;
@@ -158,6 +167,37 @@ function buildBars(){
  appendMetric('Оценил рецензент',reviewed,'reviewed','Решение рецензента по критерию «'+caption(state.criterion)+'»');
  appendMetric('Связано с испытанием',tested,'tested','Есть хотя бы одна подтверждённая связь с испытанием');
  $('coverageCriterion').textContent=caption(state.criterion);
+}
+function renderPorting(){
+ const list = $('portRequirements');
+ list.replaceChildren();
+ $('portAll').setAttribute('aria-pressed', String(state.port !== 'high'));
+ $('portHigh').setAttribute('aria-pressed', String(state.port === 'high'));
+ $('portTotals').textContent = 'Требований: ' + n(active.length);
+ const ranked = [...active].sort((a,b)=> Number(b.porting.priority==='high') - Number(a.porting.priority==='high'));
+ for (const r of ranked) {
+  const flag = r.porting, item = el('article','port-row'), head = el('div','port-row-head');
+  const link = el('a','port-id',r.code);
+  link.href = linkTo(r.id);
+  const badge = el('span','port-tag',flag.priority==='high'?'В первую очередь':'Проверить состав функций');
+  head.append(link,badge,el('span','port-place',r.section+' · абз. '+flag.paragraph));
+  item.append(head,el('p','port-text',r.text));
+  if(flag.scope==='context' && flag.evidence!==r.text) {
+   item.append(el('blockquote','d-evidence',flag.evidence));
+  }
+  item.append(el('p','port-why',flag.reason));
+  list.append(item);
+ }
+ if (!ranked.length) list.append(el('p','empty-block','По заданным условиям требований о портировании нет.'));
+ const passages = (doc.portingLocations||[]).filter(p=>(state.port!=='high'||p.priority==='high')&&(!state.section||p.section===state.section||p.section?.startsWith(state.section+'.'))&&strMatch(normalize(p.section+' '+p.text)));
+ $('portPassageCount').textContent = 'Заголовки и абзацы без номера · '+n(passages.length);
+ const box = $('portLocations'); box.replaceChildren();
+ for(const p of passages){
+  const article=el('article','port-row');
+  article.append(el('strong','port-place','Пункт '+p.section+' · абз. '+p.paragraph),el('p','port-text',p.text),el('p','port-why',p.reason));
+  box.append(article);
+ }
+ $('portPassages').hidden=!passages.length||Boolean(state.author||state.status||state.coverage);
 }
 function renderAttention(){const box=$('attentionList');box.replaceChildren();for(const q of trace.questions.slice(0,3)){const b=btn('','attention-list-item',()=>openQuestion(q.id));b.append(el('span','',q.location||'Вопрос к редакции'),el('b','',q.title));box.append(b)}}
 function groupCols(){const w=$('mapGroups').getBoundingClientRect().width;return w>980?4:w>575?3:w>315?2:1}
@@ -210,21 +250,22 @@ function render(){
  document.querySelectorAll('[data-view]').forEach(a=>{if(a.dataset.view===state.view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  renderControls();
  if (lookup?.retired && state.view !== 'questions') {
-  $('activeFilters').append(btn('Открыть абзац без номера в ФТТ '+doc.version, '', () => goHash('#req/'+encodeURIComponent(lookup.code))));
+  $('activeFilters').append(btn('Открыть абзац без номера в ФТТ '+doc.version, '', () => goHash('#old/'+encodeURIComponent(lookup.edition)+'/'+encodeURIComponent(lookup.code))));
  }
  if(state.scope&&state.view!=='questions')$('activeFilters').append(btn('Пункт '+state.scope+'  ×','',()=>{state.scope='';render()}));$('activeFilters').hidden=state.view==='questions';
  if(state.view!=='questions')renderStats();
  if(state.view==='map'){document.querySelectorAll('[data-group]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===state.group)));$('zoomValue').textContent=['75%','100%','135%','175%'][state.zoom];$('zoomOut').disabled=state.zoom===0;$('zoomIn').disabled=state.zoom===3;renderLegend();buildBars();renderAttention();renderMap()}
+ $('portingView').hidden=state.view!=='porting';if(state.view==='porting')renderPorting();
  if(state.view==='registry')renderRegistry();if(state.view==='questions')showQuestions();
 }
 function goHash(hash){if(location.hash===hash)route();else location.hash=hash}
 function openReq(id){goHash(linkTo(id))}
-function closeDetail(){const dialog=$('detailDialog');if(dialog.open)dialog.close();if(location.hash.startsWith('#req/'))history.replaceState(null,'','#'+lastHashView);state.current='';document.body.classList.remove('modal-open')}
-function showFormerRequirement(code, item) {
+function closeDetail(){const dialog=$('detailDialog');if(dialog.open)dialog.close();if(/^#(?:req|old)\//.test(location.hash))history.replaceState(null,'','#'+lastHashView);state.current='';document.body.classList.remove('modal-open')}
+function showFormerRequirement(code, item, edition=doc.previousEdition.version) {
  const dialog = $('detailDialog');
  state.current = '';
  hideTip();
- const heading = el('h2','', 'ФТТ- '+code+' в версии '+doc.previousEdition.version);
+ const heading = el('h2','', 'ФТТ- '+code+' в версии '+edition);
  heading.id = 'd-active-title';
  const close = btn('×','d-close',closeDetail);
  close.setAttribute('aria-label','Закрыть карточку');
@@ -256,12 +297,28 @@ function showDetail(id){
  window.SUTRDetail.render($('detail'),ctx);d.setAttribute('aria-labelledby','d-active-title');if(!d.open)d.showModal();
 }
 function route(){if(!state.ready)return;const value=location.hash.slice(1);let part,param;try{[part,param]=value.split('/').map(decodeURIComponent)}catch{part='map'}
+ if (part === 'old' && param) {
+  const code=decodeURIComponent(value.split('/')[2]||''), record=requestedCode(param+': '+code);
+  if (record?.row) return goHash(linkTo(record.row.id));
+  if (record?.retired) {if (!$('mapGroups').childElementCount) render();return showFormerRequirement(code,record.retired,param);}
+  return showDetail(null);
+ }
  if (part === 'req' && param) {
   if (!$('app').hidden && !$('mapGroups').childElementCount && state.view === 'map') render();
-  const req = byUid.get(param) || byPreviousCode.get(param);
+  const retired=doc.retiredUids?.[param];
+  if(retired?.newCode && byId.has(retired.newCode)) {
+   const current=byId.get(retired.newCode);
+   history.replaceState(null,'',linkTo(current.id));showDetail(current.id);return;
+  }
+  const passage=retired && doc.previousEdition?.unnumbered?.[retired.oldCode];
+  if(passage) {showFormerRequirement(retired.oldCode,passage);return;}
+  const legacy = doc.editionHistory?.['5.7'];
+  const req = byUid.get(param) || byId.get(legacy?.codes?.[param]) || (!legacy?.unnumbered?.[param] && byPreviousCode.get(param));
   if (req) {
    if (param !== req.uid) history.replaceState(null,'',linkTo(req.id));
    showDetail(req.id);
+  } else if (legacy?.unnumbered?.[param]) {
+   showFormerRequirement(param,legacy.unnumbered[param],'5.7');
   } else if (doc.previousEdition?.unnumbered?.[param]) {
    showFormerRequirement(param, doc.previousEdition.unnumbered[param]);
   } else {
@@ -289,9 +346,11 @@ async function load(){
  route();if('ResizeObserver' in window){observer=new ResizeObserver(()=>{if(state.view!=='map'||!state.ready)return;const cols=groupCols();if(cols!==state.columns)renderMap()});observer.observe($('mapGroups'))}
  }catch(e){const box=$('loading');box.replaceChildren(el('p','error',e.message||'Не удалось открыть реестр.'),btn('Повторить','btn-filter',()=>location.reload()));}
 }
+$('portAll').addEventListener('click',()=>setFilter('port','all'));
+$('portHigh').addEventListener('click',()=>setFilter('port','high'));
 $('filtersBtn').addEventListener('click',()=>{const p=$('filters');p.hidden=!p.hidden;$('filtersBtn').setAttribute('aria-expanded',String(!p.hidden))});
 $('resetFilters').addEventListener('click',()=>{state.scope='';reset()});$('filters').addEventListener('submit',e=>e.preventDefault());
-for(const [id,key] of [['sectionFilter','section'],['authorFilter','author'],['statusFilter','status'],['coverageFilter','coverage'],['criterionFilter','criterion'],['mapCriterion','criterion']])$(id).addEventListener('change',e=>{if(key==='section')state.scope='';setFilter(key,e.target.value)});
+for(const [id,key] of [['sectionFilter','section'],['authorFilter','author'],['statusFilter','status'],['coverageFilter','coverage'],['portingFilter','port'],['criterionFilter','criterion'],['mapCriterion','criterion']])$(id).addEventListener('change',e=>{if(key==='section')state.scope='';setFilter(key,e.target.value)});
 document.querySelectorAll('[data-group]').forEach(b=>b.addEventListener('click',()=>{state.group=b.dataset.group;render()}));
 $('zoomOut').addEventListener('click',()=>{state.zoom=Math.max(0,state.zoom-1);render()});$('zoomIn').addEventListener('click',()=>{state.zoom=Math.min(3,state.zoom+1);render()});
 let typing;$('search').addEventListener('input',e=>{clearTimeout(typing);const v=e.target.value;typing=setTimeout(()=>setFilter('query',v),120)});

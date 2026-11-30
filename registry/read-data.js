@@ -1,5 +1,5 @@
 (() => {
-  const files = {"requirements": "data/requirements-8cff674d341b.gz", "quality": "data/quality-3df52261d423.gz", "trace": "data/trace-ebd9bd88a626.gz"};
+  const files = {"requirements": "data/requirements-448893f49573.gz", "quality": "data/quality-93ec68df1aad.gz", "trace": "data/trace-4d047b249440.gz"};
   let fallback;
   async function inflate(bytes) {
     if ('DecompressionStream' in window) {

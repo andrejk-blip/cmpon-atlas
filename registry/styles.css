@@ -51,3 +51,15 @@ body.modal-open{overflow:hidden}.detail-dialog,.method-dialog{padding:0;border:1
 
 .mobile-reg-grade{display:none}
 @media(max-width:475px){.reg-table .mobile-reg-grade{display:block;font-size:.76rem;color:#556378;margin-top:.4rem}.reg-table td:nth-child(2) .mobile-reg-grade .status-label{display:inline-flex;align-items:center;gap:.24rem;vertical-align:middle;overflow:visible}.reg-table td:nth-child(2) .mobile-reg-grade .swatch{display:inline-block}}
+
+.port-panel {padding:clamp(1rem,3vw,2rem); margin-top:1rem}
+.port-head,.port-row-head,.port-summary {display:flex; flex-wrap:wrap; align-items:center; gap:.75rem}
+.port-head {justify-content:space-between; margin-bottom:1rem}
+.port-row {padding:.95rem 0;border-top:1px solid #dbe1e8}
+.port-row-head,.port-place,.port-why {font-size:.9rem;color:#48596d}
+.port-id,.port-summary {font-weight:650;color:#324d82;text-underline-offset:.2em}
+.port-tag {border-radius:4px;background:#fff0d1;color:#684718;padding:.15rem .45rem}
+.port-summary {justify-content:space-between}
+.port-text,.port-why {margin:.36rem 0; line-height:1.5}
+.port-panel details {margin:1rem 0 0}
+.port-panel summary {cursor:pointer;font-weight:650;padding:.55rem 0}

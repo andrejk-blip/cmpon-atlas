@@ -129,6 +129,11 @@
   function textPanel(panel, ctx) {
     const r = ctx.req;
     section(panel, 'Формулировка', tag('p', 'd-fragment d-requirement', r.text));
+    if (r.porting) {
+      const link = tag('a','d-link','Портирование функций');
+      link.href='#porting';
+      section(panel,'Особое внимание',tag('p','',r.porting.reason),link);
+    }
     if (r.previousCodes?.length && (r.previousCodes.length > 1 || r.previousCodes[0] !== r.id)) {
       const title = r.previousCodes.length === 1 ? 'Номер в ФТТ ' : 'Номера в ФТТ ';
       section(panel, title+ctx.doc.previousEdition.version,
@@ -180,6 +185,12 @@
 
   function qualityPanel(panel, ctx, state) {
     panel.append(tag('p', 'd-note', ctx.readonly ? 'Здесь приведены основания первичной проверки по тексту ФТТ.' : 'Здесь приведены основания первичной проверки. Аналитик может сохранить собственную оценку во вкладке «Рецензия».'));
+    if (ctx.req.porting) {
+      const flag=ctx.req.porting;
+      const box=section(panel,'Портирование функций',tag('strong','',flag.priority==='high'?'В первую очередь':'Проверить состав функций'),tag('p','',flag.reason));
+      if(flag.evidence) box.append(tag('blockquote','d-evidence',flag.evidence));
+      box.append(meta('Абзац ФТТ '+ctx.doc.version,String(flag.paragraph)));
+    }
     const review = reviewOf(ctx);
     for (const { id, label, description } of criteriaList(ctx)) {
       const assessment = ctx.quality?.[id] || {};
