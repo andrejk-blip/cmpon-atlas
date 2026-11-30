@@ -1,11 +1,15 @@
 import './atlas-metrics-v0.2.0.js';
-import { ROUTES } from './metrics-catalog.mjs';
-import { pageRoute } from './metrics-routing.mjs';
+import { ROUTES } from './metrics-catalog.mjs?v=20261130a';
+import { pageRoute } from './metrics-routing.mjs?v=20261130a';
 
 function connect(){
  if(window.CMPON_METRICS)return;
  // Copies, local previews and offline game packages must not enter production totals.
- if(location.origin!=='https://andrejk-blip.github.io'||!location.pathname.startsWith('/cmpon-atlas/'))return;
+ const {origin,pathname}=location;
+ const github=origin==='https://andrejk-blip.github.io'&&pathname.startsWith('/cmpon-atlas/');
+ const layero=origin==='https://cmpon-atlas.layero.dev';
+ const native=origin==='https://sutr-gis-cap.carlafloriano1958.chatgpt.site'&&/^\/(?:registry|resources)(?:\.html)?$/.test(pathname);
+ if(!github&&!layero&&!native)return;
  const currentRoute=()=>pageRoute({pathname:location.pathname,hash:location.hash,
   activeTab:document.querySelector('[data-tab][aria-selected="true"]')?.dataset.tab,
   atlasScope:document.querySelector('[data-action="workspace"][aria-pressed="true"]')?.dataset.value,
@@ -38,6 +42,8 @@ function connect(){
  function sync(){const route=currentRoute();if(route&&route!==lastRoute){lastRoute=route;metrics.page(route);}visibility();}
  const observer=new MutationObserver(sync);
  for(const el of [document.getElementById('nav'),document.querySelector('.controlbar')])if(el)observer.observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current','aria-selected']});
+ const detail=document.getElementById('detailDialog');
+ if(detail)observer.observe(detail,{attributes:true,attributeFilter:['open']});
  window.addEventListener('hashchange',sync);window.addEventListener('popstate',sync);window.addEventListener('storage',visibility);
  const events={export:'export_csv','export-decisions':'export_decisions',requirement:'open_requirement','arcade-requirement':'open_requirement',concept:'open_concept','question-open':'open_question','arcade-start':'game_launch','citadel-launch':'game_launch','direction-table':'select_direction'};
  document.addEventListener('click',e=>{
