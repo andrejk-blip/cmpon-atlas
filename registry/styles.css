@@ -63,3 +63,21 @@ body.modal-open{overflow:hidden}.detail-dialog,.method-dialog{padding:0;border:1
 .port-text,.port-why {margin:.36rem 0; line-height:1.5}
 .port-panel details {margin:1rem 0 0}
 .port-panel summary {cursor:pointer;font-weight:650;padding:.55rem 0}
+
+.integration-panel {min-width:0;display:grid;gap:1rem}
+.int-tools,.int-result {padding:clamp(.8rem,2vw,1.5rem);min-width:0}
+.int-filter-row,.int-results-bar {display:flex;align-items:end;gap:.8rem;flex-wrap:wrap}
+.int-filter-row label {flex:1 1 13rem;font-weight:650;font-size:.9rem}
+.int-filter-row input,.int-filter-row select {display:block;margin-top:.35rem;border:1px solid #aebdcb;border-radius:6px;background:white;color:#24364c;width:100%;padding:.6rem .7rem}
+.int-results-bar {margin-top:.8rem;align-items:center;color:#475870;font-size:.88rem}
+.int-results-bar a,.int-anchor {color:#294d84;text-decoration:underline;text-underline-offset:.16em;font-weight:650}
+.int-result {margin-bottom:1rem;overflow:hidden}
+.int-result h2 {font-size:1.16rem;line-height:1.35;margin:.35rem 0}
+.int-source {margin:.4rem 0;color:#475870;font-size:.88rem}
+.int-source-row {font-size:.79rem;color:#39567f;margin-top:.4rem;font-weight:400}
+.int-source-row summary {cursor:pointer}
+.int-scroll {overflow:auto;margin-top:1rem}
+.int-grid {width:100%;min-width:42rem;border-collapse:collapse;text-align:left;font-size:.9rem;line-height:1.45}
+.int-grid th,.int-grid td {padding:.55rem .65rem;border:1px solid #dce2e9;vertical-align:top;white-space:pre-line}
+.int-grid th {font-weight:650;background:#f3f5f9}
+.int-grid tbody tr:nth-child(even) {background:#fbfcfe}

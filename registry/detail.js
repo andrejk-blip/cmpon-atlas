@@ -126,9 +126,28 @@
 
   function reviewOf(ctx) { return ctx.storeState?.reviews?.[ctx.req.id] || null; }
 
+  let historicalLinks;
+  function appendHistoricalComparison(panel, ctx) {
+    const card=section(panel,'Сопоставление с ФТТ 57.1');
+    const message=tag('p','d-meta','Проверяется наличие исторической карточки…');card.append(message);
+    historicalLinks ||= fetch(new URL('./historical-links-59.json?v=3', location.href),{cache:'no-cache'}).then(response=>{
+      if(!response.ok)throw Error('historical index');return response.json();
+    });
+    historicalLinks.then(index=>{
+      const matches=index[ctx.req.uid]||[];
+      message.textContent=matches.length?'В Атласе есть текстовое совпадение. Оценка и цитаты ФТТ 57.1 относятся к редакции от 02.11.2026.':'Для этой формулировки 5.9 подтверждённая связь с исторической сверкой отсутствует. Требуется отдельное сопоставление с ФТТ 57.1.';
+      for(const [key,code,scope] of matches){
+        const link=tag('a','d-link','Открыть сопоставление '+code+' с ФТТ 57.1');
+        link.href='../atlas.html'+'?row='+encodeURIComponent(key)+'#'+scope+'/requirements?source=ftt571';
+        card.append(link);
+      }
+    }).catch(()=>{historicalLinks=null;message.textContent='Не удалось загрузить индекс исторических сопоставлений.';});
+  }
+
   function textPanel(panel, ctx) {
     const r = ctx.req;
     section(panel, 'Формулировка', tag('p', 'd-fragment d-requirement', r.text));
+    appendHistoricalComparison(panel,ctx);
     if (r.porting) {
       const link = tag('a','d-link','Портирование функций');
       link.href='#porting';
@@ -172,7 +191,7 @@
       meta(source.paragraph ? 'Абзац ' + source.paragraph : '', source.paraId ? 'Метка Word ' + source.paraId : ''));
     if (source.table) details.append(meta('Таблица ' + source.table.table, 'Строка ' + source.table.row, 'Ячейка ' + source.table.cell));
     const filename = 'ФТТ ГИС ЦАП 5.9 от 30.11.2026.docx';
-    details.append(documentLink('./sources/'+encodeURIComponent(filename)+'?rev=2','Скачать ФТТ '+ctx.doc.version+' (.docx)',filename));
+    details.append(documentLink('./sources/'+encodeURIComponent(filename)+'?rev=3','Скачать ФТТ '+ctx.doc.version+' (.docx)',filename));
     const sources = section(panel, 'Источник', details);
     const matches = {paragraph:'Совпадает полный абзац', excerpt:'Совпадает фрагмент абзаца', 'revision-fragment':'Совпадает фрагмент авторской правки'};
     for (const file of source.files || []) {
