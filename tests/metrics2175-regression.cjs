@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const engine=fs.readFileSync(path.join(__dirname,'../assets/atlas-metrics-v0.2.0.js'),'utf8');
 const source=fs.readFileSync(path.join(__dirname,'../assets/atlas-site-metrics.js'),'utf8').replace(/^import .*;\n/gm,'');
 const KEY='cmpon.metrics.consent.cmpon-atlas',SEEN='cmpon.metrics.prompt-seen.cmpon-atlas';
-function fixture({store=new Map(),session=new Map(),blocked=false,storageFails=false,origin='https://andrejk-blip.github.io'}={}){
+function fixture({store=new Map(),session=new Map(),blocked=false,storageFails=false,origin='https://andrejk-blip.github.io',pathname='/cmpon-atlas/play.html'}={}){
  const ids=new Map(),all=[],posted=[],windowListeners=new Map();let focus=null,serial=0;
  class Node{
   constructor(tag){this.tagName=tag;this.children=[];this.attrs={};this.listeners=new Map();this.dataset={};this.isConnected=true;this.classList={toggle(){}};all.push(this);}
@@ -23,7 +23,7 @@ function fixture({store=new Map(),session=new Map(),blocked=false,storageFails=f
  document.querySelector=selector=>selector==='#site-rail .rail-bottom'?rail:null;
  document.querySelectorAll=selector=>selector==='[data-metrics-settings]'?all.filter(n=>n.attrs['data-metrics-settings']!==undefined):[];
  const storage=(map,fail=false)=>({getItem:k=>{if(fail)throw Error('blocked storage');return map.get(k)||null;},setItem:(k,v)=>{if(fail)throw Error('blocked storage');map.set(k,v);},removeItem:k=>map.delete(k)});
- const context={document,navigator:{doNotTrack:blocked?'1':'0',userAgent:'Mobile Safari',language:'ru'},innerWidth:390,location:{origin,pathname:'/cmpon-atlas/play.html',hash:'#arcade'},URL,AbortController,Date,Promise,
+ const context={document,navigator:{doNotTrack:blocked?'1':'0',userAgent:'Mobile Safari',language:'ru'},innerWidth:390,location:{origin,pathname,hash:'#arcade'},URL,AbortController,Date,Promise,
   localStorage:storage(store,storageFails),sessionStorage:storage(session),crypto:{randomUUID:()=>`00000000-0000-0000-0000-${String(++serial).padStart(12,'0')}`},
   setInterval(){return 1;},clearInterval(){},fetch:(...args)=>{posted.push(args);return Promise.resolve({ok:true});},
   ROUTES:[{id:'game'}],pageRoute:()=> 'game',MutationObserver:class{observe(){}},
@@ -48,6 +48,13 @@ const cases=[
  ['cross-tab consent closes auto invitation',()=>{const h=fixture();h.storage('deny');assert.equal(h.panel.hidden,true);assert.equal(h.api.status().choice,'deny');}],
  ['browser privacy blocking suppresses automatic invitation',()=>{const h=fixture({blocked:true});assert.equal(h.panel.hidden,true);assert.equal(h.api.status().enabled,false);assert.equal(h.store.has(SEEN),false);}],
  ['storage restrictions retain one-time state for current session',()=>{const h=fixture({storageFails:true});h.close();assert.equal(h.session.get(SEEN),'1');assert.equal(fixture({storageFails:true,session:h.session}).panel.hidden,true);}],
+ ['Layero and native origins respect opt-in and native only counts registry pages',()=>{
+   for(const [origin,pathname] of [['https://cmpon-atlas.layero.dev','/registry/'],['https://sutr-gis-cap.carlafloriano1958.chatgpt.site','/registry']]){
+     const h=fixture({origin,pathname});assert.equal(h.api.status().choice,'unset');assert.equal(h.posted.length,0);h.allow();assert.equal(h.api.status().enabled,true);
+   }
+   assert.equal(fixture({origin:'https://sutr-gis-cap.carlafloriano1958.chatgpt.site',pathname:'/admin'}).api,undefined);
+   assert.equal(fixture({pathname:'/another-project/registry/'}).api,undefined);
+ }],
  ['local QA never enters production metrics',()=>{const h=fixture({origin:'http://terminal.local:4173'});assert.equal(h.api,undefined);assert.equal(h.panel,undefined);assert.equal(h.store.has(SEEN),false);}],
 ];
 for(const[name,test]of cases){test();console.log('PASS '+name);}console.log(`${cases.length} metrics UI checks passed`);

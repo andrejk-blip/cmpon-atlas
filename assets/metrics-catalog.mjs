@@ -1,5 +1,12 @@
 /* Shared route vocabulary. Contains no URLs, queries, identities or visitor content. */
 export const ROUTES=[
+ {id:'registry-map',label:'СУТ · Карта требований',scope:'registry'},
+ {id:'registry-list',label:'СУТ · Реестр',scope:'registry'},
+ {id:'registry-card',label:'СУТ · Карточка требования',scope:'registry'},
+ {id:'registry-integrations',label:'СУТ · Таблицы интеграций',scope:'registry'},
+ {id:'registry-porting',label:'СУТ · Портирование функций',scope:'registry'},
+ {id:'registry-questions',label:'СУТ · Вопросы к коллегам',scope:'registry'},
+ {id:'registry-resources',label:'СУТ · Ресурсы проекта',scope:'registry'},
  {
   "id": "cmpon-map",
   "label": "ЦМПОН · Карта требований",
@@ -131,7 +138,7 @@ export const ROUTES=[
   "scope": "game"
  }
 ];
-export const SCOPES={"all": "Весь сайт", "atlas": "Атлас целиком", "cmpon": "ЦМПОН", "directions": "Все направления ГИС ЦАП", "game": "Игра «Цитадель»", "academy": "Академия", "legacy": "Прежний атлас"};
+export const SCOPES={"all": "Весь сайт", "registry":"СУТ · Реестр и карта требований", "atlas": "Атлас целиком", "cmpon": "ЦМПОН", "directions": "Все направления ГИС ЦАП", "game": "Игра «Цитадель»", "academy": "Академия", "legacy": "Прежний атлас"};
 export function routesForScope(scope='all'){
  if(scope==='all')return null;
  return ROUTES.filter(r=>scope==='atlas'?['cmpon','all','legacy'].includes(r.scope):r.scope===(scope==='directions'?'all':scope)).map(r=>r.id);

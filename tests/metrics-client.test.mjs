@@ -30,3 +30,14 @@ test('Fixed routes cover each surface and discard search text, IDs and URL param
  assert.equal(route('index.html','#requirements'),null);assert.equal(route('',''),null);assert.equal(route('atlas-legacy.html','',{legacyView:'reviews'}),'reviews');
 });
 test('In-page accessibility anchors retain the displayed atlas page',()=>{assert.equal(pageRoute({pathname:'/cmpon-atlas/atlas.html',hash:'#content',atlasScope:'all',atlasView:'requirements'}),'all-requirements');});
+
+test('Registry mirrors count only fixed screens and discard requirement identifiers and search values',()=>{
+ for(const pathname of ['/cmpon-atlas/registry/','/cmpon-atlas/registry/index.html','/registry/','/registry','/registry.html']){
+  for(const [hash,expected] of [['','map'],['#map','map'],['#registry','list'],['#req/private','card'],['#old/5.7/1.1','card'],['#porting','porting'],['#questions/name','questions'],['#integrations/filter?q=secret','integrations']]){
+   assert.equal(pageRoute({pathname,hash}),'registry-'+expected);
+  }
+ }
+ for(const pathname of ['/cmpon-atlas/registry/resources.html','/registry/resources.html','/resources','/resources.html']){
+  assert.equal(pageRoute({pathname}),'registry-resources');
+ }
+});
