@@ -9,20 +9,6 @@ body.modal-open{overflow:hidden}.detail-dialog,.method-dialog{padding:0;border:1
 @media(max-width:475px){.topbar .path strong,.topbar .path>i{display:none}.path{font-size:.82rem}.search-wrap{width:62%}.search-wrap kbd{display:none}.intro{align-items:start;gap:.45rem}.intro h1{font-size:1.76rem}.btn-filter{font-size:.8rem;padding:.4rem .52rem;min-height:2.15rem}.btn-filter svg{width:.92rem}.stats{grid-template-columns:1fr 1fr;margin:.95rem 0}.metric{padding:.6rem .7rem}.metric strong{font-size:1.5rem;margin-top:.1rem}.metric .label{font-size:.77rem}.metric .metric-icon{display:inline-flex;align-self:center}.metric .metric-icon svg{width:.95rem;height:.95rem}.map-tools{padding:.68rem .7rem .38rem;gap:.36rem}.segmented button,.criterion-picker select{font-size:.72rem}.segmented button{padding:.16rem .43rem}.legend{padding:.1rem .7rem .5rem;gap:0 .4rem}.legend button{font-size:.65rem}.map-groups{padding:.45rem;gap:.38rem}.map-column{gap:.38rem}.map-block{padding:.4rem}.block-heading{font-size:.69rem}.panel-head{padding:.7rem;min-height:3.1rem}.insights{grid-template-columns:1fr}.intro p{font-size:.8rem}.filter-panel{padding:.6rem;display:grid;grid-template-columns:1fr 1fr}.filter-panel label{min-width:0}.filter-panel select{max-width:100%;min-width:0}.detail-dialog{width:100vw;border:0;border-radius:0}.d-head{padding:1.1rem 1rem .8rem}.d-body{padding:.65rem 1rem 1.6rem}.d-tabs{padding:0 .55rem}.d-tab{font-size:.81rem;padding:.65rem .43rem}.reg-table .rq,.reg-table th:nth-child(4),.reg-table td:nth-child(4){display:none}.reg-table .rc{width:6.65rem}.reg-table th,.reg-table td{font-size:.79rem}.zoom span{min-width:1.9rem}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 
-/* A quiet seasonal accent, outside the reading and navigation areas. */
-.winter-accent{position:absolute;right:7px;top:11px;width:66px;height:99px;pointer-events:none;opacity:.92;overflow:hidden}
-.fir-twig{position:absolute;display:block;width:66px;height:24px;right:-15px;top:9px;transform:rotate(-31deg);border-bottom:1.5px solid #7a9f8d;transform-origin:right center}
-.fir-twig::before,.fir-twig::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(50deg,transparent 0 6px,#5e8f7c 6px 7.4px,transparent 7.4px 10px);clip-path:polygon(0 100%,100% 2%,100% 100%)}
-.fir-twig::after{transform:scaleY(-1);transform-origin:bottom;opacity:.62}
-.twig-two{top:20px;right:-13px;transform:rotate(-58deg);width:55px;opacity:.8}
-.twig-three{top:1px;right:-11px;transform:rotate(-5deg);width:53px;opacity:.7}
-.winter-thread{position:absolute;left:24px;top:31px;width:1px;height:29px;background:#c6ac72}
-.winter-bauble{position:absolute;left:13px;top:61px;width:23px;height:25px;border-radius:50%;background:radial-gradient(circle at 33% 28%,#f1dba2 0,#d3ae67 17%,#af8045 59%,#73552e 100%);box-shadow:inset -2px -2px 4px #352b3033,0 2px 5px #050d1d33}
-.winter-bauble::before{content:"";position:absolute;left:8px;top:-4px;width:7px;height:5px;border-radius:2px 2px 0 0;background:#cab67f}
-.winter-bauble::after{content:"";position:absolute;left:4px;top:11px;width:15px;height:1px;background:#f4dfad88;transform:rotate(-18deg)}
-@media(max-width:730px){.winter-accent{right:13px;top:9px}}
-@media print{.winter-accent{display:none}}
-
 /* Quality counts stay legible when a distribution has only a few exceptions. */
 :root{--screened:#7c92da}
 .swatch[data-status=screened],.tile[data-status=screened],.bar-seg[data-status=screened]{background:var(--screened)}

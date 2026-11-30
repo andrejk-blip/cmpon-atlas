@@ -25,7 +25,15 @@
 <meta name="twitter:image" content="https://andrejk-blip.github.io/cmpon-atlas/assets/og-atlas-2026.png">
 <meta name="twitter:image:alt" content="ЦМПОН — интерактивный атлас требований">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="icon" href="./assets/home2180/analyst-32.png" type="image/png" sizes="32x32">
+<link id="entry-product-favicon" rel="icon" href="./registry/favicon.svg?v=sut2" type="image/svg+xml" sizes="any">
+<script>
+if (location.hash === '#arcade' || location.hash === '#tournament') {
+  const icon = document.getElementById('entry-product-favicon');
+  icon.href = './assets/home2180/analyst-32.png';
+  icon.type = 'image/png';
+  icon.sizes = '32x32';
+}
+</script>
 <meta name="theme-color" content="#183e3d">
 <link rel="preload" href="./assets/home2180/hangar.webp" as="image" type="image/webp" media="(min-width: 701px)" fetchpriority="high">
 <link rel="preload" href="./assets/home2180/hangar-small.webp" as="image" type="image/webp" media="(max-width: 700px)" fetchpriority="high">

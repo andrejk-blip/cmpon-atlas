@@ -190,8 +190,8 @@
     append(details, tag('strong', '', ctx.doc.source?.file || 'Сводная ФТТ ГИС ЦАП '+ctx.doc.version),
       meta(source.paragraph ? 'Абзац ' + source.paragraph : '', source.paraId ? 'Метка Word ' + source.paraId : ''));
     if (source.table) details.append(meta('Таблица ' + source.table.table, 'Строка ' + source.table.row, 'Ячейка ' + source.table.cell));
-    const filename = 'ФТТ ГИС ЦАП 5.9 от 30.11.2026.docx';
-    details.append(documentLink('./sources/'+encodeURIComponent(filename)+'?rev=3','Скачать ФТТ '+ctx.doc.version+' (.docx)',filename));
+    const filename = '2026 11 30 ФТТ ГИС ЦАП Костюк А.А. версия 5.9.docx';
+    details.append(documentLink('./sources/'+encodeURIComponent(filename)+'?rev=4','Скачать ФТТ '+ctx.doc.version+' (.docx)',filename));
     const sources = section(panel, 'Источник', details);
     const matches = {paragraph:'Совпадает полный абзац', excerpt:'Совпадает фрагмент абзаца', 'revision-fragment':'Совпадает фрагмент авторской правки'};
     for (const file of source.files || []) {
