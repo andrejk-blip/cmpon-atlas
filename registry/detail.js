@@ -59,9 +59,9 @@
     return p;
   }
 
-  function documentLink(path, title) {
+  function documentLink(path, title, filename = '') {
     const link=tag('a','d-link',title);
-    link.href=path; link.download='';
+    link.href=path; link.download=filename;
     return link;
   }
 
@@ -171,7 +171,8 @@
     append(details, tag('strong', '', ctx.doc.source?.file || 'Сводная ФТТ ГИС ЦАП '+ctx.doc.version),
       meta(source.paragraph ? 'Абзац ' + source.paragraph : '', source.paraId ? 'Метка Word ' + source.paraId : ''));
     if (source.table) details.append(meta('Таблица ' + source.table.table, 'Строка ' + source.table.row, 'Ячейка ' + source.table.cell));
-    details.append(documentLink('./sources/ftt-'+ctx.doc.version+'.docx','Скачать ФТТ '+ctx.doc.version+' (.docx)'));
+    const filename = 'ФТТ ГИС ЦАП 5.9 от 30.11.2026.docx';
+    details.append(documentLink('./sources/'+encodeURIComponent(filename),'Скачать ФТТ '+ctx.doc.version+' (.docx)',filename));
     const sources = section(panel, 'Источник', details);
     const matches = {paragraph:'Совпадает полный абзац', excerpt:'Совпадает фрагмент абзаца', 'revision-fragment':'Совпадает фрагмент авторской правки'};
     for (const file of source.files || []) {

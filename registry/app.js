@@ -276,8 +276,8 @@ function showFormerRequirement(code, item, edition=doc.previousEdition.version) 
  const place = [item.section && ('Раздел '+item.section), item.paragraph && ('Абзац '+item.paragraph)].filter(Boolean).join(' · ');
  if (place) content.append(el('p','d-meta',place));
  const download = el('a','panel-link','Скачать ФТТ '+doc.version+' (.docx)');
- download.href = './sources/ftt-'+doc.version+'.docx';
- download.download = '';
+ download.download = 'ФТТ ГИС ЦАП 5.9 от 30.11.2026.docx';
+ download.href = './sources/'+encodeURIComponent(download.download);
  content.append(download);
  const body = el('div','d-body');
  body.append(content);
