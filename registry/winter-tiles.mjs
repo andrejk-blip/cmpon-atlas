@@ -69,5 +69,23 @@ export function createTileSnow(root) {
       }
     }
   }
-  return {prepare, invalidate, land, brush};
+  function pickAnchor() {
+    prepare();
+    let picked = null, seen = 0;
+    for (const r of regions) {
+      const start = Math.max(0,Math.ceil((96-r.top)/r.dy));
+      const end = Math.min(Math.ceil(r.grid.childElementCount/r.cols),Math.ceil((innerHeight-24-r.top)/r.dy));
+      for (let row=start; row<end; row++) {
+        for (let col=0; col<r.cols; col++) {
+          const x=r.left + col*r.dx + r.cell/2;
+          if (x<76 || x>innerWidth-76) continue;
+          const tile=r.grid.children[row*r.cols+col];
+          if (!tile?.dataset.snow || tile.disabled) continue;
+          if (Math.random()*++seen < 1) picked=tile;
+        }
+      }
+    }
+    return picked;
+  }
+  return {prepare, invalidate, land, brush, pickAnchor};
 }

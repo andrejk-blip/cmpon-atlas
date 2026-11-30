@@ -1,5 +1,6 @@
-import {createGuests} from './winter-guests.mjs?v=20261128';
-import {createTileSnow} from './winter-tiles.mjs?v=20261128';
+import {drawGifts} from './winter-gifts.mjs?v=20261130';
+import {createGuests} from './winter-guests.mjs?v=20261130';
+import {createTileSnow} from './winter-tiles.mjs?v=20261130';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -11,6 +12,8 @@ export class WinterField {
     this.visitor = null;
     this.flakes = [];
     this.spray = [];
+    this.gifts = [];
+    this.snowballs = [];
     this.resize(width, height);
   }
 
@@ -43,7 +46,7 @@ export class WinterField {
 
   showVisitor(x) {
     this.visitor = { x: this.safeX(x), start: this.clock, until: this.clock + 8 };
-    this.nextVisitor = this.clock + 20 + this.random() * 10;
+    this.nextVisitor = this.clock + 13 + this.random() * 6;
   }
 
   shovel(x, y, lastX) {
@@ -82,6 +85,28 @@ export class WinterField {
     }
   }
 
+  celebrate(x, y, person, taps) {
+    // Keep room for the most recent handful, even if a visitor is tapped very quickly.
+    const count = 4 + taps % 4;
+    this.gifts.splice(0,Math.max(0,this.gifts.length + count - 48));
+    for (let i=0; i<count; i++) {
+      const angle = (i + .2 + this.random()*.6) * Math.PI / count;
+      const speed = 48 + this.random()*55;
+      this.gifts.push({x,y,vx:Math.cos(angle)*speed,vy:-30-Math.sin(angle)*speed,
+        spin:(this.random()-.5)*3,angle:(this.random()-.5)*.8,scale:.68+this.random()*.55,
+        life:.85+this.random()*.48,kind:person.gift,color:person.color});
+    }
+    this.puff(x,y,8);
+  }
+
+  throwSnowball(from,to) {
+    const direction = Math.sign(to.x-from.x) || 1;
+    const reach = Math.abs(to.x-from.x);
+    this.snowballs.push({to,x0:from.x + direction*11,y0:from.y-22,
+      x:from.x + direction*11,y:from.y-22,age:0,
+      duration:.68+Math.min(.38,reach/1250),arc:Math.min(98,28+reach*.13)});
+  }
+
   advance(dt, land) {
     this.clock += dt;
     if (this.visitor && this.clock >= this.visitor.until) this.visitor = null;
@@ -109,6 +134,24 @@ export class WinterField {
       p.life -= dt;
       if (p.life <= 0) { this.spray.splice(i,1); continue; }
       p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 105 * dt;
+    }
+    for (let i=this.gifts.length-1; i>=0; i--) {
+      const g=this.gifts[i];
+      g.life-=dt;
+      if (g.life<=0) { this.gifts.splice(i,1); continue; }
+      g.x+=g.vx*dt; g.y+=g.vy*dt; g.vy+=133*dt; g.angle+=g.spin*dt;
+    }
+    for (let i=this.snowballs.length-1; i>=0; i--) {
+      const ball=this.snowballs[i];
+      if (!ball.to.visible) { this.snowballs.splice(i,1); continue; }
+      ball.age+=dt;
+      const t=Math.min(1,ball.age/ball.duration);
+      ball.x=ball.x0+(ball.to.x-ball.x0)*t;
+      ball.y=ball.y0+(ball.to.y-22-ball.y0)*t - 4*ball.arc*t*(1-t);
+      if (t===1) {
+        this.puff(ball.x,ball.y,18,'#8fbad5');
+        this.snowballs.splice(i,1);
+      }
     }
     // Subsequent snowfall gradually covers a trail left by the pointer.
     for (let i = 0; i < this.depth.length; i++) {
@@ -148,6 +191,13 @@ function drawFlakes(ctx, field) {
     ctx.beginPath(); ctx.arc(p.x,p.y,p.radius,0,Math.PI*2); ctx.fill();
   }
   ctx.globalAlpha = 1;
+  drawGifts(ctx,field.gifts);
+  for (const ball of field.snowballs) {
+    ctx.beginPath(); ctx.arc(ball.x,ball.y,5,0,Math.PI*2);
+    ctx.fillStyle='#f0fbff'; ctx.fill(); ctx.strokeStyle='#427b9f'; ctx.lineWidth=1.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(ball.x+1,ball.y+1,2.7,.1,1.6);
+    ctx.strokeStyle='#a0c7de'; ctx.stroke();
+  }
 }
 
 function drawField(ctx, field) {
@@ -210,12 +260,7 @@ function setup() {
   let field = null, frame = 0, previous = 0, lastX = null;
   const tileSnow = createTileSnow(document.getElementById('mapGroups'));
   const sprinkle = (x,y,count) => field?.puff(x,y,count);
-  const guests = createGuests((x, y, kind) => {
-    if (!field?.visitor) return;
-    const colors = {snowman:'#82bde0', fox:'#d9a04f', penguin:'#76b8c6', bird:'#d67964'};
-    field.visitor.until = Math.max(field.visitor.until, field.clock + 2.5);
-    field.puff(x, y, 22, colors[kind]);
-  });
+  const guests = createGuests(tileSnow,reduced);
   const currentChoice = () => choice === 'on' || (choice === null && !reduced.matches);
   const pageReady = () => !map?.hidden && !document.hidden && !document.body.classList.contains('menu-open') && !document.querySelector('dialog[open]');
   function size() {
@@ -231,7 +276,7 @@ function setup() {
     if (!previous || time - previous >= 1000 / 28) {
       tileSnow.prepare();
       if (previous) field.advance(Math.min(.15,(time - previous) / 1000), tileSnow.land);
-      guests.update(field.visitor);
+      guests.update(field);
       drawField(ctx,field); previous = time;
     }
     frame = requestAnimationFrame(tick);

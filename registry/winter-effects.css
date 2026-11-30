@@ -98,22 +98,29 @@ button.winter-field-switch {
 .winter-snow-active .tile[data-snow="2"]::after { --snow-height: min(3px,37%); }
 .winter-snow-active .tile[data-snow="3"]::after { --snow-height: min(4px,40%); border-radius: 55% 60% 28% 37%; }
 
-button.winter-guest {
-  --edge: clamp(8px,1.45vw,26px); --in-x: 0px; --in-y: 55px;
-  position: fixed; z-index: 6; display: flex; flex-direction: column-reverse;
-  align-items: center; justify-content: flex-end; width: max-content; max-width: 148px;
-  margin: 0; padding: 2px 3px 0; border: none; background: transparent;
-  color: #353127; cursor: pointer; touch-action: manipulation;
-  animation: winter-guest-arrive .48s cubic-bezier(.2,.8,.25,1) both;
-  user-select: none; -webkit-tap-highlight-color: transparent;
+.winter-snow-hole {
+  --figure:66px; --height:92px; --mouth:45px;
+  position:fixed; z-index:6; width:152px; height:var(--height);
+  transform:translate(-50%,-100%); overflow:hidden; pointer-events:none;
 }
-.winter-guest[data-dock^='bottom'] { bottom: max(7px,env(safe-area-inset-bottom)); }
-.winter-guest[data-dock='bottom-end'] { right: var(--edge); }
-.winter-guest[data-dock='bottom-start'] { left: var(--edge); }
-.winter-guest[data-dock='left'] { --in-x: -75px; --in-y: 0px; left: var(--edge); top: 41%; }
-.winter-guest[data-dock='right'] { --in-x: 75px; --in-y: 0px; right: var(--edge); top: 60%; }
-.winter-portrait { width: 66px; height: 66px; margin-top: -1px; transform-origin: 50% 90%;
-  filter: drop-shadow(0 2px 1px #173c4b32); }
+.winter-snow-hole[data-origin='tile'] { --figure:44px; --height:72px; --mouth:24px; }
+.winter-snow-hole::after {
+  content:''; position:absolute; z-index:1; left:50%; bottom:-3px; transform:translateX(-50%);
+  width:var(--mouth); height:7px; border-radius:55% 65% 0 0 / 100% 100% 0 0;
+  background:linear-gradient(170deg,#fff 16%,#e8f6fc 67%,#a9cadc);
+  box-shadow:0 -1px 0 #9abdd1; pointer-events:none;
+}
+button.winter-guest {
+  position:absolute; left:0; bottom:-3px; width:100%; height:auto; display:flex;
+  flex-direction:column; align-items:center; justify-content:flex-end; padding:0;
+  margin:0; border:0; background:transparent; color:#353127; pointer-events:none;
+  user-select:none; -webkit-tap-highlight-color:transparent;
+  animation:winter-rise .82s both;
+}
+.winter-snow-hole.is-leaving button.winter-guest { animation:winter-burrow .55s ease-in both; }
+.winter-portrait,.winter-placard { pointer-events:auto; touch-action:manipulation; cursor:pointer; }
+.winter-portrait { width:var(--figure); height:var(--figure); margin-top:-1px; transform-origin:50% 90%;
+  filter:drop-shadow(0 2px 1px #173c4b32); }
 .winter-placard { position: relative; padding: 4px 9px 5px; white-space: nowrap;
   border: 1.5px solid #72583b; border-radius: 5px 7px 5px 5px; color: #382c22;
   font: 700 12px/1.2 system-ui,sans-serif; letter-spacing: .015em;
@@ -121,26 +128,21 @@ button.winter-guest {
   transform: rotate(-3deg); }
 .winter-placard::after { content: ''; position: absolute; top: 100%; left: 66%;
   height: 13px; width: 3px; background: #9a7652; transform: rotate(8deg); z-index: -1; }
-button.winter-guest.is-placing { animation: none; }
-.winter-guest:focus-visible { outline: 2px dashed #3a7591; outline-offset: 3px; border-radius: 9px; }
-.winter-guest.is-caught .winter-placard { background: #fff5cb; transform: rotate(3deg); }
-.winter-guest.is-caught[data-guest='snowman'] .winter-portrait { animation: winter-toss .75s ease-in-out; }
-.winter-guest.is-caught[data-guest='fox'] .winter-portrait { animation: winter-curtsy .8s ease-in-out; }
-.winter-guest.is-caught[data-guest='penguin'] .winter-portrait { animation: winter-skate 1.1s ease-in-out; }
-.winter-guest.is-caught[data-guest='bird'] .winter-portrait { animation: winter-flutter .47s ease-in-out 2; }
-@keyframes winter-guest-arrive { from { transform: translate(var(--in-x),var(--in-y)); opacity: 0; } to { transform: translate(0,0); opacity: 1; } }
-@keyframes winter-toss { 27% { transform: rotate(-14deg) scale(.98,.96); } 55% { transform: translateY(-7px) rotate(11deg); } }
-@keyframes winter-curtsy { 35% { transform: rotate(-11deg) scale(1.06,.85); } 70% { transform: translateY(-7px) rotate(6deg); } }
-@keyframes winter-skate { 20% { transform: translateX(-7px) rotate(-8deg); } 65% { transform: translateX(9px) rotate(9deg); } }
-@keyframes winter-flutter { 48% { transform: translate(3px,-10px) rotate(-8deg); } }
-@media (max-width: 600px) {
-  .winter-portrait { width: 51px; height: 51px; }
-  .winter-placard { font-size: 11px; }
+button.winter-guest:focus-visible { outline:none; }
+button.winter-guest:focus-visible .winter-placard { outline:2px dashed #306485; outline-offset:2px; }
+@keyframes winter-rise {
+  0% { transform:translateY(105%); } 42% { transform:translateY(54%); }
+  60% { transform:translateY(58%); } 100% { transform:translateY(0); }
 }
-@media (prefers-reduced-motion: reduce) {
-  button.winter-guest, button.winter-guest.is-caught .winter-portrait { animation: none; }
+@keyframes winter-burrow { from {transform:translateY(0)} to {transform:translateY(105%)} }
+@media (max-width:600px) {
+  .winter-snow-hole { --figure:56px; --height:83px; }
+  .winter-placard { font-size:11px; }
 }
-button.winter-guest[hidden], body.menu-open button.winter-guest { display: none; }
+@media (prefers-reduced-motion:reduce) {
+  button.winter-guest,.winter-snow-hole.is-leaving button.winter-guest { animation:none; }
+}
+.winter-snow-hole[hidden],body.menu-open .winter-snow-hole { display:none; }
 @media print {
-  button.winter-guest,.winter-snow-active .tile[data-snow]::after { display: none; }
+  .winter-snow-hole,.winter-snow-active .tile[data-snow]::after { display:none; }
 }
