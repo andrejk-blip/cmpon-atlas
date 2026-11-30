@@ -1,3 +1,4 @@
+import {freshSnowFlake, advanceSnowFlake, settleSnow, fillBank, SnowfallLayer} from './winter-flurry.mjs?v=deda86d54427';
 import {drawGifts} from './winter-gifts.mjs?v=20261130';
 import {createGuests} from './winter-guests.mjs?v=85e139fd988d';
 import {createTileSnow} from './winter-tiles.mjs?v=e2aff75f70bb';
@@ -31,15 +32,13 @@ export class WinterField {
       if (previous) return Math.min(this.ceiling, previous[Math.round(position * (previous.length - 1))]);
       return 7 + 3.5 * (1 + Math.cos(position * 19 + .6)) + 2 * (1 + Math.sin(position * 37));
     });
-    const quantity = clamp(Math.round(this.width / 27), 13, 56);
+    const quantity = clamp(Math.round(this.width / 31), 13, 48);
     this.flakes = Array.from({ length: quantity }, () => this.freshFlake(true));
     if (this.visitor) this.visitor.x = this.safeX(this.visitor.x);
   }
 
   freshFlake(scatter = false) {
-    const size = 1.3 + this.random() ** 1.5 * 3.1;
-    return { x: this.random() * this.width, y: scatter ? this.random() * this.height : -5,
-      radius: size, speed: 17 + size * 10, phase: this.random() * Math.PI * 2 };
+    return freshSnowFlake(this.width,this.height,scatter,this.random);
   }
 
   indexAt(x) { return clamp(Math.round(x / this.step), 0, this.depth.length - 1); }
@@ -109,26 +108,21 @@ export class WinterField {
       duration:.68+Math.min(.38,reach/1250),arc:Math.min(98,28+reach*.13)});
   }
 
-  advance(dt, land) {
+  advance(dt, land, snowfallSeconds = dt) {
     this.clock += dt;
     if (this.visitor && this.clock >= this.visitor.until) this.visitor = null;
     if (!this.visitor && this.clock >= this.nextVisitor) this.showVisitor(this.width * (.15 + .7 * this.random()));
     for (let i = 0; i < this.flakes.length; i++) {
       const f = this.flakes[i];
       const previousY = f.y;
-      f.y += f.speed * dt;
-      f.x += (Math.sin(this.clock * .62 + f.phase) * 7 + 4) * dt;
-      if (f.x > this.width + 3) f.x = -2;
-      if (f.x < -3) f.x = this.width + 2;
-      if (land?.(f.x, previousY, f.y)) {
+      advanceSnowFlake(f,snowfallSeconds);
+      if (f.x < -9 || f.x > this.width+9 || land?.(f.x,previousY,f.y)) {
         this.flakes[i] = this.freshFlake();
         continue;
       }
       if (f.y < this.surfaceAt(f.x)) continue;
       const index = this.indexAt(f.x);
-      for (let j = Math.max(0, index - 1); j <= Math.min(this.depth.length - 1, index + 1); j++) {
-        this.depth[j] = Math.min(this.ceiling, this.depth[j] + (j === index ? .76 : .33));
-      }
+      settleSnow(this.depth,index,this.ceiling);
       this.flakes[i] = this.freshFlake();
     }
     for (let i = this.spray.length - 1; i >= 0; i--) {
@@ -145,7 +139,7 @@ export class WinterField {
     }
     for (let i=this.snowballs.length-1; i>=0; i--) {
       const ball=this.snowballs[i];
-      if (!ball.to.visible) { this.snowballs.splice(i,1); continue; }
+      if (ball.to.visible === false) { this.snowballs.splice(i,1); continue; }
       ball.age+=dt;
       const t=Math.min(1,ball.age/ball.duration);
       ball.x=ball.x0+(ball.to.x-ball.x0)*t;
@@ -156,58 +150,11 @@ export class WinterField {
       }
     }
     // Subsequent snowfall gradually covers a trail left by the pointer.
-    for (let i = 0; i < this.depth.length; i++) {
-      const profile = this.snowProfile[i];
-      this.depth[i] += Math.max(0, profile - this.depth[i]) * .008 * dt;
-    }
+    fillBank(this.depth,this.snowProfile,dt);
   }
 }
 
-// A small sheet stores the original two-tone shapes in several sizes and orientations.
-// Rotation repeats every 60 degrees for a six-armed crystal.
-const sizes = [1.35, 1.8, 2.35, 2.75, 3.25, 3.8, 4.35];
-const angles = 8, cell = 12;
-function makeFlakeSheet() {
-  const scale = 2;
-  const sheet = document.createElement('canvas');
-  sheet.width = cell * angles * scale;
-  sheet.height = cell * sizes.length * scale;
-  const brush = sheet.getContext('2d');
-  brush.scale(scale,scale);
-  brush.lineCap = 'round';
-  for (const [row,radius] of sizes.entries()) {
-    for (let phase=0; phase<angles; phase++) {
-      const x = (phase+.5)*cell, y = (row+.5)*cell;
-      brush.beginPath();
-      if (row < 3) {
-        brush.arc(x,y,radius*.8,0,Math.PI*2);
-        brush.fillStyle='#e1f4ff'; brush.fill();
-        brush.strokeStyle='#6499bb'; brush.lineWidth=.9; brush.stroke();
-      } else {
-        for (let arm=0; arm<6; arm++) {
-          const theta=(phase/angles+arm)*Math.PI/3;
-          const dx=Math.cos(theta)*radius, dy=Math.sin(theta)*radius;
-          brush.moveTo(x,y); brush.lineTo(x+dx,y+dy);
-          brush.moveTo(x+dx*.57-dy*.22,y+dy*.57+dx*.22);
-          brush.lineTo(x+dx*.39,y+dy*.39);
-          brush.lineTo(x+dx*.57+dy*.22,y+dy*.57-dx*.22);
-        }
-        brush.strokeStyle='#477fa7'; brush.lineWidth=1.8; brush.stroke();
-        brush.strokeStyle='#c6ebff'; brush.lineWidth=.72; brush.stroke();
-      }
-    }
-  }
-  return sheet;
-}
-function drawFlakes(ctx, field, sheet) {
-  const sourceCell = sheet.width/angles;
-  for (const f of field.flakes) {
-    const row = f.radius < 2.65 ? Math.min(2,Math.floor((f.radius-1.3)/.45))
-                                : Math.min(6, 3+Math.floor((f.radius-2.65)/.45));
-    const phase = Math.floor((f.phase+field.clock*.18)*(angles*3/Math.PI)) % angles;
-    ctx.drawImage(sheet, phase*sourceCell,row*sourceCell,sourceCell,sourceCell,
-                  f.x-cell/2,f.y-cell/2,cell,cell);
-  }
+function drawEffects(ctx,field) {
   for (const p of field.spray) {
     ctx.globalAlpha = Math.min(1, p.life * 3.2);
     ctx.fillStyle = p.accent || '#73a9cb';
@@ -277,10 +224,14 @@ function setup() {
   }
   const canvas = document.createElement('canvas');
   canvas.className = 'winter-field-canvas'; canvas.setAttribute('aria-hidden','true');
-  document.body.append(canvas);
+  const snowfall=new SnowfallLayer();
+  const bank=document.createElement('canvas');
+  bank.className='winter-bank-canvas'; bank.setAttribute('aria-hidden','true');
+  document.body.append(snowfall.element,canvas,bank);
   const ctx = canvas.getContext('2d');
-  let field = null, frame = 0, previous = 0, lastX = null, nextPaint = 0;
-  let sheet, bank, bankContext, bankHeight, ratio, bankTime = -1;
+  let field = null, frame = 0, previous = 0, lastX = null;
+  const bankContext=bank.getContext('2d');
+  let bankHeight,ratio,bankTime = -1,effectsVisible = false;
   let pointer = null, resizePending = false;
   const tileSnow = createTileSnow(document.getElementById('mapGroups'));
   const sprinkle = (x,y,count) => field?.puff(x,y,count);
@@ -297,36 +248,33 @@ function setup() {
     canvas.width = Math.round(width * pixelRatio); canvas.height = Math.round(height * pixelRatio);
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     if (field) field.resize(width,height); else field = new WinterField(width,height);
-    sheet ??= makeFlakeSheet();
-    bank ??= document.createElement('canvas');
+    snowfall.sync(field.flakes,field.height);
     bankHeight = field.ceiling + 3;
-    bank.width = canvas.width; bank.height = Math.ceil(bankHeight*ratio);
-    bankContext = bank.getContext('2d');
-    bankContext.setTransform(ratio,0,0,ratio,0,0);
+    const bankScale=Math.min(2,devicePixelRatio||1);
+    bank.width = Math.ceil(width*bankScale); bank.height = Math.ceil(bankHeight*bankScale);
+    bank.style.height=bankHeight+'px';
+    bankContext.setTransform(bank.width/width,0,0,bank.height/bankHeight,0,0);
     bankTime = -1;
   }
   function tick(time) {
     if (resizePending) { resizePending=false; size(); }
-    const paint = time + .5 >= nextPaint;
-    if (paint) tileSnow.prepare();
+    tileSnow.prepare();
     flushPointer();
-    if (paint) {
-      if (previous) field.advance(Math.min(.15,(time - previous)/1000),tileSnow.land);
-      previous = time;
-      const interval = 1000/30;
-      // Keep the deadline aligned to the display. Reset after a long suspended frame.
-      nextPaint = nextPaint && time - nextPaint < interval ? nextPaint+interval : time+interval;
+    if (previous) {
+      const elapsed=(time-previous)/1000;
+      field.advance(Math.min(.15,elapsed),tileSnow.land,elapsed);
     }
-    // DOM actors track scrolling at display cadence independently of the canvas.
-    if (paint || field.visitor) guests.update(field);
-    if (paint) {
-      ctx.clearRect(0,0,field.width,field.height);
-      drawFlakes(ctx,field,sheet);
-      if (bankTime < 0 || field.clock-bankTime >= .2) {
-        drawBank(bankContext,field,bankHeight);
-        bankTime = field.clock;
-      }
-      ctx.drawImage(bank,0,field.height-bankHeight,field.width,bank.height/ratio);
+    previous=time;
+    snowfall.sync(field.flakes,field.height);
+    guests.update(field);
+    // Ordinary snowfall never paints the full-viewport canvas.
+    const effects=Boolean(field.spray.length || field.gifts.length || field.snowballs.length);
+    if (effects || effectsVisible) ctx.clearRect(0,0,field.width,field.height);
+    if (effects) drawEffects(ctx,field);
+    effectsVisible=effects;
+    if (bankTime < 0 || field.clock-bankTime >= .12) {
+      drawBank(bankContext,field,bankHeight);
+      bankTime = field.clock;
     }
     frame = requestAnimationFrame(tick);
   }
@@ -340,9 +288,11 @@ function setup() {
     if (!oldGlobe) globe.hidden = Boolean(map?.hidden);
     const run = Boolean(enabled && ctx && pageReady());
     canvas.hidden = !run;
+    bank.hidden = !run;
+    snowfall.setVisible(run);
     document.documentElement.classList.toggle('winter-snow-active',run);
     if (!run) {
-      cancelAnimationFrame(frame); frame = 0; previous = 0; nextPaint = 0; lastX = null; pointer = null;
+      cancelAnimationFrame(frame); frame = 0; previous = 0; lastX = null; pointer = null;
       guests.hide();
       if (field?.visitor) field.visitor = null;
     }
@@ -388,7 +338,7 @@ function setup() {
   observer.observe(document.body,{attributes:true,attributeFilter:['class']});
   if (map) observer.observe(map,{attributes:true,attributeFilter:['hidden']});
   for (const dialog of document.querySelectorAll('dialog')) observer.observe(dialog,{attributes:true,attributeFilter:['open']});
-  window.addEventListener('pagehide', () => { cancelAnimationFrame(frame); frame = 0; previous = 0; nextPaint = 0; pointer = null; });
+  window.addEventListener('pagehide', () => { snowfall.setVisible(false); cancelAnimationFrame(frame); frame = 0; previous = 0; pointer = null; });
   window.addEventListener('pageshow',sync);
   sync();
 }

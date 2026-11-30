@@ -139,3 +139,19 @@ button.winter-guest:focus-visible .winter-placard { outline:2px dashed #306485; 
 @media print {
   .winter-snow-hole,.winter-snow-active .tile[data-snow]::after { display:none; }
 }
+/* Static, device-resolution shapes. Only the transform of each layer is animated. */
+.winter-fall-layer,.winter-bank-canvas {
+  position:fixed; left:0; z-index:5; pointer-events:none; user-select:none;
+}
+.winter-fall-layer { inset:0; overflow:hidden; contain:strict; }
+.winter-bank-canvas { bottom:0; width:100%; }
+.winter-fall-layer[hidden],.winter-bank-canvas[hidden] { display:none; }
+.winter-fall-flake {
+  position:absolute; display:block; will-change:transform;
+  background:radial-gradient(circle,#e3f1fa 0% 27%,#a3c1d6 51%,#8dafc6 64%,transparent 75%);
+}
+.winter-fall-flake.crystal {
+  background: center/100% 100% no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-7 -7 14 14'%3E%3Cpath d='M0 -5.4V5.4M-4.68 -2.7L4.68 2.7M-4.68 2.7L4.68 -2.7' fill='none' stroke='%2389acc5' stroke-width='2.35' stroke-linecap='round'/%3E%3Cpath d='M0 -4.8V4.8M-4.16 -2.4L4.16 2.4M-4.16 2.4L4.16 -2.4' fill='none' stroke='%23e1f2fc' stroke-width='1.12' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+@media print { .winter-fall-layer,.winter-bank-canvas { display:none; } }
