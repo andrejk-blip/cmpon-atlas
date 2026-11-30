@@ -103,7 +103,7 @@ button.winter-field-switch {
   position:fixed; z-index:6; top:0; left:0; overflow:hidden; pointer-events:none;
   /* Only the snow line clips the figure; allow a whole sign on either side of its anchor. */
   width:calc(var(--sign-max) + var(--sign-max) + 32px); padding-top:10px;
-  transform:translate3d(-200vw,-200vh,0); will-change:transform;
+  transform:translate3d(-200vw,-200vh,0); transform-origin:0 0; will-change:transform;
 }
 .winter-snow-hole[data-origin='tile'] { --figure:44px; --mouth:24px; }
 .winter-snow-hole::after {

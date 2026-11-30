@@ -124,7 +124,11 @@ export function createGuests(tileSnow, reduced) {
     const right = left + width, middle = left + width / 2;
     const pair = actors.length === 2;
     const pad = Math.min(width / 12, 8);
-    const signMax = Math.max(1, Math.min(228, (pair ? width / 2 : width) - 2 * pad));
+    // Pinch zoom can leave too few CSS pixels for two wrapped signs above their portraits.
+    // Scale only to fit that window, keeping the lettering at least its normal apparent size.
+    const zoom = Math.max(1,viewport?.scale ?? 1);
+    const scale = Math.max(1 / zoom, Math.min(1, width / (pair ? 260 : 150), (bottom-top) / 145));
+    const signMax = Math.max(1, Math.min(228, ((pair ? width / 2 : width) - 2 * pad) / scale));
     const up = active.until - field.clock > sinkDuration/1000;
     // The sign's measured border box includes wrapped replies, font changes and browser zoom.
     for (const actor of actors) {
@@ -149,8 +153,8 @@ export function createGuests(tileSnow, reduced) {
         if (box && box.width && box.height) {
           x = box.left + box.width / 2; y = box.top;
         }
-        if (!(x >= left + actor.figure/2 && x <= right - actor.figure/2 &&
-              y >= top + actor.headroom && y < bottom - 4)) {
+        if (!(x >= left + scale*actor.figure/2 && x <= right - scale*actor.figure/2 &&
+              y >= top + scale*actor.headroom && y < bottom - 4)) {
           // A removed or scrolled-out tile cannot hold a readable sign. Emerge anew from the bank.
           actor.anchor = {fraction:pair ? .26 : clamp(((x ?? middle)-left)/width,.15,.85)};
           actor.stage.dataset.origin='bank'; actor.measure = true; restart = true;
@@ -159,7 +163,7 @@ export function createGuests(tileSnow, reduced) {
       if (!actor.anchor.tile) {
         let fraction = actor.anchor.fraction;
         if (pair && firstX !== undefined) fraction = firstX < middle ? .79 : .21;
-        const inset = Math.min(actor.figure / 2 + 3, width / 2);
+        const inset = Math.min(scale*actor.figure / 2 + 3, width / 2);
         x = clamp(left + fraction * width, left + inset, right - inset);
         y = Math.min(field.surfaceAt(x) + 2, bottom - 1);
       }
@@ -167,14 +171,15 @@ export function createGuests(tileSnow, reduced) {
       if (pair) {
         if (x < middle) max = middle; else min = middle;
       }
-      const shift = clamp(x, min+pad+actor.halfSign, max-pad-actor.halfSign) - x;
+      const halfSign = scale * actor.halfSign;
+      const shift = (clamp(x, min+pad+halfSign, max-pad-halfSign) - x) / scale;
       if (actor.shift !== shift) {
         actor.stage.style.setProperty('--sign-shift',shift+'px'); actor.shift = shift;
       }
       // Pin to the actual snow surface using fractional CSS pixels during scroll and pinch zoom.
-      if (x !== actor.x || y !== actor.y) {
-        actor.stage.style.transform = 'translate3d('+x+'px,'+y+'px,0) translate(-50%,-100%)';
-        actor.x = x; actor.y = y;
+      if (x !== actor.x || y !== actor.y || scale !== actor.scale) {
+        actor.stage.style.transform = 'translate3d('+x+'px,'+y+'px,0) scale('+scale+') translate(-50%,-100%)';
+        actor.x = x; actor.y = y; actor.scale = scale;
       }
       surface(actor,up,reduced.matches,restart);
       if (firstX === undefined) firstX=x;

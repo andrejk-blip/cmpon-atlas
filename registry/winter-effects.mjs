@@ -1,5 +1,5 @@
 import {drawGifts} from './winter-gifts.mjs?v=20261130';
-import {createGuests} from './winter-guests.mjs?v=ab8e72175bd9';
+import {createGuests} from './winter-guests.mjs?v=85e139fd988d';
 import {createTileSnow} from './winter-tiles.mjs?v=e2aff75f70bb';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
