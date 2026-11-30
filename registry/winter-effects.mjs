@@ -1,6 +1,6 @@
 import {drawGifts} from './winter-gifts.mjs?v=20261130';
-import {createGuests} from './winter-guests.mjs?v=20261130';
-import {createTileSnow} from './winter-tiles.mjs?v=20261130';
+import {createGuests} from './winter-guests.mjs?v=ab8e72175bd9';
+import {createTileSnow} from './winter-tiles.mjs?v=e2aff75f70bb';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -24,6 +24,8 @@ export class WinterField {
     this.step = 8;
     const bins = Math.ceil(this.width / this.step) + 1;
     this.ceiling = this.width < 600 ? 25 : 38;
+    this.snowProfile = Float32Array.from({length: bins}, (_, i) =>
+      this.ceiling * (.7 + .17 * Math.sin(i * .058) + .12 * Math.cos(i * .097)));
     this.depth = Float32Array.from({ length: bins }, (_, index) => {
       const position = index / Math.max(1, bins - 1);
       if (previous) return Math.min(this.ceiling, previous[Math.round(position * (previous.length - 1))]);
@@ -155,35 +157,56 @@ export class WinterField {
     }
     // Subsequent snowfall gradually covers a trail left by the pointer.
     for (let i = 0; i < this.depth.length; i++) {
-      const profile = this.ceiling * (.7 + .17 * Math.sin(i * .058) + .12 * Math.cos(i * .097));
+      const profile = this.snowProfile[i];
       this.depth[i] += Math.max(0, profile - this.depth[i]) * .008 * dt;
     }
   }
 }
 
-function drawFlakes(ctx, field) {
-  ctx.lineCap = 'round';
-  for (const f of field.flakes) {
-    const {x, y, radius} = f;
-    ctx.beginPath();
-    if (radius < 2.65) {
-      ctx.arc(x, y, radius * .8, 0, Math.PI * 2);
-      ctx.fillStyle = '#e1f4ff'; ctx.fill();
-      ctx.strokeStyle = '#6499bb'; ctx.lineWidth = .9; ctx.stroke();
-    } else {
-      // Two strokes keep the crystal legible on both white panels and the dark banner.
-      const angle = f.phase + field.clock * .18;
-      for (let arm = 0; arm < 6; arm++) {
-        const theta = angle + arm * Math.PI / 3;
-        const dx = Math.cos(theta) * radius, dy = Math.sin(theta) * radius;
-        ctx.moveTo(x, y); ctx.lineTo(x + dx, y + dy);
-        ctx.moveTo(x + dx*.57 - dy*.22, y + dy*.57 + dx*.22);
-        ctx.lineTo(x + dx*.39, y + dy*.39);
-        ctx.lineTo(x + dx*.57 + dy*.22, y + dy*.57 - dx*.22);
+// A small sheet stores the original two-tone shapes in several sizes and orientations.
+// Rotation repeats every 60 degrees for a six-armed crystal.
+const sizes = [1.35, 1.8, 2.35, 2.75, 3.25, 3.8, 4.35];
+const angles = 8, cell = 12;
+function makeFlakeSheet() {
+  const scale = 2;
+  const sheet = document.createElement('canvas');
+  sheet.width = cell * angles * scale;
+  sheet.height = cell * sizes.length * scale;
+  const brush = sheet.getContext('2d');
+  brush.scale(scale,scale);
+  brush.lineCap = 'round';
+  for (const [row,radius] of sizes.entries()) {
+    for (let phase=0; phase<angles; phase++) {
+      const x = (phase+.5)*cell, y = (row+.5)*cell;
+      brush.beginPath();
+      if (row < 3) {
+        brush.arc(x,y,radius*.8,0,Math.PI*2);
+        brush.fillStyle='#e1f4ff'; brush.fill();
+        brush.strokeStyle='#6499bb'; brush.lineWidth=.9; brush.stroke();
+      } else {
+        for (let arm=0; arm<6; arm++) {
+          const theta=(phase/angles+arm)*Math.PI/3;
+          const dx=Math.cos(theta)*radius, dy=Math.sin(theta)*radius;
+          brush.moveTo(x,y); brush.lineTo(x+dx,y+dy);
+          brush.moveTo(x+dx*.57-dy*.22,y+dy*.57+dx*.22);
+          brush.lineTo(x+dx*.39,y+dy*.39);
+          brush.lineTo(x+dx*.57+dy*.22,y+dy*.57-dx*.22);
+        }
+        brush.strokeStyle='#477fa7'; brush.lineWidth=1.8; brush.stroke();
+        brush.strokeStyle='#c6ebff'; brush.lineWidth=.72; brush.stroke();
       }
-      ctx.strokeStyle = '#477fa7'; ctx.lineWidth = 1.8; ctx.stroke();
-      ctx.strokeStyle = '#c6ebff'; ctx.lineWidth = .72; ctx.stroke();
     }
+  }
+  return sheet;
+}
+function drawFlakes(ctx, field, sheet) {
+  const sourceCell = sheet.width/angles;
+  for (const f of field.flakes) {
+    const row = f.radius < 2.65 ? Math.min(2,Math.floor((f.radius-1.3)/.45))
+                                : Math.min(6, 3+Math.floor((f.radius-2.65)/.45));
+    const phase = Math.floor((f.phase+field.clock*.18)*(angles*3/Math.PI)) % angles;
+    ctx.drawImage(sheet, phase*sourceCell,row*sourceCell,sourceCell,sourceCell,
+                  f.x-cell/2,f.y-cell/2,cell,cell);
   }
   for (const p of field.spray) {
     ctx.globalAlpha = Math.min(1, p.life * 3.2);
@@ -200,10 +223,9 @@ function drawFlakes(ctx, field) {
   }
 }
 
-function drawField(ctx, field) {
-  const {width, height, depth, step} = field;
+function drawBank(ctx, field, height) {
+  const {width, depth, step} = field;
   ctx.clearRect(0, 0, width, height);
-  drawFlakes(ctx, field);
   const fill = ctx.createLinearGradient(0, height - field.ceiling, 0, height);
   fill.addColorStop(0, '#fff'); fill.addColorStop(.65, '#f3f9fc'); fill.addColorStop(1, '#dcebf1');
   ctx.beginPath(); ctx.moveTo(-step, height - depth[0]);
@@ -257,7 +279,9 @@ function setup() {
   canvas.className = 'winter-field-canvas'; canvas.setAttribute('aria-hidden','true');
   document.body.append(canvas);
   const ctx = canvas.getContext('2d');
-  let field = null, frame = 0, previous = 0, lastX = null;
+  let field = null, frame = 0, previous = 0, lastX = null, nextPaint = 0;
+  let sheet, bank, bankContext, bankHeight, ratio, bankTime = -1;
+  let pointer = null, resizePending = false;
   const tileSnow = createTileSnow(document.getElementById('mapGroups'));
   const sprinkle = (x,y,count) => field?.puff(x,y,count);
   const guests = createGuests(tileSnow,reduced);
@@ -266,18 +290,43 @@ function setup() {
   function size() {
     const width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height || !ctx) return;
+    const pixelRatio = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1300000/(width*height)));
+    if (field?.width === width && field.height === height && ratio === pixelRatio) return;
+    ratio = pixelRatio;
     tileSnow.invalidate();
-    const pixelRatio = Math.min(devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(width * pixelRatio); canvas.height = Math.round(height * pixelRatio);
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     if (field) field.resize(width,height); else field = new WinterField(width,height);
+    sheet ??= makeFlakeSheet();
+    bank ??= document.createElement('canvas');
+    bankHeight = field.ceiling + 3;
+    bank.width = canvas.width; bank.height = Math.ceil(bankHeight*ratio);
+    bankContext = bank.getContext('2d');
+    bankContext.setTransform(ratio,0,0,ratio,0,0);
+    bankTime = -1;
   }
   function tick(time) {
-    if (!previous || time - previous >= 1000 / 28) {
-      tileSnow.prepare();
-      if (previous) field.advance(Math.min(.15,(time - previous) / 1000), tileSnow.land);
-      guests.update(field);
-      drawField(ctx,field); previous = time;
+    if (resizePending) { resizePending=false; size(); }
+    const paint = time + .5 >= nextPaint;
+    if (paint) tileSnow.prepare();
+    flushPointer();
+    if (paint) {
+      if (previous) field.advance(Math.min(.15,(time - previous)/1000),tileSnow.land);
+      previous = time;
+      const interval = 1000/30;
+      // Keep the deadline aligned to the display. Reset after a long suspended frame.
+      nextPaint = nextPaint && time - nextPaint < interval ? nextPaint+interval : time+interval;
+    }
+    // DOM actors track scrolling at display cadence independently of the canvas.
+    if (paint || field.visitor) guests.update(field);
+    if (paint) {
+      ctx.clearRect(0,0,field.width,field.height);
+      drawFlakes(ctx,field,sheet);
+      if (bankTime < 0 || field.clock-bankTime >= .2) {
+        drawBank(bankContext,field,bankHeight);
+        bankTime = field.clock;
+      }
+      ctx.drawImage(bank,0,field.height-bankHeight,field.width,bank.height/ratio);
     }
     frame = requestAnimationFrame(tick);
   }
@@ -293,7 +342,7 @@ function setup() {
     canvas.hidden = !run;
     document.documentElement.classList.toggle('winter-snow-active',run);
     if (!run) {
-      cancelAnimationFrame(frame); frame = 0; previous = 0; lastX = null;
+      cancelAnimationFrame(frame); frame = 0; previous = 0; nextPaint = 0; lastX = null; pointer = null;
       guests.hide();
       if (field?.visitor) field.visitor = null;
     }
@@ -306,20 +355,31 @@ function setup() {
   });
   function move(x, y) {
     if (!frame || !field) return;
-    tileSnow.prepare();
     tileSnow.brush(x,y,sprinkle);
     if (y < field.height - field.ceiling - 20) { lastX = null; return; }
-    field.shovel(x, y, lastX); lastX = x;
+    if (field.shovel(x,y,lastX)) bankTime = -1;
+    lastX = x;
   }
-  window.addEventListener('pointermove', event => move(event.clientX,event.clientY), { capture:true, passive:true });
-  window.addEventListener('pointerdown', event => { lastX = null; move(event.clientX,event.clientY); }, { capture:true, passive:true });
-  const endStroke = () => { lastX = null; };
-  window.addEventListener('pointercancel',endStroke,{passive:true}); window.addEventListener('pointerup',endStroke,{passive:true});
-  // Browsers may claim the pointer for horizontal/vertical scrolling on touchscreens.
-  window.addEventListener('touchmove', event => {
-    if (event.touches.length === 1) move(event.touches[0].clientX,event.touches[0].clientY);
+  const queueMove = (x,y) => { if (frame) pointer={x,y}; };
+  window.addEventListener('pointermove', event => queueMove(event.clientX,event.clientY), {capture:true,passive:true});
+  function flushPointer() {
+    if (!pointer) return;
+    tileSnow.prepare();
+    move(pointer.x,pointer.y);
+    pointer = null;
+  }
+  window.addEventListener('pointerdown', event => {
+    flushPointer();
+    lastX = null;
+    queueMove(event.clientX,event.clientY);
+    flushPointer();
   }, {capture:true,passive:true});
-  window.addEventListener('resize', () => { if (!canvas.hidden) size(); });
+  const endStroke = () => { flushPointer(); lastX = null; };
+  window.addEventListener('pointercancel',endStroke,{passive:true}); window.addEventListener('pointerup',endStroke,{passive:true});
+  window.addEventListener('touchmove', event => {
+    if (event.touches.length === 1) queueMove(event.touches[0].clientX,event.touches[0].clientY);
+  }, {capture:true,passive:true});
+  window.addEventListener('resize', () => { if (!canvas.hidden) resizePending = true; });
   window.addEventListener('storage', event => {
     if (event.key === key || event.key === null) { choice = normalize(event.newValue); sync(); }
   });
@@ -328,7 +388,7 @@ function setup() {
   observer.observe(document.body,{attributes:true,attributeFilter:['class']});
   if (map) observer.observe(map,{attributes:true,attributeFilter:['hidden']});
   for (const dialog of document.querySelectorAll('dialog')) observer.observe(dialog,{attributes:true,attributeFilter:['open']});
-  window.addEventListener('pagehide', () => { cancelAnimationFrame(frame); frame = 0; previous = 0; });
+  window.addEventListener('pagehide', () => { cancelAnimationFrame(frame); frame = 0; previous = 0; nextPaint = 0; pointer = null; });
   window.addEventListener('pageshow',sync);
   sync();
 }

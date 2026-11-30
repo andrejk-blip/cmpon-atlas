@@ -99,11 +99,13 @@ button.winter-field-switch {
 .winter-snow-active .tile[data-snow="3"]::after { --snow-height: min(4px,40%); border-radius: 55% 60% 28% 37%; }
 
 .winter-snow-hole {
-  --figure:66px; --height:92px; --mouth:45px;
-  position:fixed; z-index:6; width:152px; height:var(--height);
-  transform:translate(-50%,-100%); overflow:hidden; pointer-events:none;
+  --figure:66px; --mouth:45px; --sign-max:228px; --sign-shift:0px;
+  position:fixed; z-index:6; top:0; left:0; overflow:hidden; pointer-events:none;
+  /* Only the snow line clips the figure; allow a whole sign on either side of its anchor. */
+  width:calc(var(--sign-max) + var(--sign-max) + 32px); padding-top:10px;
+  transform:translate3d(-200vw,-200vh,0); will-change:transform;
 }
-.winter-snow-hole[data-origin='tile'] { --figure:44px; --height:72px; --mouth:24px; }
+.winter-snow-hole[data-origin='tile'] { --figure:44px; --mouth:24px; }
 .winter-snow-hole::after {
   content:''; position:absolute; z-index:1; left:50%; bottom:-3px; transform:translateX(-50%);
   width:var(--mouth); height:7px; border-radius:55% 65% 0 0 / 100% 100% 0 0;
@@ -111,36 +113,27 @@ button.winter-field-switch {
   box-shadow:0 -1px 0 #9abdd1; pointer-events:none;
 }
 button.winter-guest {
-  position:absolute; left:0; bottom:-3px; width:100%; height:auto; display:flex;
-  flex-direction:column; align-items:center; justify-content:flex-end; padding:0;
-  margin:0; border:0; background:transparent; color:#353127; pointer-events:none;
-  user-select:none; -webkit-tap-highlight-color:transparent;
-  animation:winter-rise .82s both;
+  position:relative; top:3px; width:var(--figure); height:auto; display:flex;
+  flex-direction:column; align-items:center; padding:0; margin:0 auto; border:0;
+  background:transparent; color:#353127; pointer-events:none; user-select:none;
+  -webkit-tap-highlight-color:transparent; transform:translateY(calc(100% + 10px));
 }
-.winter-snow-hole.is-leaving button.winter-guest { animation:winter-burrow .55s ease-in both; }
-.winter-portrait,.winter-placard { pointer-events:auto; touch-action:manipulation; cursor:pointer; }
+.winter-portrait,.winter-placard { pointer-events:auto; touch-action:manipulation; cursor:pointer; flex:none; }
 .winter-portrait { width:var(--figure); height:var(--figure); margin-top:-1px; transform-origin:50% 90%;
   filter:drop-shadow(0 2px 1px #173c4b32); }
-.winter-placard { position: relative; padding: 4px 9px 5px; white-space: nowrap;
-  border: 1.5px solid #72583b; border-radius: 5px 7px 5px 5px; color: #382c22;
-  font: 700 12px/1.2 system-ui,sans-serif; letter-spacing: .015em;
-  background: linear-gradient(165deg,#fff9dd,#f6dfb0); box-shadow: 0 2px 0 #a48258;
-  transform: rotate(-3deg); }
-.winter-placard::after { content: ''; position: absolute; top: 100%; left: 66%;
-  height: 13px; width: 3px; background: #9a7652; transform: rotate(8deg); z-index: -1; }
+.winter-placard { position:relative; padding:4px 9px 5px; width:max-content; max-width:var(--sign-max);
+  box-sizing:border-box; white-space:normal; overflow-wrap:anywhere; text-align:center; text-wrap:balance;
+  border:1.5px solid #72583b; border-radius:5px 7px 5px 5px; color:#382c22;
+  font:700 12px/1.2 system-ui,sans-serif; letter-spacing:.015em;
+  background:linear-gradient(165deg,#fff9dd,#f6dfb0); box-shadow:0 2px 0 #a48258;
+  transform:translateX(var(--sign-shift)) rotate(-2deg); }
+.winter-placard::after { content:''; position:absolute; top:100%; left:clamp(3px,calc(50% - var(--sign-shift)),calc(100% - 6px));
+  height:13px; width:3px; background:#9a7652; transform:rotate(8deg); z-index:-1; }
 button.winter-guest:focus-visible { outline:none; }
 button.winter-guest:focus-visible .winter-placard { outline:2px dashed #306485; outline-offset:2px; }
-@keyframes winter-rise {
-  0% { transform:translateY(105%); } 42% { transform:translateY(54%); }
-  60% { transform:translateY(58%); } 100% { transform:translateY(0); }
-}
-@keyframes winter-burrow { from {transform:translateY(0)} to {transform:translateY(105%)} }
 @media (max-width:600px) {
-  .winter-snow-hole { --figure:56px; --height:83px; }
+  .winter-snow-hole { --figure:56px; }
   .winter-placard { font-size:11px; }
-}
-@media (prefers-reduced-motion:reduce) {
-  button.winter-guest,.winter-snow-hole.is-leaving button.winter-guest { animation:none; }
 }
 .winter-snow-hole[hidden],body.menu-open .winter-snow-hole { display:none; }
 @media print {

@@ -21,6 +21,11 @@ export function castForVisit(number, random = Math.random) {
   return [cast[lead], cast[partner]];
 }
 
+const riseDuration = 440;
+const sinkDuration = 540;
+const tilt = 2 * Math.PI / 180; // Matches the placard's two-degree tilt.
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+
 function createGuest(person, anchor, greet) {
   const stage = document.createElement('div');
   stage.className = 'winter-snow-hole';
@@ -32,13 +37,19 @@ function createGuest(person, anchor, greet) {
   paintPortrait(portrait,person.kind);
   const sign = document.createElement('span');
   sign.className = 'winter-placard';
+  const actor = {stage,button,portrait,sign,person,anchor,x:NaN,y:NaN,hits:0,lastReply:-1,measure:true};
   function say(line) {
     sign.textContent = line;
     button.setAttribute('aria-label', person.name + '. ' + line + ' Поприветствовать');
+    actor.measure = true;
   }
   say(person.sign);
   button.append(sign,portrait); stage.append(button); document.body.append(stage);
-  const actor = {stage,button,portrait,person,anchor,x:0,y:0,hits:0,lastReply:-1,visible:false};
+  if (window.ResizeObserver) {
+    actor.observer = new ResizeObserver(() => { actor.measure = true; });
+    actor.observer.observe(sign);
+    actor.observer.observe(portrait);
+  }
   button.addEventListener('click', () => {
     const n = person.replies.length;
     actor.lastReply = (actor.lastReply + 1 + Math.floor(Math.random() * (actor.lastReply < 0 ? n : n-1))) % n;
@@ -46,6 +57,25 @@ function createGuest(person, anchor, greet) {
     greet(actor);
   });
   return actor;
+}
+
+// Reverse the running motion in place on a greeting during departure.
+function surface(actor, up, reduced, restart = false) {
+  if (!restart && actor.up === up && actor.reduced === reduced) return;
+  actor.up = up; actor.reduced = reduced;
+  if (reduced || !actor.button.animate) {
+    actor.rise?.cancel(); actor.rise = null;
+    actor.button.style.transform = up ? 'none' : 'translateY(calc(100% + 10px))';
+    return;
+  }
+  if (!actor.rise) {
+    actor.rise = actor.button.animate([
+      {transform:'translate3d(0,calc(100% + 10px),0)'}, {transform:'translate3d(0,0,0)'}
+    ], {duration:riseDuration, easing:'cubic-bezier(.18,.55,.31,1)', fill:'both'});
+  }
+  if (restart) actor.rise.currentTime = 0;
+  actor.rise.playbackRate = up ? 1 : -riseDuration / sinkDuration;
+  actor.rise.play();
 }
 
 const gestures = {
@@ -73,81 +103,109 @@ export function createGuests(tileSnow, reduced) {
   } catch {}
 
   function hide() {
-    for (const actor of actors) { actor.animation?.cancel(); actor.stage.remove(); }
+    for (const actor of actors) {
+      actor.observer?.disconnect(); actor.rise?.cancel(); actor.animation?.cancel(); actor.stage.remove();
+    }
     actors = []; active = null;
     if (field) field.snowballs.length = 0;
   }
   function greet(actor) {
-    if (!active || !actor.visible) return;
+    if (!active) return;
     active.until = Math.max(active.until,field.clock+2.5);
-    actor.stage.classList.remove('is-leaving');
+    layoutGuests();
     gesture(actor,actor.person.motion,reduced.matches);
     field.celebrate(actor.x,actor.y-19,actor.person,actor.hits);
   }
-  function place(actor) {
-    const tile = actor.anchor.tile;
-    const width = field.width;
-    let x, y;
-    if (tile) {
-      const box = tile.isConnected && tile.getBoundingClientRect();
-      if (box) { x = box.left + box.width/2; y = box.top; }
-      actor.visible = Boolean(box && x > 56 && x < width-56 && y > 92 && y < field.height-12);
-    } else {
-      x = field.safeX(actor.anchor.fraction * width);
-      y = field.surfaceAt(x) + 2;
-      actor.visible = true;
+  function layoutGuests() {
+    const viewport = window.visualViewport;
+    const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
+    const width = Math.min(field.width-left, viewport?.width ?? field.width);
+    const bottom = Math.min(field.height, top + (viewport?.height ?? field.height));
+    const right = left + width, middle = left + width / 2;
+    const pair = actors.length === 2;
+    const pad = Math.min(width / 12, 8);
+    const signMax = Math.max(1, Math.min(228, (pair ? width / 2 : width) - 2 * pad));
+    const up = active.until - field.clock > sinkDuration/1000;
+    // The sign's measured border box includes wrapped replies, font changes and browser zoom.
+    for (const actor of actors) {
+      if (actor.signMax !== signMax) {
+        actor.stage.style.setProperty('--sign-max',signMax+'px');
+        actor.signMax=signMax; actor.measure=true;
+      }
+      if (actor.measure) {
+        const w = actor.sign.offsetWidth, h = actor.sign.offsetHeight;
+        actor.halfSign = (Math.cos(tilt)*w + Math.sin(tilt)*h)/2;
+        actor.headroom = actor.button.offsetHeight + (Math.cos(tilt)*h + Math.sin(tilt)*w-h)/2 + 5;
+        actor.figure = actor.portrait.offsetWidth;
+        actor.measure = false;
+      }
     }
-    actor.stage.hidden = !actor.visible;
-    if (!actor.visible) return;
-    // The clipping edge stays pinned to the bank or to the actual tile while scrolling.
-    x = Math.round(x); y = Math.round(y);
-    if (x !== actor.x) actor.stage.style.left = x+'px';
-    if (y !== actor.y) actor.stage.style.top = y+'px';
-    actor.x = x; actor.y = y;
+    let firstX;
+    for (const actor of actors) {
+      let x, y, restart = false;
+      const tile = actor.anchor.tile;
+      if (tile) {
+        const box = tile.isConnected && tile.getBoundingClientRect();
+        if (box && box.width && box.height) {
+          x = box.left + box.width / 2; y = box.top;
+        }
+        if (!(x >= left + actor.figure/2 && x <= right - actor.figure/2 &&
+              y >= top + actor.headroom && y < bottom - 4)) {
+          // A removed or scrolled-out tile cannot hold a readable sign. Emerge anew from the bank.
+          actor.anchor = {fraction:pair ? .26 : clamp(((x ?? middle)-left)/width,.15,.85)};
+          actor.stage.dataset.origin='bank'; actor.measure = true; restart = true;
+        }
+      }
+      if (!actor.anchor.tile) {
+        let fraction = actor.anchor.fraction;
+        if (pair && firstX !== undefined) fraction = firstX < middle ? .79 : .21;
+        const inset = Math.min(actor.figure / 2 + 3, width / 2);
+        x = clamp(left + fraction * width, left + inset, right - inset);
+        y = Math.min(field.surfaceAt(x) + 2, bottom - 1);
+      }
+      let min = left, max = right;
+      if (pair) {
+        if (x < middle) max = middle; else min = middle;
+      }
+      const shift = clamp(x, min+pad+actor.halfSign, max-pad-actor.halfSign) - x;
+      if (actor.shift !== shift) {
+        actor.stage.style.setProperty('--sign-shift',shift+'px'); actor.shift = shift;
+      }
+      // Pin to the actual snow surface using fractional CSS pixels during scroll and pinch zoom.
+      if (x !== actor.x || y !== actor.y) {
+        actor.stage.style.transform = 'translate3d('+x+'px,'+y+'px,0) translate(-50%,-100%)';
+        actor.x = x; actor.y = y;
+      }
+      surface(actor,up,reduced.matches,restart);
+      if (firstX === undefined) firstX=x;
+    }
   }
   function start(state) {
     hide(); active = state; number++;
     try { sessionStorage.setItem(key,String(number)); } catch {}
     const people = castForVisit(number);
     const pair = people.length === 2;
-    const wantTile = pair || number % 2 === 1;
-    const tile = wantTile ? tileSnow.pickAnchor() : null;
+    const tile = pair || number % 2 === 1 ? tileSnow.pickAnchor() : null;
     const first = tile ? {tile} : {fraction:pair ? .26 : state.x/field.width};
     actors.push(createGuest(people[0],first,greet));
-    place(actors[0]);
     if (pair) {
-      // A separate bank on the far side stays visible even on a phone.
-      const opposite = actors[0].x < field.width/2 ? .79 : .21;
-      actors.push(createGuest(people[1],{fraction:opposite},greet));
+      actors.push(createGuest(people[1],{fraction:.79},greet));
       active.until = Math.max(active.until,field.clock + 10);
       nextThrow = field.clock + 1.25; shooter = 0;
     }
-    for (const a of actors) {
-      place(a);
-      if (a.visible) field.puff(a.x,a.y-1,10);
-    }
+    layoutGuests();
+    for (const actor of actors) field.puff(actor.x,actor.y-1,10);
   }
   function update(world) {
     field = world;
     if (field.visitor !== active) {
       if (field.visitor) start(field.visitor);
       else hide();
+      return;
     }
     if (!active) return;
-    for (const a of actors) {
-      place(a);
-      a.stage.classList.toggle('is-leaving',active.until-field.clock < .55);
-    }
-    if (actors.length !== 2) return;
-    // If the map is scrolled away during a duel, the first guest resurfaces in the opposite bank.
-    const lead=actors[0], partner=actors[1];
-    if (lead.anchor.tile && !lead.visible) {
-      lead.anchor={fraction:partner.x < field.width/2 ? .79 : .21};
-      lead.stage.dataset.origin='bank';
-      place(lead);
-      if (!reduced.matches) lead.button.animate([{transform:'translateY(105%)'},{transform:'translateY(0)'}],{duration:600});
-    }
-    if (field.clock < nextThrow || active.until-field.clock < 1.35) return;
+    layoutGuests();
+    if (actors.length !== 2 || field.clock < nextThrow || active.until-field.clock < 1.35) return;
     const from=actors[shooter], to=actors[1-shooter];
     gesture(from,'toss',reduced.matches);
     field.throwSnowball(from,to);
