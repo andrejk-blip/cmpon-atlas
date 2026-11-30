@@ -277,7 +277,7 @@ function showFormerRequirement(code, item, edition=doc.previousEdition.version) 
  if (place) content.append(el('p','d-meta',place));
  const download = el('a','panel-link','Скачать ФТТ '+doc.version+' (.docx)');
  download.download = 'ФТТ ГИС ЦАП 5.9 от 30.11.2026.docx';
- download.href = './sources/'+encodeURIComponent(download.download);
+ download.href = './sources/'+encodeURIComponent(download.download)+'?rev=2';
  content.append(download);
  const body = el('div','d-body');
  body.append(content);
