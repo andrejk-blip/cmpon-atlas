@@ -7,7 +7,8 @@
 <link rel="icon" href="favicon-32.png?v=sut2" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon.svg?v=sut2" type="image/svg+xml" sizes="any">
 
-  <link rel="stylesheet" href="resources.css?v=58">
+  <link rel="stylesheet" href="styles.css?v=5.9.3">
+  <link rel="stylesheet" href="resources.css?v=nav2">
 <!-- portfolio-metrics:start -->
 <script>
 (() => {
@@ -24,10 +25,19 @@
 })();
 </script>
 <!-- portfolio-metrics:end -->
+  <script defer src="read-data.js?v=5.9.5"></script>
+  <script defer src="navigation.js?v=1"></script>
 </head>
-<body class="portal">
-  <header><div class="portal-bar"><a href="./index.html#map" class="portal-brand"><span aria-hidden="true" class="portal-mark"></span>СУТ <span>ГИС ЦАП</span></a><a href="./index.html#map">Карта требований</a></div></header>
-  <main>
+<body data-sut-page="resources">
+<a class="skip" href="#workspace">К рабочей области</a>
+<div class="shell">
+<aside class="sidebar" id="sidebar" aria-label="Основная навигация">
+  <nav class="navigation"><a href="./index.html#map">Карта требований</a><a href="./cmpon.html">Требования ЦМПОН</a><a href="./resources.html#documents">Документы СУТ</a></nav>
+</aside>
+<button class="scrim" id="scrim" aria-label="Закрыть меню" hidden></button>
+<main class="workspace" id="workspace" tabindex="-1">
+<header class="topbar"><div class="path"><button class="icon-btn mobile-toggle" id="mobileToggle" aria-label="Открыть меню" aria-controls="sidebar" aria-expanded="false"><i data-icon="menu"></i></button><span>ГИС ЦАП</span><i data-icon="chevron"></i><strong>Ресурсы проекта</strong></div></header>
+<div class="workspace-inner resources">
     <h1>Ресурсы проекта</h1>
     <section aria-labelledby="tools-title"><h2 id="tools-title">Рабочие материалы</h2><div class="portal-grid">
       <a class="resource-card featured" href="./cmpon.html"><h3>Требования ЦМПОН</h3><p>ДТ 2.7 от 27.11.2026. Поиск по пунктам, переходы к ФТТ 5.9 и полный документ.</p></a>
@@ -49,5 +59,5 @@
       <a class="resource-card" href="https://andrejk-blip.github.io/cmpon-atlas/play.html"><h3>Цитадель требований</h3><p>Браузерная игра по работе с требованиями.</p></a>
       <a class="resource-card" href="https://andrejk-blip.github.io/perepis_2030/"><h3>Перепись. Большая экспедиция</h3><p>Исследуйте шесть регионов, знакомьтесь с жителями и заполняйте переписные листы.</p></a>
     </div></section>
-  </main>
+</div></main></div>
 </body></html>

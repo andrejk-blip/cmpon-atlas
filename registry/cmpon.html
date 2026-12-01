@@ -7,7 +7,8 @@
 <link rel="icon" href="favicon-32.png?v=sut2" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon.svg?v=sut2" type="image/svg+xml" sizes="any">
 
-  <link rel="stylesheet" href="resources.css?v=58">
+  <link rel="stylesheet" href="styles.css?v=5.9.3">
+  <link rel="stylesheet" href="resources.css?v=nav2">
 <!-- portfolio-metrics:start -->
 <script>
 (() => {
@@ -24,26 +25,54 @@
 })();
 </script>
 <!-- portfolio-metrics:end -->
-  <link rel="stylesheet" href="cmpon.css?v=1">
+  <link rel="stylesheet" href="cmpon.css?v=2">
   <script defer src="read-data.js?v=5.9.5"></script>
-  <script defer src="cmpon.js?v=1"></script>
+  <script defer src="navigation.js?v=1"></script>
+  <script defer src="map-ui.js?v=1"></script>
+  <script defer src="cmpon.js?v=2"></script>
 </head>
-<body class="portal cmpon">
-  <header><div class="portal-bar"><a href="./index.html#map" class="portal-brand"><span aria-hidden="true" class="portal-mark"></span>СУТ <span>ГИС ЦАП</span></a><a href="./resources.html#documents">Документы СУТ</a></div></header>
-  <main>
+<body data-sut-page="cmpon">
+<a class="skip" href="#workspace">К рабочей области</a>
+<div class="shell">
+<aside class="sidebar" id="sidebar" aria-label="Основная навигация">
+  <nav class="navigation"><a href="./index.html#map">Карта требований</a><a href="./cmpon.html">Требования ЦМПОН</a><a href="./resources.html#documents">Документы СУТ</a></nav>
+</aside>
+<button class="scrim" id="scrim" aria-label="Закрыть меню" hidden></button>
+<main class="workspace" id="workspace" tabindex="-1">
+<header class="topbar"><div class="path"><button class="icon-btn mobile-toggle" id="mobileToggle" aria-label="Открыть меню" aria-controls="sidebar" aria-expanded="false"><i data-icon="menu"></i></button><span>ГИС ЦАП</span><i data-icon="chevron"></i><strong>Требования ЦМПОН</strong></div></header>
+<div class="workspace-inner cmpon">
     <div class="edition">
       <div><p class="edition-date">ДТ 2.7 · 27 ноября 2026</p>
         <h1>Требования ЦМПОН</h1>
-        <p>Дополнительные требования к цифровой модели переписей и обследований населения. На странице приведены пункты разделов 6 и 7. Полная редакция с приложениями доступна в Word.</p>
+        <p>Дополнительные требования к цифровой модели переписей и обследований населения. На странице приведены пункты разделов 6 и 7. Выберите кубик, чтобы открыть пункт и его оценку.</p>
       </div>
       <a class="download" href="./sources/cmpon-dt-2.7.docx" download="ЦМПОН. Дополнительные требования. ДТ 2.7.docx">Скачать ДТ 2.7 <small>DOCX · 1,4 МБ</small></a>
     </div>
-    <div class="filters" hidden id="filters">
-      <label>Раздел<select id="section"></select></label>
-      <label>Поиск по всем разделам<input id="search" type="search" placeholder="Например, ФТ-366.8 или маршрутный лист"></label>
+    <div id="dt-tools" hidden>
+      <div class="dt-toolbar">
+        <label for="search">Поиск по всем разделам<input id="search" type="search" placeholder="Номер ФТ или слова из требования"></label>
+        <a href="#requirements">К списку требований</a>
+      </div>
+      <div class="map-layout" id="dt-map">
+        <section class="panel map-panel" aria-labelledby="dt-map-title">
+          <div class="panel-head"><div class="panel-title"><i data-icon="map"></i><h2 id="dt-map-title">Карта требований по разделам</h2></div>
+            <div class="zoom" aria-label="Размер кубиков"><button type="button" id="dt-minus" aria-label="Уменьшить кубики">−</button><span id="dt-scale">100%</span><button type="button" id="dt-plus" aria-label="Увеличить кубики">+</button></div>
+          </div>
+          <div class="map-tools"><label class="criterion-picker">Цвет по критерию <select id="dt-criterion" disabled></select></label></div>
+          <div class="legend" id="dt-legend" aria-label="Отбор по оценке" role="group"></div>
+          <div id="dt-groups" class="map-groups"></div>
+        </section>
+        <aside class="insights"><section class="panel quality-panel" aria-labelledby="quality-title">
+          <div class="panel-head"><div class="panel-title"><i data-icon="chart"></i><h2 id="quality-title">Качество требований</h2></div></div>
+          <div class="quality-content"><div class="muted" id="dt-count"></div><div id="dt-bars"></div>
+          <p class="quality-help" id="dt-note">Загружаются опубликованные оценки ФТТ 5.9…</p></div>
+        </section></aside>
+      </div>
+      <div id="requirements" class="dt-list-head" tabindex="-1"><h2>Список требований</h2><a href="#dt-map">К карте</a></div>
+      <div class="filters"><label>Раздел списка<select id="section"></select></label></div>
     </div>
     <p id="status" role="status">Загрузка требований…</p>
     <noscript>Для поиска включите JavaScript. Полный текст доступен по ссылке «Скачать ДТ 2.7».</noscript>
     <div id="clauses"></div>
-  </main>
+</div></main></div>
 </body></html>

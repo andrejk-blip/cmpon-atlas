@@ -1,21 +1,7 @@
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
-const icons={
- map:'<rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/>',
- list:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11M8 14h13"/>',
- question:'<path d="M21 11a8 8 0 0 1-8 8H8l-5 3v-6a8 8 0 0 1-1-5 9 9 0 1 1 19 0Z"/><path d="M9 8a2.7 2.7 0 0 1 5 .8c0 1.8-2.6 1.9-2.6 3.6m0 2.8h.02"/>',
- book:'<path d="M3 4c4-1 6 0 9 2 3-2 6-3 9-2v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/><path d="M12 6v15"/>',
- chevron:'<path d="m9 5 7 7-7 7"/>',menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',search:'<circle cx="10.5" cy="10.5" r="6.7"/><path d="m16 16 5 5"/>',
- filter:'<path d="M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11"/><circle cx="10" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/>',
- palette:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m6-16v16"/>',chart:'<path d="M4 19V5m0 14h17M8 15v-4m5 4V7m5 8V9"/>',
- layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 4 9 5 9-5"/>',authors:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3.2 3.2 0 0 1 0 6m2 3c2 1 3 3 3 6"/>',
- branch:'<circle cx="6" cy="5" r="2.3"/><circle cx="18" cy="7" r="2.3"/><circle cx="6" cy="19" r="2.3"/><path d="M6 7.3v9.4m0-2.7h4a8 8 0 0 0 7.6-4.8"/>',
- check:'<path d="m4 12 5 5L20 6"/>'
-};
-function icon(name){const e=document.createElement('i');e.className='icon';fillIcon(e,name);return e}
-function fillIcon(e,name){if(icons[name])e.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[name]+'</svg>';e.setAttribute('aria-hidden','true')}
-document.querySelectorAll('[data-icon]').forEach(e=>fillIcon(e,e.dataset.icon));
+const {icon,shortName,authorColors,toggleMenu}=window.SUTNavigation;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const btn=(text,cls,action)=>{const e=el('button',cls,text);e.type='button';if(action)e.addEventListener('click',action);return e};
 const fmt=new Intl.NumberFormat('ru-RU'), n=x=>fmt.format(x), alphabet=(a,b)=>a.localeCompare(b,'ru'), normalize=x=>String(x||'').toLocaleLowerCase('ru').replaceAll('ё','е');
@@ -25,7 +11,6 @@ const viewNames={map:'Карта требований',registry:'Реестр т
 viewNames.integrations='Таблицы интеграций';
 viewNames.porting='Портирование функций';
 const descriptions={integrations:'Системы, участники, направления обмена и состав сведений из таблиц 6, 8 и А.1 ФТТ ГИС ЦАП.',porting:'Требования, в которых предусмотрен перенос функций или программных модулей. В первую очередь проверьте объём переноса и результат, по которому можно принять работы.',map:'Одна ячейка соответствует одному требованию. Выберите её, чтобы открыть формулировку, оценку и связи.',registry:'Исходные формулировки, ответственные аналитики и оценка по выбранному критерию.',questions:'Десять решений по сводной редакции ФТТ. В карточках указаны адресаты и затронутые пункты.'};
-const authorColors=['#9faef9','#73c6bc','#e9ba76','#8fb9e4','#cf9eeb','#dc9cb3','#abc980','#d3b6a3','#8bbab6'];
 const state={view:'map',group:'section',criterion:'atomicity',section:'',author:'',status:'',coverage:'',query:'',zoom:1,page:0,question:'',current:'',ready:false,columns:3};
 let doc,ql,trace,manual={reviews:{},links:[]},readonly=true,byId,sectionTitles,groupMembers,searchText,authorCounts=new Map(),authorTint=new Map(),active=[],statusScope=[],storeLoaded=false,confirmedTests=new Set(),observer,watchColumns=0,lastHashView='map';
 function assigned(r){const a=manual.reviews?.[r.id]?.assignee?.trim();return a?[a]:(r.authors?.length?r.authors:[GENERAL])}
@@ -99,7 +84,6 @@ function setFilter(k,value){state[k]=value;state.page=0;if(k==='criterion'&&stat
 function reset(){Object.assign(state,{section:'',author:'',status:'',coverage:'',port:'',query:'',page:0});$('search').value='';render()}
 function navAuthor(a){if(state.view==='questions'||state.view==='integrations'){state.view='map';lastHashView='map';history.replaceState(null,'','#map')}state.author=state.author===a?'':a;state.page=0;toggleMenu(false);render()}
 function renderAuthorNav(){const nav=$('authorNav');nav.replaceChildren();const a=sourceMenu();for(const name of a){const b=btn('','',()=>navAuthor(name));b.setAttribute('aria-pressed',String(state.author===name));b.title=name;const dot=el('i','avatar-dot');dot.style.setProperty('--avatar',authorTint.get(name));const label=el('span','author-short',name===GENERAL?'Общие требования':shortName(name));b.append(dot,label,el('span','nav-num',n(authorCounts.get(name))));nav.append(b)}}
-function shortName(name){if(name==='Костюк Андрей'||name==='Зонов Валентин')return name;const list=name.split(/\s+/);if(list.length>=2)return list[list.length-1]+' '+list[0][0]+'.';return name}
 function renderControls(){
  const all=sourceMenu();selectOptions($('authorFilter'),[['','Все аналитики'],...all.map(a=>[a,a])],state.author);
  selectOptions($('sectionFilter'),[['','Все разделы'],...doc.sections.map(s=>[s.id,s.id+' · '+s.title])],state.section);
@@ -122,37 +106,13 @@ function tally(records, criterion) {
  return counts;
 }
 function renderLegend(){
- const counts = tally(statusScope,state.criterion);
- const wrap = $('legend');
- wrap.replaceChildren(...statuses.map(status => {
-  const b = btn('', '', () => setFilter('status',state.status === status ? '' : status));
-  b.append(dot(status),el('span','legend-label',labels[status]),el('strong','legend-count',n(counts[status])));
-  b.setAttribute('aria-pressed',String(status===state.status));
-  b.setAttribute('aria-label',labels[status] + ' · ' + n(counts[status]));
-  return b;
- }));
+ window.SUTMapUI.legend($('legend'), labels, tally(statusScope,state.criterion), state.status,
+   status => setFilter('status',state.status === status ? '' : status));
 }
 function buildBars(){
  $('qualityScope').textContent = 'В выборке ' + n(active.length);
- const box = $('qualityBars');
- const header = el('div','quality-headings');
- header.append(el('span','','Критерий'),el('span','','К разбору'),el('span','','Без данных'));
- box.replaceChildren(header);
- for (const criterion of ql.criteria) {
-  const counts = tally(active,criterion.id);
-  const b = btn('','quality-row',()=>setFilter('criterion',criterion.id));
-  b.setAttribute('aria-pressed',String(criterion.id===state.criterion));
-  const numberLine = el('span','quality-line');
-  numberLine.append(el('span','bar-title',criterion.label),
-   el('span','quality-number',n(counts.review+counts.issue)),el('span','quality-number',n(counts.unknown)));
-  const bar = el('span','bar');
-  b.setAttribute('aria-label',criterion.label + '. ' + statuses.map(s=>labels[s]+' — '+ n(counts[s])).join(', '));
-  for (const status of statuses) if (counts[status]) {
-   const segment = el('span','bar-seg'); segment.dataset.status=status;
-   segment.style.width=String(counts[status]/active.length*100)+'%'; bar.append(segment);
-  }
-  b.append(numberLine,bar);box.append(b);
- }
+ window.SUTMapUI.qualityBars($('qualityBars'), ql.criteria, labels, state.criterion,
+   id => tally(active,id), id => setFilter('criterion',id));
  $('portingCount').textContent=n(active.filter(r=>r.porting).length);
  const metrics=$('workCoverage');metrics.replaceChildren();
  if (!storeLoaded) {
@@ -241,10 +201,6 @@ function renderMap(){
 }
 function showTip(target){if(!target?.dataset?.id||target.disabled)return;const t=$('mapTip'),r=byId.get(target.dataset.id);if(!r)return;t.replaceChildren(el('b','',r.code+' · '+labels[assessment(r)]),el('span','',r.text));t.hidden=false;const b=target.getBoundingClientRect();const tw=t.offsetWidth,th=t.offsetHeight;t.style.left=Math.max(4,Math.min(innerWidth-tw-6,b.x))+'px';t.style.top=(b.bottom+th+12>innerHeight?Math.max(5,b.top-th-6):b.bottom+7)+'px'}
 function hideTip(){$('mapTip').hidden=true}
-function moveTile(e){const current=e.target.closest('.tile');if(!current)return;const grid=current.parentElement,keys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'];if(!keys.includes(e.key))return;e.preventDefault();const nodes=[...grid.children],i=nodes.indexOf(current);const cols=getComputedStyle(grid).gridTemplateColumns.trim().split(/\s+/).length;const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols,Home:1,End:-1}[e.key];let j=e.key==='Home'?0:e.key==='End'?nodes.length-1:i+step;
- while(j>=0&&j<nodes.length&&nodes[j].disabled)j+=step;
- if(nodes[j]){current.tabIndex=-1;nodes[j].tabIndex=0;nodes[j].focus()}
-}
 function linkTo(id){return '#req/'+encodeURIComponent(byId.get(id).uid)}
 function renderRegistry(){
  $('regCount').textContent=n(active.length)+' · '+caption(state.criterion);const host=$('registry');host.replaceChildren();const per=40;const pages=Math.max(1,Math.ceil(active.length/per));state.page=Math.min(state.page,pages-1);
@@ -399,6 +355,12 @@ function showDetail(id){
  window.SUTRDetail.render($('detail'),ctx);d.setAttribute('aria-labelledby','d-active-title');if(!d.open)d.showModal();
 }
 function route(){if(!state.ready)return;const value=location.hash.slice(1);let part,param;try{[part,param]=value.split('/').map(decodeURIComponent)}catch{part='map'}
+ if (part === 'method') {
+  history.replaceState(null,'','#map');viewChanged('map');render();method();return;
+ }
+ if (part === 'author' && authorCounts.has(param)) {
+  history.replaceState(null,'','#map');viewChanged('map');state.author=param;render();return;
+ }
  if (part === 'old' && param) {
   const code=decodeURIComponent(value.split('/')[2]||''), record=requestedCode(param+': '+code);
   if (record?.row) return goHash(linkTo(record.row.id));
@@ -431,7 +393,6 @@ function route(){if(!state.ready)return;const value=location.hash.slice(1);let p
  if($('detailDialog').open)$('detailDialog').close();document.body.classList.remove('modal-open');state.current='';
  if(Object.hasOwn(viewNames,part)){viewChanged(part);if(part==='integrations')openIntegrationScope(param);state.question=part==='questions'?(param||''):''}else viewChanged('map');render();
 }
-function toggleMenu(open){document.body.classList.toggle('menu-open',open);$('scrim').hidden=!open;$('mobileToggle').setAttribute('aria-expanded',String(open))}
 function method(){const b=$('methodBody');b.replaceChildren(el('p','','У каждого требования есть первичная оценка по каждому критерию. Статус «Проверено по формальным признакам» означает, что выполнена описанная в карточке проверка. Подтверждение исполнимости требует данных о реализации, а вывод о непротиворечивости зависит от круга сопоставленных требований.'));for(const c of ql.criteria){const t=el('section','d-card');t.append(el('h3','',c.label),el('p','',c.description));b.append(t)}
  const legend=el('section','d-card');legend.append(el('h3','','Как читать счётчики'),el('p','','Легенда карты показывает число требований каждого статуса с учётом поиска, раздела и аналитика. Нажмите статус, чтобы выделить эти требования. В сводке качества значения пересчитаются для выделенной выборки.'));b.append(legend);
  const work=el('section','d-card');work.append(el('h3','','Рецензирование и испытания'),el('p','','Счётчик рецензирования учитывает требования, для которых аналитик сохранил оценку по выбранному критерию. Покрытие испытаниями учитывает требования с подтверждённой связью с проверкой или пунктом ПМИ. Каждое требование учитывается один раз. Знаменатель — число требований в текущей выборке.'));b.append(work);
@@ -467,10 +428,9 @@ for(const [id,key] of [['sectionFilter','section'],['authorFilter','author'],['s
 document.querySelectorAll('[data-group]').forEach(b=>b.addEventListener('click',()=>{state.group=b.dataset.group;render()}));
 $('zoomOut').addEventListener('click',()=>{state.zoom=Math.max(0,state.zoom-1);render()});$('zoomIn').addEventListener('click',()=>{state.zoom=Math.min(3,state.zoom+1);render()});
 let typing;$('search').addEventListener('input',e=>{clearTimeout(typing);const v=e.target.value;typing=setTimeout(()=>setFilter('query',v),120)});
-const map=$('mapGroups');map.addEventListener('click',e=>{const b=e.target.closest('.tile');if(b&&!b.disabled)openReq(b.dataset.id)});map.addEventListener('pointerover',e=>{const b=e.target.closest('.tile');if(b&&e.pointerType!=='touch')showTip(b);else hideTip()});map.addEventListener('pointerleave',hideTip);map.addEventListener('focusin',e=>showTip(e.target));map.addEventListener('focusout',hideTip);map.addEventListener('keydown',moveTile);window.addEventListener('scroll',hideTip,{passive:true});
+const map=$('mapGroups');map.addEventListener('click',e=>{const b=e.target.closest('.tile');if(b&&!b.disabled)openReq(b.dataset.id)});map.addEventListener('pointerover',e=>{const b=e.target.closest('.tile');if(b&&e.pointerType!=='touch')showTip(b);else hideTip()});map.addEventListener('pointerleave',hideTip);map.addEventListener('focusin',e=>showTip(e.target));map.addEventListener('focusout',hideTip);map.addEventListener('keydown',window.SUTMapUI.moveTile);window.addEventListener('scroll',hideTip,{passive:true});
 $('detailDialog').addEventListener('cancel',e=>{e.preventDefault();closeDetail()});$('detailDialog').addEventListener('click',e=>{if(e.target===$('detailDialog'))closeDetail()});
 $('methodBtn').addEventListener('click',()=>{if(state.ready){toggleMenu(false);method()}});$('methodClose').addEventListener('click',()=>$('methodDialog').close());
-$('mobileToggle').addEventListener('click',()=>toggleMenu(!document.body.classList.contains('menu-open')));$('scrim').addEventListener('click',()=>toggleMenu(false));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('menu-open'))toggleMenu(false);const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);if((e.key==='/'&&!typing||((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'))&&!$('detailDialog').open&&!$('methodDialog').open){e.preventDefault();$(state.view==='integrations'?'integrationSearch':'search').focus()}});
+document.addEventListener('keydown',e=>{const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);if((e.key==='/'&&!typing||((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'))&&!$('detailDialog').open&&!$('methodDialog').open){e.preventDefault();$(state.view==='integrations'?'integrationSearch':'search').focus()}});
 window.addEventListener('hashchange',route);load();
 })();
