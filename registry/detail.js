@@ -65,6 +65,19 @@
     return link;
   }
 
+  // Historical sources are citations. Offer a file only for a published original.
+  const sourceDownloads = {
+    '0259d41453f14ed9d037267b1fba83f7608ae93c23d2b6a29f92b081099d83c7': ['cmpon-dt-2.7.docx', 'ЦМПОН. Дополнительные требования. ДТ 2.7.docx'],
+    'ead638f294d93ce182ea59d0d0e73dad3e7b2f0bfafd8e52e5c38161e4d6ba1f': ['ftt-5.8.docx', 'ФТТ ГИС ЦАП 5.8.docx'],
+    '3d11eaa14e45372308a87a63f0d703e909e0ca018d9202dc88f490fd44eb702c': ['ftt-5.9.docx', 'ФТТ ГИС ЦАП 5.9.docx']
+  };
+  function appendSourceDownload(card, doc, name) {
+    if (!name) return;
+    const source = [doc.source, ...(doc.sources || [])].find(item => item?.file?.normalize() === name.normalize());
+    const file = sourceDownloads[source?.sha256];
+    if (file) card.append(documentLink('./sources/' + file[0], 'Скачать ' + file[1], file[1]));
+  }
+
   function meta(...values) {
     return tag('p', 'd-meta', values.filter(Boolean).join(' · '));
   }
@@ -198,6 +211,7 @@
       const card = tag('div', 'd-card');
       append(card, tag('strong', '', file.name || file.title), meta(file.matchLabel || matches[file.match] || file.match, file.paragraph ? 'Абзац ' + file.paragraph : ''));
       if (file.quote) card.append(tag('blockquote','d-evidence',file.quote));
+      appendSourceDownload(card, ctx.doc, file.name || file.title);
       sources.append(card);
     }
     if (r.uid) sources.append(meta('Идентификатор в системе', r.uid));
@@ -267,6 +281,7 @@
       append(card, meta(out ? 'Исходящая' : 'Входящая', readable(kind)), reqs.has(other) ? linkToReq(ctx, other) : tag('strong', '', n?.label || other));
       if (n?.detail) card.append(tag('p', '', readable(n.detail)));
       if (n?.locator) card.append(meta(readable(n.locator)));
+      if (n?.type === 'source') appendSourceDownload(card, ctx.doc, n.label);
       if (e.evidence) card.append(tag('p', 'd-meta', readable(e.evidence)));
       s.append(card);
     }

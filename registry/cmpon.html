@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#16243b"><title>Требования ЦМПОН · ДТ 2.7</title>
+<link rel="icon" href="favicon.ico?v=sut2" sizes="16x16 32x32 48x48">
+<link rel="icon" href="favicon-32.png?v=sut2" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon.svg?v=sut2" type="image/svg+xml" sizes="any">
+
+  <link rel="stylesheet" href="resources.css?v=58">
+<!-- portfolio-metrics:start -->
+<script>
+(() => {
+  const options = {"data-project":"sut-layero","data-route":"resources","data-paths":"[\"/registry/cmpon.html\"]","data-hosts":"cmpon-atlas.layero.dev,cmpon-atlas.layero.app"};
+  if (location.hostname === "andrejk-blip.github.io") {
+    options['data-project'] = "sut-pages";
+    options['data-hosts'] = "andrejk-blip.github.io";
+    options['data-paths'] = "[\"/cmpon-atlas/registry/cmpon.html\"]";
+  } else if (!["cmpon-atlas.layero.dev","cmpon-atlas.layero.app"].includes(location.hostname)) return;
+  const script = document.createElement("script");
+  script.src = "../portfolio-metrics.js?v=c14c257cfb9a";
+  for (const [name, value] of Object.entries(options)) script.setAttribute(name, value);
+  document.head.append(script);
+})();
+</script>
+<!-- portfolio-metrics:end -->
+  <link rel="stylesheet" href="cmpon.css?v=1">
+  <script defer src="read-data.js?v=5.9.5"></script>
+  <script defer src="cmpon.js?v=1"></script>
+</head>
+<body class="portal cmpon">
+  <header><div class="portal-bar"><a href="./index.html#map" class="portal-brand"><span aria-hidden="true" class="portal-mark"></span>СУТ <span>ГИС ЦАП</span></a><a href="./resources.html#documents">Документы СУТ</a></div></header>
+  <main>
+    <div class="edition">
+      <div><p class="edition-date">ДТ 2.7 · 27 ноября 2026</p>
+        <h1>Требования ЦМПОН</h1>
+        <p>Дополнительные требования к цифровой модели переписей и обследований населения. На странице приведены пункты разделов 6 и 7. Полная редакция с приложениями доступна в Word.</p>
+      </div>
+      <a class="download" href="./sources/cmpon-dt-2.7.docx" download="ЦМПОН. Дополнительные требования. ДТ 2.7.docx">Скачать ДТ 2.7 <small>DOCX · 1,4 МБ</small></a>
+    </div>
+    <div class="filters" hidden id="filters">
+      <label>Раздел<select id="section"></select></label>
+      <label>Поиск по всем разделам<input id="search" type="search" placeholder="Например, ФТ-366.8 или маршрутный лист"></label>
+    </div>
+    <p id="status" role="status">Загрузка требований…</p>
+    <noscript>Для поиска включите JavaScript. Полный текст доступен по ссылке «Скачать ДТ 2.7».</noscript>
+    <div id="clauses"></div>
+  </main>
+</body></html>
