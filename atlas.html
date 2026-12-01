@@ -17,6 +17,18 @@
 <link rel="stylesheet" href="./registry/winter-effects.css?v=4539b594b1bc">
 <script type="module" src="./registry/winter-effects.mjs?v=5a8576bc4202" data-winter-effects data-mount="#atlas-winter-control" data-globe-src="assets/winter-bauble.webp"></script>
 <link rel="stylesheet" href="./registry/porting-highlight.css?v=3"><script defer src="./registry/porting-highlight.js?v=3"></script>
+<!-- portfolio-metrics:start -->
+<script>
+(() => {
+  if (!["cmpon-atlas.layero.dev","cmpon-atlas.layero.app"].includes(location.hostname) || !(location.hash.length > 1)) return;
+  const script = document.createElement("script");
+  script.src = "./portfolio-metrics.js?v=c14c257cfb9a";
+  const options = {"data-project":"atlas-layero","data-route":"cmpon-map","data-paths":"[\"/atlas.html\"]","data-hosts":"cmpon-atlas.layero.dev,cmpon-atlas.layero.app","data-pages":"{\"#cmpon/map\":\"cmpon-map\",\"#map\":\"cmpon-map\",\"#cmpon/requirements\":\"cmpon-requirements\",\"#requirements\":\"cmpon-requirements\",\"#cmpon/cosmos\":\"cmpon-cosmos\",\"#cosmos\":\"cmpon-cosmos\",\"#cmpon/reverse\":\"cmpon-reverse\",\"#reverse\":\"cmpon-reverse\",\"#cmpon/glossary\":\"cmpon-glossary\",\"#glossary\":\"cmpon-glossary\",\"#cmpon/questions\":\"cmpon-questions\",\"#questions\":\"cmpon-questions\",\"#cmpon/stats\":\"cmpon-stats\",\"#stats\":\"cmpon-stats\",\"#cmpon/methods\":\"cmpon-methods\",\"#methods\":\"cmpon-methods\",\"#all/map\":\"all-map\",\"#other/map\":\"all-map\",\"#all/requirements\":\"all-requirements\",\"#other/requirements\":\"all-requirements\",\"#all/questions\":\"all-questions\",\"#other/questions\":\"all-questions\",\"#all/stats\":\"all-stats\",\"#other/stats\":\"all-stats\",\"#all/methods\":\"all-methods\",\"#other/methods\":\"all-methods\"}"};
+  for (const [name, value] of Object.entries(options)) script.setAttribute(name, value);
+  document.head.append(script);
+})();
+</script>
+<!-- portfolio-metrics:end -->
 </head>
 <body>
 <a class="skip" href="#content">Перейти к содержимому</a>

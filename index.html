@@ -75,6 +75,18 @@ if (location.hash === '#arcade' || location.hash === '#tournament') {
 <link rel="stylesheet" href="./assets/citadel-home-v2.18.0.css?build=2180r1">
 <link rel="stylesheet" href="./assets/citadel-loading-guidance-v2.18.1.css?build=2181r1">
 <link rel="stylesheet" href="./assets/citadel-progress-v2.18.2.css?build=2182r1">
+<!-- portfolio-metrics:start -->
+<script>
+(() => {
+  if (!["cmpon-atlas.layero.dev","cmpon-atlas.layero.app"].includes(location.hostname) || !(["#arcade", "#tournament"].includes(location.hash))) return;
+  const script = document.createElement("script");
+  script.src = "./portfolio-metrics.js?v=c14c257cfb9a";
+  const options = {"data-project":"atlas-layero","data-route":"game","data-paths":"[\"/index.html\",\"/\"]","data-hosts":"cmpon-atlas.layero.dev,cmpon-atlas.layero.app","data-pages":"{\"#arcade\":\"game\",\"#tournament\":\"tournament\"}"};
+  for (const [name, value] of Object.entries(options)) script.setAttribute(name, value);
+  document.head.append(script);
+})();
+</script>
+<!-- portfolio-metrics:end -->
 </head>
 <body>
 <div id="citadel-startup" role="status" aria-live="polite"><span id="citadel-startup-message">Загружаем Цитадель…</span><button id="citadel-startup-retry" type="button" hidden>Повторить</button></div>

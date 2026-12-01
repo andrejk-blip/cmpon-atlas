@@ -8,6 +8,22 @@
 <link rel="icon" href="favicon.svg?v=sut2" type="image/svg+xml" sizes="any">
 
   <link rel="stylesheet" href="resources.css?v=58">
+<!-- portfolio-metrics:start -->
+<script>
+(() => {
+  const options = {"data-project":"sut-layero","data-route":"resources","data-paths":"[\"/registry/resources.html\"]","data-hosts":"cmpon-atlas.layero.dev,cmpon-atlas.layero.app"};
+  if (location.hostname === "andrejk-blip.github.io") {
+    options['data-project'] = "sut-pages";
+    options['data-hosts'] = "andrejk-blip.github.io";
+    options['data-paths'] = "[\"/cmpon-atlas/registry/resources.html\"]";
+  } else if (!["cmpon-atlas.layero.dev","cmpon-atlas.layero.app"].includes(location.hostname)) return;
+  const script = document.createElement("script");
+  script.src = "../portfolio-metrics.js?v=c14c257cfb9a";
+  for (const [name, value] of Object.entries(options)) script.setAttribute(name, value);
+  document.head.append(script);
+})();
+</script>
+<!-- portfolio-metrics:end -->
 </head>
 <body class="portal">
   <header><div class="portal-bar"><a href="./index.html#map" class="portal-brand"><span aria-hidden="true" class="portal-mark"></span>СУТ <span>ГИС ЦАП</span></a><a href="./index.html#map">Карта требований</a></div></header>
