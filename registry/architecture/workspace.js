@@ -1,8 +1,8 @@
 import {$,el,act,anchor,dot,icons,kinds,types,normalize,takeDialog,selectOptions,fetchJSON} from './common.js';
 import {City} from './city.js';
 import {Plan} from './plan.js';
-import {showSources} from './sources.js';
-import {editor,localCopy,validateModel} from './editor.js';
+import {showSources} from './sources.js?v=2';
+import {editor,localCopy,validateModel} from './editor.js?v=2';
 
 import {matrixURL,matrixPage,currentProfiles,scenarioList} from './role-source.js';
 const tabTitles={summary:'Обзор',flows:'Потоки',roles:'Роли',requirements:'Требования'};
@@ -130,7 +130,11 @@ function renderInspector(){
   }else if(tab==='flows'){
     const list=edgesOf(n.id).filter(visibleEdge);
     const groups=[['Входит в компонент',e=>e.target===n.id&&!e.bidirectional],['Выходит из компонента',e=>e.source===n.id&&!e.bidirectional],['Двусторонний обмен',e=>e.bidirectional]];
-    for(const [name,test] of groups){const group=list.filter(test);if(group.length){content.append(el('h3',name));group.forEach(e=>content.append(flowRow(e,n)));}}
+    for(const [name,test] of groups){const group=list.filter(test);if(group.length){content.append(el('h3',name));group.forEach(e=>{
+        content.append(flowRow(e,n));
+        if(e.sourceCell)content.append(act('Связь в Draw.io',()=>showSources('sheets',model.sourceSheet,e.sourceCell),'text-btn'));
+        else if(e.requirement)content.append(anchor('Основание · ДТ 2.7, ФТ-'+e.requirement,'./cmpon.html#ft-'+encodeURIComponent(e.requirement),'source-note'));
+      });}}
     if(!list.length)content.append(el('p',type?'При выбранном фильтре связей нет.':'Для узла на рабочем листе отдельный поток не указан.','empty-note'));
   }else if(tab==='roles'){
     if(!n.module)content.append(el('p','В карте полномочий для этого узла отдельный объект не выделен.','source-note'),anchor('Открыть карту полномочий',matrixURL));

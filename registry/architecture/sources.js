@@ -1,4 +1,4 @@
-import {attachSheetView} from './sheetview.js';
+import {attachSheetView} from './sheetview.js?v=2';
 import {$,el,act,anchor,takeDialog,fetchJSON,saveFile,selectOptions} from './common.js';
 const directory='./architecture/';
 let sheetsPromise,xmlPromise;
@@ -9,6 +9,11 @@ async function diagrams(){
   return xmlPromise;
 }
 function downloadLink(label,file){const a=anchor(label,directory+file,'as-button');a.download=file;return a;}
+const engineeringFile='20261202_Компонентная_схема_ЦМПОН_АК_V1.drawio';
+async function downloadEngineering(){
+  const [{modelToDrawio},model]=await Promise.all([import('./drawio-export.js'),fetchJSON(directory+'model.json')]);
+  saveFile(engineeringFile,modelToDrawio(model),'application/xml');
+}
 function originalPages(body){
   const grid=el('div',null,'source-grid');
   for(const [date,label,note] of [['2026-11-11','11 ноября 2026','Рабочая редакция · PDF'],['2026-10-09','9 октября 2026','Предыдущая редакция · PDF']]){
@@ -19,7 +24,7 @@ function originalPages(body){
   body.append(grid,el('h3','Что изменилось на основном листе'));
   const ul=el('ul');for(const s of ['В ноябре отдельно подписаны открытая и защищённая части СДР.','«ЛК переписчика» переименован в «ЛК сотрудника». В управлении временным персоналом показаны реестры сотрудников, кандидатов и устройств, а также связь с СУР.','Добавлены ЕГИСЗ и поток медицинских свидетельств. В составе РОН уточнена генеральная совокупность ВСХП.'])ul.append(el('li',s));
   body.append(ul,el('p','Инженерный вид группирует узлы по функции в духе C4. Стрелки передают направления исходного листа, пунктир обозначает технический обмен. Точечные линии показывают смысловые связи по требованиям. Границы доступа указаны в карточках узлов.', 'source-note'));
-  const actions=el('div',null,'action-row');actions.append(downloadLink('Ноябрьская схема · PDF','architecture-2026-11-11.pdf'),downloadLink('Октябрьская схема · PDF','architecture-2026-10-09.pdf'),downloadLink('Вся книга · Draw.io','architecture-2026-11-11.drawio'),downloadLink('Модель для работы · JSON','model.json'));body.append(actions);
+  const actions=el('div',null,'action-row');actions.append(act('Инженерная модель · Draw.io',async e=>{const b=e.currentTarget;b.disabled=true;try{await downloadEngineering();}catch{body.append(el('p','Не удалось выгрузить инженерную модель. Повторите загрузку.','error'));}finally{b.disabled=false;}}),downloadLink('Ноябрьская схема · PDF','architecture-2026-11-11.pdf'),downloadLink('Октябрьская схема · PDF','architecture-2026-10-09.pdf'),downloadLink('Вся книга · Draw.io','architecture-2026-11-11.drawio'),downloadLink('Модель для работы · JSON','model.json'));body.append(actions);
 }
 function cellText(cell){
   const raw=(cell.getAttribute('value')||'').replace(/<[^>]*>/g,' ');const t=document.createElement('textarea');t.innerHTML=raw.replace(/</g,'&lt;');return t.value.replace(/\s+/g,' ').trim();
@@ -36,7 +41,7 @@ function sheetArchive(body,initial,focusCell){
       if(!d)return;container.replaceChildren(el('p',entry.description));
       const cells=[...d.getElementsByTagName('mxCell')],v=cells.filter(c=>c.hasAttribute('vertex')),edges=cells.filter(c=>c.hasAttribute('edge'));
       container.append(el('p',v.length+' графических элементов · '+edges.length+' соединений в исходном Draw.io','muted'));
-      if(focusCell){const cell=cells.find(c=>c.getAttribute('id')===focusCell);if(cell)container.append(el('p','Объект на исходном листе · '+(cellText(cell)||'Выделенная область')+' · '+focusCell,'excerpt'));}
+      if(focusCell){const cell=cells.find(c=>c.getAttribute('id')===focusCell);if(cell)container.append(el('p','Объект на исходном листе · '+(cellText(cell)||(cell.hasAttribute('edge')?'Соединение':'Выделенная область'))+' · '+focusCell,'excerpt'));}
       const actions=el('div',null,'action-row');actions.append(act('Скачать выбранный лист · Draw.io',()=>{
         const doc=document.implementation.createDocument(null,'mxfile',null);doc.documentElement.append(doc.importNode(d,true));
         saveFile('20261111_'+entry.title.replace(/[^\p{L}\p{N}-]+/gu,'_')+'.drawio',new XMLSerializer().serializeToString(doc),'application/xml');

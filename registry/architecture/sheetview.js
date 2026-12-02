@@ -94,8 +94,13 @@ function draw(diagram,focus){
     const g=c.querySelector('mxGeometry'),[x,y]=coords(g),[ox,oy]=coords(g?.querySelector('mxPoint[as="offset"]'));
     const [px,py]=pointOn(path,Math.min(1,Math.max(0,(x+1)/2)));label(c,{x:px+ox,y:py+oy+y-4,w:0,h:0},true);
   });
-  const selected=focus?rects.get(focus):null;
-  if(selected){const {x,y,w,h}=selected;root.append(svg('rect',{x:x-5,y:y-5,width:Math.max(w,15)+10,height:Math.max(h,15)+10,rx:4,fill:'none',stroke:'#c25419','stroke-width':4}));}
+  const selectedPath=focus?edges.get(focus):null;
+  let selected=focus&&!selectedPath?rects.get(focus):null;
+  if(selectedPath?.length){
+    const xs=selectedPath.map(q=>q[0]),ys=selectedPath.map(q=>q[1]);selected={x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)};
+    root.append(svg('polyline',{points:selectedPath.map(q=>q.join(',')).join(' '),fill:'none',stroke:'#c25419','stroke-width':4}));
+  }
+  if(selected&&!selectedPath){const {x,y,w,h}=selected;root.append(svg('rect',{x:x-5,y:y-5,width:Math.max(w,15)+10,height:Math.max(h,15)+10,rx:4,fill:'none',stroke:'#c25419','stroke-width':4}));}
   return {root,selected,left,top,w,h};
 }
 export function attachSheetView(container,d,focus){
