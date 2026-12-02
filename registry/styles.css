@@ -67,3 +67,5 @@ body.modal-open{overflow:hidden}.detail-dialog,.method-dialog{padding:0;border:1
 .int-grid th,.int-grid td {padding:.55rem .65rem;border:1px solid #dce2e9;vertical-align:top;white-space:pre-line}
 .int-grid th {font-weight:650;background:#f3f5f9}
 .int-grid tbody tr:nth-child(even) {background:#fbfcfe}
+
+.arch-backlinks{display:flex;align-items:baseline;gap:.45rem;flex-wrap:wrap;font-size:.86rem;color:#35575a}.arch-backlinks a{background:#e8f3f1;color:#175d59;border-radius:4px;padding:.16rem .4rem}.arch-backlinks strong{font-weight:600;margin-right:.18rem}

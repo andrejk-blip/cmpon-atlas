@@ -160,6 +160,7 @@
   function textPanel(panel, ctx) {
     const r = ctx.req;
     section(panel, 'Формулировка', tag('p', 'd-fragment d-requirement', r.text));
+    window.SUTArchitecture?.attach(panel, r.uid, 'ftt');
     appendHistoricalComparison(panel,ctx);
     if (r.porting) {
       const link = tag('a','d-link','Портирование функций');

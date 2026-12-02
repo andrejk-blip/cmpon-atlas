@@ -87,6 +87,7 @@
     const trace = anchor('Сравнить с ФТТ 5.9', '#trace-' + b.code);
     trace.className = 'dt-trace-link';
     card.append(trace);
+    window.SUTArchitecture?.attach(card, b.code, 'dt');
     return card;
   }
 

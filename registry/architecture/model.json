@@ -1,0 +1,1424 @@
+{
+  "schemaVersion": 1,
+  "revision": "2026-11-11",
+  "sourceSheet": "URK8NZP98JunaqSbsnvq",
+  "groups": [
+    {
+      "id": "preparation",
+      "title": "Подготовка",
+      "description": "Планы, методология и инструментарий",
+      "color": "#62b4ff"
+    },
+    {
+      "id": "field",
+      "title": "Доступ и сбор",
+      "description": "Каналы участия и первичные данные",
+      "color": "#5de4c8"
+    },
+    {
+      "id": "register",
+      "title": "Демографический регистр",
+      "description": "Защищённая обработка и открытая часть СДР",
+      "color": "#b6a0ff"
+    },
+    {
+      "id": "results",
+      "title": "Обработка и выпуск",
+      "description": "Формирование и распространение результатов",
+      "color": "#ffbf79"
+    },
+    {
+      "id": "suppliers",
+      "title": "Поставщики данных",
+      "description": "Административные источники и первичный приём",
+      "color": "#83cdda"
+    },
+    {
+      "id": "support",
+      "title": "Обеспечение",
+      "description": "Персонал, устройства, документы и контроль",
+      "color": "#e49dcf"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "plan",
+      "title": "Федеральный план статистических работ",
+      "short": "ФПСР",
+      "group": "preparation",
+      "kind": "component",
+      "sourceCells": [
+        "HVFeYzdVxzm8WvUPpK7o-1"
+      ],
+      "description": "Связывает обследование с позицией ФПСР и передаёт в проектирование карточку работы и календарный план.",
+      "requirements": [
+        "114",
+        "115",
+        "116"
+      ],
+      "module": "fpsr"
+    },
+    {
+      "id": "standards",
+      "title": "Нормативно-справочная информация",
+      "short": "НСИ",
+      "group": "preparation",
+      "kind": "component",
+      "sourceCells": [
+        "d18SSjL6e1AbpBjwYEWA-23"
+      ],
+      "description": "Поставляет классификаторы и справочники, в том числе адресные и территориальные сведения, для проектирования и ведения СДР.",
+      "requirements": [
+        "19",
+        "20",
+        "26",
+        "62"
+      ],
+      "module": "nsi"
+    },
+    {
+      "id": "indicators",
+      "title": "Реестр показателей и вопросов",
+      "short": "РП",
+      "group": "preparation",
+      "kind": "store",
+      "sourceCells": [
+        "d18SSjL6e1AbpBjwYEWA-24"
+      ],
+      "description": "Ведёт паспорта показателей и версии вопросов. Конструктор использует выбранную версию вопроса при построении анкеты.",
+      "requirements": [
+        "32",
+        "33",
+        "35"
+      ],
+      "module": "rp"
+    },
+    {
+      "id": "objects",
+      "title": "Реестр объектов наблюдения",
+      "short": "РОН",
+      "group": "preparation",
+      "kind": "store",
+      "sourceCells": [
+        "TZLa1VwMtRhD4TXfVJar-72"
+      ],
+      "description": "Ведёт объекты наблюдения и генеральные совокупности ВСХП. Передаёт идентификаторы и состав совокупностей в проектирование.",
+      "requirements": [
+        "42.1",
+        "42.3",
+        "43",
+        "44"
+      ],
+      "module": "ron"
+    },
+    {
+      "id": "design",
+      "title": "Проектирование обследований",
+      "short": "Проектирование",
+      "group": "preparation",
+      "kind": "component",
+      "sourceCells": [
+        "fBhfaE9uBFu2pBp2ui5f-7"
+      ],
+      "description": "Собирает электронную анкету из версий вопросов, задаёт переходы и контроли. Использует карточку обследования и выборочную совокупность.",
+      "requirements": [
+        "128",
+        "131",
+        "142",
+        "150"
+      ],
+      "module": "design"
+    },
+    {
+      "id": "iam",
+      "title": "Управление доступом (IAM)",
+      "short": "Управление доступом",
+      "group": "field",
+      "kind": "component",
+      "sourceCells": [
+        "aW_HHuF0CIKw40iSz9X1-11",
+        "aW_HHuF0CIKw40iSz9X1-19"
+      ],
+      "description": "Управляет доступом к функциям личных кабинетов по профилю и действующему назначению пользователя. На листе показан для респондента и временного персонала.",
+      "requirements": [
+        "167",
+        "333",
+        "346",
+        "366.7"
+      ],
+      "zone": "Контур доступа",
+      "module": "access"
+    },
+    {
+      "id": "esia",
+      "title": "Единая система идентификации и аутентификации",
+      "short": "ЕСИА",
+      "group": "field",
+      "kind": "external",
+      "sourceCells": [
+        "aW_HHuF0CIKw40iSz9X1-9",
+        "aW_HHuF0CIKw40iSz9X1-22"
+      ],
+      "description": "Идентифицирует пользователя при входе в личный кабинет. После входа респондент получает доступ к назначенным ему анкетам.",
+      "requirements": [
+        "167",
+        "357"
+      ],
+      "zone": "Контур доступа"
+    },
+    {
+      "id": "epgu",
+      "title": "Личный кабинет на ЕПГУ",
+      "short": "ЛК на ЕПГУ",
+      "group": "field",
+      "kind": "external",
+      "sourceCells": [
+        "aW_HHuF0CIKw40iSz9X1-15",
+        "TZLa1VwMtRhD4TXfVJar-54"
+      ],
+      "description": "Канал приглашения респондента, перехода к анкете и получения информации о ходе участия. На исходном листе также показан канал выдачи результатов.",
+      "requirements": [
+        "161",
+        "165",
+        "373"
+      ],
+      "zone": "Канал участия"
+    },
+    {
+      "id": "respondent",
+      "title": "Личный кабинет респондента",
+      "short": "ЛК респондента",
+      "group": "field",
+      "kind": "component",
+      "sourceCells": [
+        "7UkIgnyMLrrANwNXhlg--1"
+      ],
+      "description": "Открывает назначенную анкету после входа через ЕСИА, фиксирует согласие на предзаполнение и передаёт ответы в сбор.",
+      "requirements": [
+        "167",
+        "169",
+        "170",
+        "173",
+        "365"
+      ],
+      "zone": "Защищённый канал",
+      "module": "lk-public"
+    },
+    {
+      "id": "interviewer",
+      "title": "Личный кабинет сотрудника",
+      "short": "ЛК сотрудника",
+      "group": "field",
+      "kind": "component",
+      "sourceCells": [
+        "7UkIgnyMLrrANwNXhlg--8"
+      ],
+      "description": "Рабочее место временного персонала для назначенных опросов. Через него на схеме поступают данные с устройства и образы бумажных анкет.",
+      "requirements": [
+        "103",
+        "178",
+        "180",
+        "355"
+      ],
+      "zone": "Защищённый канал",
+      "module": "lk-staff"
+    },
+    {
+      "id": "mobile",
+      "title": "Мобильное приложение полевого работника",
+      "short": "Мобильное приложение",
+      "group": "field",
+      "kind": "channel",
+      "sourceCells": [
+        "aW_HHuF0CIKw40iSz9X1-17",
+        "d18SSjL6e1AbpBjwYEWA-21"
+      ],
+      "description": "Показывает задания, карту участка и маршрут. Сохраняет анкеты офлайн и синхронизирует их после восстановления связи.",
+      "requirements": [
+        "175",
+        "176",
+        "179",
+        "366.7"
+      ],
+      "zone": "Полевой канал"
+    },
+    {
+      "id": "ocr",
+      "title": "Сервис распознавания документов",
+      "short": "Распознавание OCR",
+      "group": "field",
+      "kind": "component",
+      "sourceCells": [
+        "GfrNw7WEvPl33hWfU13t-1"
+      ],
+      "description": "Преобразует образы бумажных анкет в значения полей. Ответы с недостаточной уверенностью распознавания направляются на проверку.",
+      "requirements": [
+        "186",
+        "187",
+        "392"
+      ],
+      "zone": "Защищённый канал",
+      "module": "ocr"
+    },
+    {
+      "id": "collect",
+      "title": "Сбор первичных данных",
+      "short": "Сбор",
+      "group": "field",
+      "kind": "component",
+      "sourceCells": [
+        "rTouS9m5IaMMF5CkkM4Y-82"
+      ],
+      "description": "Принимает ответы из личных кабинетов и сервиса распознавания. Отмечает канал поступления и передаёт первичные данные с ПДн на обработку в СДР.",
+      "requirements": [
+        "161",
+        "173",
+        "186",
+        "188",
+        "191",
+        "392"
+      ],
+      "zone": "Защищённый канал",
+      "module": "collection"
+    },
+    {
+      "id": "assistant",
+      "title": "Голосовой переписчик и ИИ-ассистент",
+      "short": "ИИ-ассистент",
+      "group": "field",
+      "kind": "channel",
+      "sourceCells": [
+        "aaBTQh9b62-51BmfhF7l-3",
+        "d18SSjL6e1AbpBjwYEWA-22"
+      ],
+      "description": "Помогает ввести ответ голосом и получить пояснение по вопросу анкеты. Подтверждение распознанного ответа остаётся за пользователем.",
+      "requirements": [
+        "189",
+        "190"
+      ]
+    },
+    {
+      "id": "regional",
+      "title": "Региональные порталы",
+      "short": "Региональные порталы",
+      "group": "field",
+      "kind": "external",
+      "sourceCells": [
+        "TZLa1VwMtRhD4TXfVJar-98"
+      ],
+      "description": "На ноябрьской схеме показаны в контуре доступа респондента. Конкретный региональный портал и состав передаваемых сведений на листе не указаны.",
+      "requirements": [],
+      "zone": "Контур доступа"
+    },
+    {
+      "id": "intake",
+      "title": "Контур обработки сведений ЕРН",
+      "short": "Приём ЕРН",
+      "group": "register",
+      "kind": "component",
+      "sourceCells": [
+        "rTouS9m5IaMMF5CkkM4Y-130"
+      ],
+      "description": "Принимает сведения ЕРН и передаёт проверенные записи в защищённую часть статистического демографического регистра.",
+      "requirements": [
+        "46.1",
+        "372",
+        "390"
+      ],
+      "zone": "Защищённый контур"
+    },
+    {
+      "id": "secure",
+      "title": "СДР, защищённая часть",
+      "short": "Защищённый СДР",
+      "group": "register",
+      "kind": "store",
+      "sourceCells": [
+        "rTouS9m5IaMMF5CkkM4Y-73",
+        "rTouS9m5IaMMF5CkkM4Y-74",
+        "rTouS9m5IaMMF5CkkM4Y-75"
+      ],
+      "description": "Ведёт записи физических лиц, идентификаторы ЕРН и их соответствие ID СДР. Предоставляет разрешённые атрибуты для предзаполнения.",
+      "requirements": [
+        "389",
+        "390",
+        "391",
+        "402",
+        "404"
+      ],
+      "zone": "Защищённый контур",
+      "module": "secure"
+    },
+    {
+      "id": "gate",
+      "title": "СДР, обработка и обезличивание",
+      "short": "Шлюз СДР",
+      "group": "register",
+      "kind": "gateway",
+      "sourceCells": [
+        "CAIO3MGMVF1TOeM3-t5Q-1",
+        "TZLa1VwMtRhD4TXfVJar-3"
+      ],
+      "description": "Консолидирует поступления и передаёт в общую обработку обезличенные первичные и обработанные информационные фонды (ПИФ и ОИФ).",
+      "requirements": [
+        "392",
+        "398",
+        "399",
+        "403"
+      ],
+      "zone": "Шлюз с обезличиванием",
+      "module": "gateway"
+    },
+    {
+      "id": "secure-store",
+      "title": "Хранилище данных СДР",
+      "short": "ХД СДР",
+      "group": "register",
+      "kind": "store",
+      "sourceCells": [
+        "aaBTQh9b62-51BmfhF7l-1"
+      ],
+      "description": "Хранилище защищённой части СДР. На листе связано с обработкой, обогащением первичными данными и записью респондента.",
+      "requirements": [
+        "389",
+        "390",
+        "391"
+      ],
+      "zone": "Защищённый контур",
+      "module": "vault"
+    },
+    {
+      "id": "open",
+      "title": "СДР, открытая часть",
+      "short": "Открытый СДР",
+      "group": "register",
+      "kind": "store",
+      "sourceCells": [
+        "vn9TyxaR26JtDpLWQcsS-5",
+        "vn9TyxaR26JtDpLWQcsS-7",
+        "MjGOwNdFPr1vsU2m5obp-13",
+        "rTouS9m5IaMMF5CkkM4Y-122",
+        "MjGOwNdFPr1vsU2m5obp-8",
+        "TZLa1VwMtRhD4TXfVJar-137"
+      ],
+      "description": "Ведёт статистические связи, домохозяйства, семейные ячейки, генеральные и выборочные совокупности. Использует статистический ID СДР.",
+      "requirements": [
+        "394",
+        "395",
+        "396",
+        "397",
+        "401"
+      ],
+      "zone": "Открытый контур",
+      "features": [
+        "Домохозяйство и семейная ячейка",
+        "Генеральная и выборочная совокупности",
+        "Статистический идентификатор СДР"
+      ],
+      "module": "open"
+    },
+    {
+      "id": "address",
+      "title": "Реестр адресов ВСТЕ",
+      "short": "Реестр адресов",
+      "group": "register",
+      "kind": "store",
+      "sourceCells": [
+        "MjGOwNdFPr1vsU2m5obp-6",
+        "MjGOwNdFPr1vsU2m5obp-7",
+        "MjGOwNdFPr1vsU2m5obp-4"
+      ],
+      "description": "Хранит адреса зданий и помещений, связывает их с территорией и результатами сопоставления адресов.",
+      "requirements": [
+        "61",
+        "62",
+        "64",
+        "394"
+      ],
+      "zone": "Открытый контур"
+    },
+    {
+      "id": "cartography",
+      "title": "Модуль картографической основы",
+      "short": "Картография",
+      "group": "register",
+      "kind": "component",
+      "sourceCells": [
+        "lQNlCDyUNvxN0_5wOm4k-1"
+      ],
+      "description": "Сопоставляет картографические объекты с адресами и поддерживает работу с территорией обследования.",
+      "requirements": [
+        "78",
+        "82",
+        "179"
+      ],
+      "zone": "Открытый контур"
+    },
+    {
+      "id": "process",
+      "title": "Обработка данных",
+      "short": "Обработка",
+      "group": "results",
+      "kind": "component",
+      "sourceCells": [
+        "mSq8nM16Zi0HfZogZoU2-1"
+      ],
+      "description": "Обрабатывает обезличенные фонды, выполняет контроли и формирует массивы микроданных и итоговые таблицы для аналитики и выпуска.",
+      "requirements": [
+        "207",
+        "209",
+        "219",
+        "398"
+      ],
+      "module": "processing"
+    },
+    {
+      "id": "warehouse",
+      "title": "Хранилище данных",
+      "short": "ХД",
+      "group": "results",
+      "kind": "store",
+      "sourceCells": [
+        "HVFeYzdVxzm8WvUPpK7o-10"
+      ],
+      "description": "Хранит наборы данных и историю обработки вместе с версиями методологии. Принимает архивные массивы предыдущих переписей.",
+      "requirements": [
+        "323",
+        "324",
+        "325",
+        "328"
+      ],
+      "module": "store"
+    },
+    {
+      "id": "analytics",
+      "title": "Аналитика",
+      "short": "Аналитика",
+      "group": "results",
+      "kind": "component",
+      "sourceCells": [
+        "TZLa1VwMtRhD4TXfVJar-74"
+      ],
+      "description": "Строит нерегламентированные таблицы по микроданным и позволяет сопоставлять результаты обследований.",
+      "requirements": [
+        "266",
+        "268",
+        "269",
+        "271"
+      ],
+      "module": "analytics"
+    },
+    {
+      "id": "publish",
+      "title": "Распространение данных",
+      "short": "Распространение",
+      "group": "results",
+      "kind": "component",
+      "sourceCells": [
+        "rTouS9m5IaMMF5CkkM4Y-110"
+      ],
+      "description": "Готовит утверждённые результаты и метаданные к выпуску в каналах распространения официальной статистики.",
+      "requirements": [
+        "285",
+        "287",
+        "361",
+        "375"
+      ],
+      "module": "publish"
+    },
+    {
+      "id": "portal",
+      "title": "Портал ОСИ / ЕМИСС 2.0",
+      "short": "Портал ОСИ",
+      "group": "results",
+      "kind": "component",
+      "sourceCells": [
+        "iZusRV3zyakltChMqHB6-5"
+      ],
+      "description": "Предоставляет пользователям опубликованную официальную статистическую информацию. Получает материалы из компонента распространения.",
+      "requirements": [
+        "375"
+      ],
+      "module": "portal"
+    },
+    {
+      "id": "nsud",
+      "title": "Витрина НСУД",
+      "short": "Витрина НСУД",
+      "group": "results",
+      "kind": "component",
+      "sourceCells": [
+        "iZusRV3zyakltChMqHB6-6"
+      ],
+      "description": "Предоставляет согласованные наборы через витрину. На схеме показана выдача в системы ФОИВ и личный кабинет на ЕПГУ.",
+      "requirements": [
+        "375"
+      ],
+      "module": "nsud"
+    },
+    {
+      "id": "togs",
+      "title": "Сайт территориального органа Росстата",
+      "short": "Сайт ТОГС",
+      "group": "results",
+      "kind": "external",
+      "sourceCells": [
+        "TZLa1VwMtRhD4TXfVJar-105"
+      ],
+      "description": "Получает публикационные материалы через компонент распространения и предоставляет результаты пользователям.",
+      "requirements": [
+        "375"
+      ]
+    },
+    {
+      "id": "agencies",
+      "title": "Информационные системы ФОИВ",
+      "short": "Системы ФОИВ",
+      "group": "results",
+      "kind": "external",
+      "sourceCells": [
+        "TZLa1VwMtRhD4TXfVJar-57"
+      ],
+      "description": "Получают сведения с витрины НСУД для межведомственного использования. На схеме отдельно обозначена регламентная отчётность.",
+      "requirements": [
+        "360",
+        "375"
+      ]
+    },
+    {
+      "id": "ern",
+      "title": "Единый федеральный информационный регистр сведений о населении",
+      "short": "ЕРН",
+      "group": "suppliers",
+      "kind": "external",
+      "sourceCells": [
+        "rTouS9m5IaMMF5CkkM4Y-92"
+      ],
+      "description": "Поставляет сведения о физических лицах с идентификатором ЕРН для обработки в защищённом контуре.",
+      "requirements": [
+        "46.1",
+        "372",
+        "390"
+      ]
+    },
+    {
+      "id": "gar",
+      "title": "ФИАС, Государственный адресный реестр",
+      "short": "ФИАС / ГАР",
+      "group": "suppliers",
+      "kind": "external",
+      "sourceCells": [
+        "TZLa1VwMtRhD4TXfVJar-51"
+      ],
+      "description": "Поставляет адресные сведения для обработки в компоненте административных данных и актуализации адресной основы.",
+      "requirements": [
+        "26",
+        "62",
+        "374"
+      ]
+    },
+    {
+      "id": "zags",
+      "title": "Актовые записи ЗАГС",
+      "short": "ЕДН / ЗАГС",
+      "group": "suppliers",
+      "kind": "external",
+      "sourceCells": [
+        "TZLa1VwMtRhD4TXfVJar-49"
+      ],
+      "description": "Поставляет сведения об актах гражданского состояния для статистики естественного движения населения.",
+      "requirements": [
+        "198",
+        "374"
+      ]
+    },
+    {
+      "id": "mvd",
+      "title": "Сведения МВД о миграции населения",
+      "short": "МН / МВД",
+      "group": "suppliers",
+      "kind": "external",
+      "sourceCells": [
+        "TZLa1VwMtRhD4TXfVJar-50"
+      ],
+      "description": "Поставляет сведения о прибытии и выбытии населения. При приёме сохраняются реквизиты события.",
+      "requirements": [
+        "201",
+        "202",
+        "374"
+      ]
+    },
+    {
+      "id": "sfr",
+      "title": "Социальный фонд России",
+      "short": "СФР",
+      "group": "suppliers",
+      "kind": "external",
+      "sourceCells": [
+        "TZLa1VwMtRhD4TXfVJar-48"
+      ],
+      "description": "Источник административных сведений. На компонентной схеме у потока подписаны данные о многодетных семьях.",
+      "requirements": [
+        "203",
+        "374"
+      ]
+    },
+    {
+      "id": "health",
+      "title": "Единая государственная информационная система в сфере здравоохранения",
+      "short": "ЕГИСЗ",
+      "group": "suppliers",
+      "kind": "external",
+      "sourceCells": [
+        "mYZQaiVq5WH_if2QpDTy-1"
+      ],
+      "description": "Поставляет медицинские свидетельства о смерти и уточнения к ним. На листе получателем показана защищённая часть СДР.",
+      "requirements": [
+        "199",
+        "200.1"
+      ]
+    },
+    {
+      "id": "agriculture",
+      "title": "Минсельхоз России",
+      "short": "Минсельхоз",
+      "group": "suppliers",
+      "kind": "external",
+      "sourceCells": [
+        "TZLa1VwMtRhD4TXfVJar-113"
+      ],
+      "description": "Внешний источник для компонента «АД и БД». Состав передаваемого набора в ноябрьской редакции не подписан.",
+      "requirements": []
+    },
+    {
+      "id": "administrative",
+      "title": "Административные и большие данные",
+      "short": "АД и БД",
+      "group": "suppliers",
+      "kind": "component",
+      "sourceCells": [
+        "FjnwFizy7mNktYbQy4i--2"
+      ],
+      "description": "Регистрирует пакеты административных данных, проверяет их состав и формат, сопоставляет входные поля с переменными.",
+      "requirements": [
+        "192",
+        "193",
+        "194",
+        "195",
+        "196"
+      ],
+      "module": "admin-data"
+    },
+    {
+      "id": "archives",
+      "title": "Архивы прошлых переписей",
+      "short": "Архивы переписей",
+      "group": "suppliers",
+      "kind": "store",
+      "sourceCells": [
+        "TZLa1VwMtRhD4TXfVJar-53"
+      ],
+      "description": "Исторические массивы для первоначального наполнения хранилища. На схеме перенос обозначен как однократный.",
+      "requirements": [
+        "379",
+        "380",
+        "328"
+      ]
+    },
+    {
+      "id": "monitor",
+      "title": "Мониторинг",
+      "short": "Мониторинг",
+      "group": "support",
+      "kind": "component",
+      "sourceCells": [
+        "fBhfaE9uBFu2pBp2ui5f-35"
+      ],
+      "description": "Отслеживает ход работ и выполнение заданий. Связан с планированием, проектированием, сбором, обработкой и выпуском.",
+      "requirements": [
+        "301",
+        "303",
+        "308"
+      ],
+      "module": "quality"
+    },
+    {
+      "id": "personnel",
+      "title": "Управление временным персоналом",
+      "short": "Временный персонал",
+      "group": "support",
+      "kind": "component",
+      "sourceCells": [
+        "PB3Rh_WVXNg74qPb1PyF-20",
+        "KN3z0h4ec5h9agDNKDWo-9",
+        "KN3z0h4ec5h9agDNKDWo-7",
+        "KN3z0h4ec5h9agDNKDWo-8"
+      ],
+      "description": "Ведёт реестры кандидатов и сотрудников, назначения и допуски. Использует признак наличия договора из СУР.",
+      "requirements": [
+        "100",
+        "101",
+        "102",
+        "103",
+        "393"
+      ],
+      "features": [
+        "Реестр кандидатов",
+        "Реестр сотрудников",
+        "Назначение и допуск к заданию"
+      ],
+      "module": "staff"
+    },
+    {
+      "id": "devices",
+      "title": "Реестр устройств",
+      "short": "Реестр устройств",
+      "group": "support",
+      "kind": "store",
+      "sourceCells": [
+        "Wd6GogHLh0ohzcB92d3v-2"
+      ],
+      "description": "Связывает устройство с работником и участком, учитывает выдачу и возврат оборудования.",
+      "requirements": [
+        "108",
+        "109"
+      ]
+    },
+    {
+      "id": "resources",
+      "title": "Система управления ресурсами",
+      "short": "СУР",
+      "group": "support",
+      "kind": "external",
+      "sourceCells": [
+        "TZLa1VwMtRhD4TXfVJar-99"
+      ],
+      "description": "Передаёт признак наличия договора в блок управления временным персоналом.",
+      "requirements": []
+    },
+    {
+      "id": "legal",
+      "title": "Обеспечение юридической значимости документов",
+      "short": "ОЮЗД",
+      "group": "support",
+      "kind": "component",
+      "sourceCells": [
+        "TZLa1VwMtRhD4TXfVJar-71"
+      ],
+      "description": "Обеспечивает согласование документов, применение электронной подписи и проверку результата подписания.",
+      "requirements": [
+        "315",
+        "318",
+        "319"
+      ],
+      "module": "sign"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-5",
+      "source": "open",
+      "target": "design",
+      "label": "Выборочная совокупность",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "HVFeYzdVxzm8WvUPpK7o-3"
+    },
+    {
+      "id": "e-7",
+      "source": "open",
+      "target": "monitor",
+      "label": "Контроль хода работы",
+      "type": "service",
+      "bidirectional": true,
+      "sourceCell": "KN3z0h4ec5h9agDNKDWo-4"
+    },
+    {
+      "id": "e-8",
+      "source": "gate",
+      "target": "open",
+      "label": "Обмен между частями СДР",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "5J4Zf4iX-ueeIAxL3xo--4"
+    },
+    {
+      "id": "e-11",
+      "source": "secure",
+      "target": "collect",
+      "label": "Разрешённые сведения для предзаполнения",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "TZLa1VwMtRhD4TXfVJar-110"
+    },
+    {
+      "id": "e-17",
+      "source": "collect",
+      "target": "gate",
+      "label": "Первичные данные с ПДн",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "CAIO3MGMVF1TOeM3-t5Q-2"
+    },
+    {
+      "id": "e-19",
+      "source": "collect",
+      "target": "monitor",
+      "label": "Ход сбора",
+      "type": "service",
+      "bidirectional": true,
+      "sourceCell": "iZusRV3zyakltChMqHB6-4"
+    },
+    {
+      "id": "e-21",
+      "source": "ern",
+      "target": "intake",
+      "label": "Сведения о физическом лице с ID ЕРН",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "rTouS9m5IaMMF5CkkM4Y-131"
+    },
+    {
+      "id": "e-26",
+      "source": "mobile",
+      "target": "interviewer",
+      "label": "Задание и ответы с устройства",
+      "type": "data",
+      "bidirectional": true,
+      "sourceCell": "aaBTQh9b62-51BmfhF7l-10"
+    },
+    {
+      "id": "e-27",
+      "source": "publish",
+      "target": "monitor",
+      "label": "Состояние выпуска",
+      "type": "service",
+      "bidirectional": true,
+      "sourceCell": "iZusRV3zyakltChMqHB6-2"
+    },
+    {
+      "id": "e-28",
+      "source": "publish",
+      "target": "nsud",
+      "label": "Материалы для витрины",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "BJAu5ymLPJOj8h5W-tKL-2"
+    },
+    {
+      "id": "e-29",
+      "source": "publish",
+      "target": "portal",
+      "label": "Материалы для публикации",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "BJAu5ymLPJOj8h5W-tKL-4"
+    },
+    {
+      "id": "e-30",
+      "source": "publish",
+      "target": "togs",
+      "label": "Статистические публикации",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "TZLa1VwMtRhD4TXfVJar-107"
+    },
+    {
+      "id": "e-34",
+      "source": "intake",
+      "target": "secure",
+      "label": "Записи для защищённого СДР",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "rTouS9m5IaMMF5CkkM4Y-132"
+    },
+    {
+      "id": "e-36",
+      "source": "design",
+      "target": "collect",
+      "label": "Электронная анкета ГС ВСХП",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "_KJ0TgdzHgzlE6GSRcm0-3"
+    },
+    {
+      "id": "e-38",
+      "source": "design",
+      "target": "monitor",
+      "label": "Ход проектирования",
+      "type": "service",
+      "bidirectional": true,
+      "sourceCell": "TZLa1VwMtRhD4TXfVJar-12"
+    },
+    {
+      "id": "e-40",
+      "source": "indicators",
+      "target": "design",
+      "label": "Показатели и вопросы",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "HVFeYzdVxzm8WvUPpK7o-8"
+    },
+    {
+      "id": "e-42",
+      "source": "standards",
+      "target": "design",
+      "label": "Справочные данные",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "HVFeYzdVxzm8WvUPpK7o-7"
+    },
+    {
+      "id": "e-43",
+      "source": "monitor",
+      "target": "process",
+      "label": "Ход обработки",
+      "type": "service",
+      "bidirectional": true,
+      "sourceCell": "mYZQaiVq5WH_if2QpDTy-4"
+    },
+    {
+      "id": "e-45",
+      "source": "administrative",
+      "target": "standards",
+      "label": "Сведения для актуализации НСИ",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "XHE7piUY5ZP273FyEzhL-2"
+    },
+    {
+      "id": "e-47",
+      "source": "gar",
+      "target": "administrative",
+      "label": "Адреса",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "FjnwFizy7mNktYbQy4i--7"
+    },
+    {
+      "id": "e-49",
+      "source": "mvd",
+      "target": "administrative",
+      "label": "Прибытие и выбытие",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "FjnwFizy7mNktYbQy4i--8"
+    },
+    {
+      "id": "e-51",
+      "source": "zags",
+      "target": "administrative",
+      "label": "Актовые записи",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "FjnwFizy7mNktYbQy4i--9"
+    },
+    {
+      "id": "e-53",
+      "source": "sfr",
+      "target": "administrative",
+      "label": "Сведения о многодетных семьях",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "FjnwFizy7mNktYbQy4i--10"
+    },
+    {
+      "id": "e-67",
+      "source": "epgu",
+      "target": "respondent",
+      "label": "Переход к личному кабинету",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "7UkIgnyMLrrANwNXhlg--4"
+    },
+    {
+      "id": "e-82",
+      "source": "respondent",
+      "target": "collect",
+      "label": "Первичные данные с ПДн",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "aaBTQh9b62-51BmfhF7l-6"
+    },
+    {
+      "id": "e-88",
+      "source": "interviewer",
+      "target": "ocr",
+      "label": "Образы бумажных анкет",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "GfrNw7WEvPl33hWfU13t-3"
+    },
+    {
+      "id": "e-89",
+      "source": "interviewer",
+      "target": "collect",
+      "label": "Данные с мобильного устройства",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "GfrNw7WEvPl33hWfU13t-4"
+    },
+    {
+      "id": "e-93",
+      "source": "secure-store",
+      "target": "secure",
+      "label": "Данные защищённого хранилища",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "aaBTQh9b62-51BmfhF7l-2"
+    },
+    {
+      "id": "e-95",
+      "source": "assistant",
+      "target": "respondent",
+      "label": "Голосовой ввод",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "aaBTQh9b62-51BmfhF7l-4"
+    },
+    {
+      "id": "e-98",
+      "source": "gate",
+      "target": "process",
+      "label": "Обезличенные ПИФ и ОИФ",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "mSq8nM16Zi0HfZogZoU2-3"
+    },
+    {
+      "id": "e-101",
+      "source": "ocr",
+      "target": "collect",
+      "label": "Распознанные ответы",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "GfrNw7WEvPl33hWfU13t-2"
+    },
+    {
+      "id": "e-106",
+      "source": "plan",
+      "target": "design",
+      "label": "Карточка обследования и календарный план",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "HVFeYzdVxzm8WvUPpK7o-9"
+    },
+    {
+      "id": "e-108",
+      "source": "plan",
+      "target": "monitor",
+      "label": "Ход выполнения плана",
+      "type": "service",
+      "bidirectional": true,
+      "sourceCell": "TZLa1VwMtRhD4TXfVJar-11"
+    },
+    {
+      "id": "e-110",
+      "source": "warehouse",
+      "target": "secure",
+      "label": "Данные прошлых переписей и обследований",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "9tUJvPg9M6cwUbrv_9P--3"
+    },
+    {
+      "id": "e-112",
+      "source": "warehouse",
+      "target": "publish",
+      "label": "Шаблоны регламентных и нерегламентных запросов",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "9tUJvPg9M6cwUbrv_9P--5"
+    },
+    {
+      "id": "e-115",
+      "source": "archives",
+      "target": "warehouse",
+      "label": "Перенос исторических массивов",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "dkD2VnYXvsX-GxOQ8aoL-2"
+    },
+    {
+      "id": "e-117",
+      "source": "gate",
+      "target": "warehouse",
+      "label": "Микроданные, итоговые таблицы",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "9tUJvPg9M6cwUbrv_9P--2"
+    },
+    {
+      "id": "e-118",
+      "source": "nsud",
+      "target": "epgu",
+      "label": "Выдача результатов",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "TZLa1VwMtRhD4TXfVJar-59"
+    },
+    {
+      "id": "e-119",
+      "source": "portal",
+      "target": "respondent",
+      "label": "Микроданные согласно исходной схеме",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "TZLa1VwMtRhD4TXfVJar-69"
+    },
+    {
+      "id": "e-123",
+      "source": "nsud",
+      "target": "agencies",
+      "label": "Наборы для систем ФОИВ",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "TZLa1VwMtRhD4TXfVJar-58"
+    },
+    {
+      "id": "e-132",
+      "source": "mobile",
+      "target": "devices",
+      "label": "Учёт мобильного устройства",
+      "type": "service",
+      "bidirectional": true,
+      "sourceCell": "Wd6GogHLh0ohzcB92d3v-4"
+    },
+    {
+      "id": "e-135",
+      "source": "standards",
+      "target": "address",
+      "label": "Адреса",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "MjGOwNdFPr1vsU2m5obp-26"
+    },
+    {
+      "id": "e-137",
+      "source": "standards",
+      "target": "gate",
+      "label": "Справочные данные",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "TZLa1VwMtRhD4TXfVJar-118"
+    },
+    {
+      "id": "e-148",
+      "source": "open",
+      "target": "address",
+      "label": "Связь совокупности с адресами",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "lQNlCDyUNvxN0_5wOm4k-7"
+    },
+    {
+      "id": "e-153",
+      "source": "gate",
+      "target": "secure-store",
+      "label": "Обогащение первичными данными",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "TZLa1VwMtRhD4TXfVJar-5"
+    },
+    {
+      "id": "e-185",
+      "source": "objects",
+      "target": "design",
+      "label": "Объекты наблюдения и ГС ВСХП",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "TZLa1VwMtRhD4TXfVJar-128"
+    },
+    {
+      "id": "e-186",
+      "source": "objects",
+      "target": "open",
+      "label": "Генеральные совокупности ВСХП",
+      "type": "data",
+      "bidirectional": true,
+      "sourceCell": "TZLa1VwMtRhD4TXfVJar-129"
+    },
+    {
+      "id": "e-188",
+      "source": "analytics",
+      "target": "monitor",
+      "label": "Сведения для мониторинга",
+      "type": "service",
+      "bidirectional": true,
+      "sourceCell": "mYZQaiVq5WH_if2QpDTy-7"
+    },
+    {
+      "id": "e-192",
+      "source": "resources",
+      "target": "personnel",
+      "label": "Признак наличия договора",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "TZLa1VwMtRhD4TXfVJar-100"
+    },
+    {
+      "id": "e-198",
+      "source": "agriculture",
+      "target": "administrative",
+      "label": "Набор источника, состав не подписан",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "TZLa1VwMtRhD4TXfVJar-115"
+    },
+    {
+      "id": "e-202",
+      "source": "cartography",
+      "target": "address",
+      "label": "Сопоставление картографической и адресной основы",
+      "type": "data",
+      "bidirectional": true,
+      "sourceCell": "lQNlCDyUNvxN0_5wOm4k-4"
+    },
+    {
+      "id": "e-204",
+      "source": "process",
+      "target": "publish",
+      "label": "Микроданные и итоговые таблицы",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "mSq8nM16Zi0HfZogZoU2-2"
+    },
+    {
+      "id": "e-206",
+      "source": "process",
+      "target": "analytics",
+      "label": "Микроданные",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "mYZQaiVq5WH_if2QpDTy-5"
+    },
+    {
+      "id": "e-209",
+      "source": "health",
+      "target": "secure",
+      "label": "Медицинские свидетельства",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "mYZQaiVq5WH_if2QpDTy-2"
+    },
+    {
+      "id": "e-212",
+      "source": "gate",
+      "target": "secure",
+      "label": "Консолидация",
+      "type": "data",
+      "bidirectional": true,
+      "sourceCell": "KN3z0h4ec5h9agDNKDWo-5"
+    },
+    {
+      "id": "e-215",
+      "source": "personnel",
+      "target": "interviewer",
+      "label": "Сведения о назначении работника",
+      "type": "data",
+      "bidirectional": true,
+      "sourceCell": "KN3z0h4ec5h9agDNKDWo-10"
+    },
+    {
+      "id": "e-219",
+      "source": "process",
+      "target": "warehouse",
+      "label": "Результаты обработки",
+      "type": "data",
+      "bidirectional": false,
+      "sourceCell": "5J4Zf4iX-ueeIAxL3xo--3"
+    },
+    {
+      "id": "open-address",
+      "source": "open",
+      "target": "address",
+      "label": "Реестр в составе открытой части",
+      "type": "relation",
+      "bidirectional": false,
+      "requirement": "394"
+    },
+    {
+      "id": "allocation",
+      "source": "personnel",
+      "target": "devices",
+      "label": "Привязка устройства к работнику",
+      "type": "relation",
+      "bidirectional": false,
+      "requirement": "108"
+    },
+    {
+      "id": "field-auth",
+      "source": "personnel",
+      "target": "mobile",
+      "label": "Проверка действующего назначения",
+      "type": "relation",
+      "bidirectional": false,
+      "requirement": "366.7"
+    },
+    {
+      "id": "identity",
+      "source": "esia",
+      "target": "iam",
+      "label": "Идентификация при входе в ЛК",
+      "type": "relation",
+      "bidirectional": false,
+      "requirement": "167"
+    },
+    {
+      "id": "assign-public",
+      "source": "iam",
+      "target": "respondent",
+      "label": "Доступ к назначенным анкетам",
+      "type": "relation",
+      "bidirectional": false,
+      "requirement": "167"
+    },
+    {
+      "id": "assign-field",
+      "source": "iam",
+      "target": "interviewer",
+      "label": "Проверка полномочий и действующего назначения",
+      "type": "relation",
+      "bidirectional": false,
+      "requirement": "366.7"
+    }
+  ],
+  "routes": [
+    {
+      "id": "survey",
+      "name": "Путь анкеты",
+      "steps": [
+        "respondent",
+        "collect",
+        "gate",
+        "process",
+        "publish",
+        "portal"
+      ]
+    },
+    {
+      "id": "ern",
+      "name": "Сведения ЕРН",
+      "steps": [
+        "ern",
+        "intake",
+        "secure",
+        "gate",
+        "process",
+        "analytics"
+      ]
+    },
+    {
+      "id": "instrument",
+      "name": "От плана до сбора",
+      "steps": [
+        "plan",
+        "design",
+        "collect",
+        "gate",
+        "process",
+        "warehouse"
+      ]
+    }
+  ]
+}
