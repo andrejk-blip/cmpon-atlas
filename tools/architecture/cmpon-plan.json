@@ -1,0 +1,329 @@
+{
+  "title": "Компонентная схема ЦМПОН в ГИС ЦАП",
+  "date": "11.11.2026",
+  "aliases": {
+    "PB3Rh_WVXNg74qPb1PyF-19": "ГИС ЦАП",
+    "MjGOwNdFPr1vsU2m5obp-28": "Защищенный канал",
+    "PB3Rh_WVXNg74qPb1PyF-16": "Шлюз с обезличиванием",
+    "vn9TyxaR26JtDpLWQcsS-5": "СДР (открытый контур)",
+    "rTouS9m5IaMMF5CkkM4Y-133": "Защищенный контур",
+    "rTouS9m5IaMMF5CkkM4Y-73": "СДР (защищенный контур)",
+    "aW_HHuF0CIKw40iSz9X1-7": "Контур доступа респондента",
+    "aW_HHuF0CIKw40iSz9X1-20": "Контур доступа временного персонала (группа)",
+    "aW_HHuF0CIKw40iSz9X1-21": "Контур доступа временного персонала",
+    "aaBTQh9b62-51BmfhF7l-3": "ИИ-ассистент",
+    "PB3Rh_WVXNg74qPb1PyF-20": "Управление временным персоналом",
+    "MjGOwNdFPr1vsU2m5obp-6": "Реестр адресов (ВСТЕ)",
+    "TZLa1VwMtRhD4TXfVJar-15": "Легенда",
+    "TZLa1VwMtRhD4TXfVJar-17": "Образец защищенного контура",
+    "d18SSjL6e1AbpBjwYEWA-19": "Образец шлюза с обезличиванием",
+    "MjGOwNdFPr1vsU2m5obp-29": "Образец защищенного канала",
+    "TZLa1VwMtRhD4TXfVJar-14": "Образец базы данных",
+    "TZLa1VwMtRhD4TXfVJar-21": "Образец компонента ГИС ЦАП",
+    "TZLa1VwMtRhD4TXfVJar-46": "Образец внешней системы"
+  },
+  "nodeKinds": {
+    "zone": [
+      "PB3Rh_WVXNg74qPb1PyF-19",
+      "MjGOwNdFPr1vsU2m5obp-28",
+      "PB3Rh_WVXNg74qPb1PyF-16",
+      "vn9TyxaR26JtDpLWQcsS-5",
+      "rTouS9m5IaMMF5CkkM4Y-133",
+      "rTouS9m5IaMMF5CkkM4Y-73",
+      "aW_HHuF0CIKw40iSz9X1-7",
+      "aW_HHuF0CIKw40iSz9X1-20",
+      "aW_HHuF0CIKw40iSz9X1-21",
+      "PB3Rh_WVXNg74qPb1PyF-20",
+      "MjGOwNdFPr1vsU2m5obp-6"
+    ],
+    "annotation": [
+      "rTouS9m5IaMMF5CkkM4Y-74",
+      "rTouS9m5IaMMF5CkkM4Y-76",
+      "rTouS9m5IaMMF5CkkM4Y-140",
+      "aW_HHuF0CIKw40iSz9X1-16",
+      "aW_HHuF0CIKw40iSz9X1-24",
+      "7UkIgnyMLrrANwNXhlg--6",
+      "7UkIgnyMLrrANwNXhlg--7",
+      "XHE7piUY5ZP273FyEzhL-1",
+      "vn9TyxaR26JtDpLWQcsS-1",
+      "vn9TyxaR26JtDpLWQcsS-2",
+      "vn9TyxaR26JtDpLWQcsS-7",
+      "9tUJvPg9M6cwUbrv_9P--1",
+      "FktC71RaJukbrTjKr6hb-5",
+      "d18SSjL6e1AbpBjwYEWA-22",
+      "_KJ0TgdzHgzlE6GSRcm0-1",
+      "MjGOwNdFPr1vsU2m5obp-7",
+      "MjGOwNdFPr1vsU2m5obp-9",
+      "TZLa1VwMtRhD4TXfVJar-2",
+      "TZLa1VwMtRhD4TXfVJar-3",
+      "TZLa1VwMtRhD4TXfVJar-9",
+      "TZLa1VwMtRhD4TXfVJar-26",
+      "KN3z0h4ec5h9agDNKDWo-9"
+    ],
+    "entity": [
+      "rTouS9m5IaMMF5CkkM4Y-75",
+      "rTouS9m5IaMMF5CkkM4Y-122",
+      "MjGOwNdFPr1vsU2m5obp-8"
+    ],
+    "component": [
+      "rTouS9m5IaMMF5CkkM4Y-82",
+      "rTouS9m5IaMMF5CkkM4Y-93",
+      "rTouS9m5IaMMF5CkkM4Y-110",
+      "rTouS9m5IaMMF5CkkM4Y-130",
+      "fBhfaE9uBFu2pBp2ui5f-7",
+      "fBhfaE9uBFu2pBp2ui5f-35",
+      "aW_HHuF0CIKw40iSz9X1-11",
+      "aW_HHuF0CIKw40iSz9X1-19",
+      "7UkIgnyMLrrANwNXhlg--1",
+      "7UkIgnyMLrrANwNXhlg--8",
+      "CAIO3MGMVF1TOeM3-t5Q-1",
+      "GfrNw7WEvPl33hWfU13t-1",
+      "HVFeYzdVxzm8WvUPpK7o-1",
+      "iZusRV3zyakltChMqHB6-5",
+      "iZusRV3zyakltChMqHB6-6",
+      "d18SSjL6e1AbpBjwYEWA-23",
+      "d18SSjL6e1AbpBjwYEWA-24",
+      "MjGOwNdFPr1vsU2m5obp-4",
+      "MjGOwNdFPr1vsU2m5obp-13",
+      "TZLa1VwMtRhD4TXfVJar-71",
+      "TZLa1VwMtRhD4TXfVJar-72",
+      "TZLa1VwMtRhD4TXfVJar-74",
+      "TZLa1VwMtRhD4TXfVJar-137",
+      "lQNlCDyUNvxN0_5wOm4k-1",
+      "mSq8nM16Zi0HfZogZoU2-1",
+      "KN3z0h4ec5h9agDNKDWo-7",
+      "KN3z0h4ec5h9agDNKDWo-8",
+      "Wd6GogHLh0ohzcB92d3v-2"
+    ],
+    "external": [
+      "rTouS9m5IaMMF5CkkM4Y-92",
+      "aW_HHuF0CIKw40iSz9X1-9",
+      "aW_HHuF0CIKw40iSz9X1-15",
+      "aW_HHuF0CIKw40iSz9X1-22",
+      "aaBTQh9b62-51BmfhF7l-3",
+      "TZLa1VwMtRhD4TXfVJar-48",
+      "TZLa1VwMtRhD4TXfVJar-49",
+      "TZLa1VwMtRhD4TXfVJar-50",
+      "TZLa1VwMtRhD4TXfVJar-51",
+      "TZLa1VwMtRhD4TXfVJar-53",
+      "TZLa1VwMtRhD4TXfVJar-54",
+      "TZLa1VwMtRhD4TXfVJar-57",
+      "TZLa1VwMtRhD4TXfVJar-98",
+      "TZLa1VwMtRhD4TXfVJar-99",
+      "TZLa1VwMtRhD4TXfVJar-105",
+      "TZLa1VwMtRhD4TXfVJar-113",
+      "mYZQaiVq5WH_if2QpDTy-1"
+    ],
+    "store": [
+      "FjnwFizy7mNktYbQy4i--2",
+      "aaBTQh9b62-51BmfhF7l-1",
+      "HVFeYzdVxzm8WvUPpK7o-10"
+    ],
+    "channel": [
+      "aW_HHuF0CIKw40iSz9X1-1",
+      "aW_HHuF0CIKw40iSz9X1-17",
+      "aW_HHuF0CIKw40iSz9X1-18",
+      "d18SSjL6e1AbpBjwYEWA-20",
+      "d18SSjL6e1AbpBjwYEWA-21"
+    ],
+    "actor": [
+      "aW_HHuF0CIKw40iSz9X1-2",
+      "aW_HHuF0CIKw40iSz9X1-27",
+      "PB3Rh_WVXNg74qPb1PyF-9",
+      "PB3Rh_WVXNg74qPb1PyF-10",
+      "TZLa1VwMtRhD4TXfVJar-80",
+      "TZLa1VwMtRhD4TXfVJar-103",
+      "TZLa1VwMtRhD4TXfVJar-120"
+    ],
+    "legend": [
+      "TZLa1VwMtRhD4TXfVJar-15",
+      "TZLa1VwMtRhD4TXfVJar-16",
+      "TZLa1VwMtRhD4TXfVJar-17",
+      "d18SSjL6e1AbpBjwYEWA-9",
+      "d18SSjL6e1AbpBjwYEWA-11",
+      "d18SSjL6e1AbpBjwYEWA-19",
+      "MjGOwNdFPr1vsU2m5obp-29",
+      "TZLa1VwMtRhD4TXfVJar-7",
+      "MjGOwNdFPr1vsU2m5obp-1",
+      "_RbDzClEkvwqK1wRaZvF-1",
+      "TZLa1VwMtRhD4TXfVJar-14",
+      "TZLa1VwMtRhD4TXfVJar-20",
+      "TZLa1VwMtRhD4TXfVJar-21",
+      "TZLa1VwMtRhD4TXfVJar-22",
+      "TZLa1VwMtRhD4TXfVJar-24",
+      "TZLa1VwMtRhD4TXfVJar-46"
+    ]
+  },
+  "components": {
+    "open": [
+      "vn9TyxaR26JtDpLWQcsS-5",
+      "rTouS9m5IaMMF5CkkM4Y-122",
+      "vn9TyxaR26JtDpLWQcsS-7",
+      "MjGOwNdFPr1vsU2m5obp-6",
+      "MjGOwNdFPr1vsU2m5obp-7",
+      "MjGOwNdFPr1vsU2m5obp-4",
+      "MjGOwNdFPr1vsU2m5obp-8",
+      "MjGOwNdFPr1vsU2m5obp-13",
+      "TZLa1VwMtRhD4TXfVJar-137",
+      "lQNlCDyUNvxN0_5wOm4k-1"
+    ],
+    "secure": [
+      "rTouS9m5IaMMF5CkkM4Y-73",
+      "rTouS9m5IaMMF5CkkM4Y-74",
+      "rTouS9m5IaMMF5CkkM4Y-75",
+      "rTouS9m5IaMMF5CkkM4Y-130"
+    ],
+    "collection": [
+      "rTouS9m5IaMMF5CkkM4Y-82"
+    ],
+    "publish": [
+      "rTouS9m5IaMMF5CkkM4Y-110"
+    ],
+    "design": [
+      "fBhfaE9uBFu2pBp2ui5f-7"
+    ],
+    "quality": [
+      "fBhfaE9uBFu2pBp2ui5f-35"
+    ],
+    "admin-data": [
+      "FjnwFizy7mNktYbQy4i--2"
+    ],
+    "access": [
+      "aW_HHuF0CIKw40iSz9X1-11",
+      "aW_HHuF0CIKw40iSz9X1-19"
+    ],
+    "lk-staff": [
+      "aW_HHuF0CIKw40iSz9X1-17",
+      "7UkIgnyMLrrANwNXhlg--8"
+    ],
+    "lk-public": [
+      "7UkIgnyMLrrANwNXhlg--1"
+    ],
+    "vault": [
+      "aaBTQh9b62-51BmfhF7l-1"
+    ],
+    "gateway": [
+      "CAIO3MGMVF1TOeM3-t5Q-1",
+      "TZLa1VwMtRhD4TXfVJar-3"
+    ],
+    "ocr": [
+      "GfrNw7WEvPl33hWfU13t-1"
+    ],
+    "fpsr": [
+      "HVFeYzdVxzm8WvUPpK7o-1"
+    ],
+    "store": [
+      "HVFeYzdVxzm8WvUPpK7o-10"
+    ],
+    "portal": [
+      "iZusRV3zyakltChMqHB6-5"
+    ],
+    "nsud": [
+      "iZusRV3zyakltChMqHB6-6"
+    ],
+    "staff": [
+      "PB3Rh_WVXNg74qPb1PyF-20",
+      "KN3z0h4ec5h9agDNKDWo-7",
+      "KN3z0h4ec5h9agDNKDWo-8",
+      "KN3z0h4ec5h9agDNKDWo-9",
+      "Wd6GogHLh0ohzcB92d3v-2"
+    ],
+    "nsi": [
+      "d18SSjL6e1AbpBjwYEWA-23"
+    ],
+    "rp": [
+      "d18SSjL6e1AbpBjwYEWA-24"
+    ],
+    "sign": [
+      "TZLa1VwMtRhD4TXfVJar-71"
+    ],
+    "ron": [
+      "TZLa1VwMtRhD4TXfVJar-72"
+    ],
+    "analytics": [
+      "TZLa1VwMtRhD4TXfVJar-74"
+    ],
+    "processing": [
+      "mSq8nM16Zi0HfZogZoU2-1"
+    ]
+  },
+  "roles": {
+    "aW_HHuF0CIKw40iSz9X1-2": "r368",
+    "aW_HHuF0CIKw40iSz9X1-27": [
+      "r366",
+      "r367"
+    ],
+    "PB3Rh_WVXNg74qPb1PyF-9": "r368",
+    "PB3Rh_WVXNg74qPb1PyF-10": "r369"
+  },
+  "labelIds": {
+    "vn9TyxaR26JtDpLWQcsS-5": "vn9TyxaR26JtDpLWQcsS-7",
+    "rTouS9m5IaMMF5CkkM4Y-73": "rTouS9m5IaMMF5CkkM4Y-74",
+    "PB3Rh_WVXNg74qPb1PyF-20": "KN3z0h4ec5h9agDNKDWo-9",
+    "MjGOwNdFPr1vsU2m5obp-6": "MjGOwNdFPr1vsU2m5obp-7"
+  },
+  "coordinateTerminals": {
+    "_KJ0TgdzHgzlE6GSRcm0-3": {
+      "from": "fBhfaE9uBFu2pBp2ui5f-7",
+      "to": "rTouS9m5IaMMF5CkkM4Y-82",
+      "note": "Оба конца заданы координатами у границ блоков «Проектирование + конструктор анкет» и «Сбор»."
+    },
+    "aW_HHuF0CIKw40iSz9X1-3": {
+      "from": "aW_HHuF0CIKw40iSz9X1-2",
+      "note": "Начало задано координатой у фигуры «Респондент»."
+    },
+    "aW_HHuF0CIKw40iSz9X1-12": {
+      "to": "aW_HHuF0CIKw40iSz9X1-2",
+      "note": "Конец задан координатой у фигуры «Респондент»."
+    },
+    "9tUJvPg9M6cwUbrv_9P--3": {
+      "to": "rTouS9m5IaMMF5CkkM4Y-73",
+      "note": "Конец задан координатой у левой границы блока «СДР (защищенный контур)»."
+    }
+  },
+  "edgeKinds": {
+    "legend": [
+      "OSBQni71pX3sBvMBmFkZ-1",
+      "TZLa1VwMtRhD4TXfVJar-1"
+    ],
+    "annotation": [
+      "TZLa1VwMtRhD4TXfVJar-27"
+    ]
+  },
+  "edgeNotes": {
+    "TZLa1VwMtRhD4TXfVJar-27": "Выноска «1 раз перенести в систему» относится к линии переноса архивов прошлых переписей в ХД. Ее свободный конец задан координатой."
+  },
+  "focus": {
+    "access": [
+      210,
+      78,
+      1070,
+      365
+    ],
+    "protected": [
+      365,
+      757,
+      379,
+      292
+    ],
+    "open": [
+      850,
+      1000,
+      400,
+      165
+    ],
+    "sources": [
+      18,
+      448,
+      435,
+      645
+    ],
+    "outputs": [
+      1100,
+      581,
+      620,
+      382
+    ]
+  },
+  "description": "Полный векторный лист редакции 11 ноября 2026 года. Пользователи, каналы доступа, компоненты, контуры и исходные направления потоков."
+}
