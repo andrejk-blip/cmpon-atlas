@@ -80,15 +80,13 @@
     card.id = 'ft-' + b.code;
     const link = anchor('ФТ-' + b.code, '#' + card.id);
     link.title = 'Прямая ссылка на пункт ФТ-' + b.code;
-    card.append(link, b.text ? element('p', b.text) : element('p', 'В ДТ 2.7 у этого номера нет собственной формулировки.', 'empty-clause'));
+    card.append(link, element('span','ДТ 2.7 · раздел ' + byCode.get(b.code).number + ' · абз. ' + b.paragraph, 'dt-origin'), b.text ? element('p', b.text) : element('p', 'В ДТ 2.7 у этого номера нет собственной формулировки.', 'empty-clause'));
     appendDetails(card, entry.rest);
     const detail = qualityDetail(b);
     if (detail) card.append(detail);
-    if (b.matches?.length) {
-      const p = element('p', 'Та же формулировка в ФТТ 5.9', 'ft-matches');
-      for (const [label, uid] of b.matches) p.append(anchor(label, './#req/' + encodeURIComponent(uid)));
-      card.append(p);
-    }
+    const trace = anchor('Сравнить с ФТТ 5.9', '#trace-' + b.code);
+    trace.className = 'dt-trace-link';
+    card.append(trace);
     return card;
   }
 
@@ -98,40 +96,24 @@
     return query.split(' ').every(token => entry.words.includes(token));
   }
 
-  function records(block, criterion) {
-    return (block.matches || []).map(([label,uid]) => ({
-      label, uid, value: quality?.items[label.replace(/^ФТТ-/, '')]?.[criterion]
-    }));
-  }
-
   function grade(block, criterion) {
-    const values = records(block, criterion);
-    const first = values[0]?.value?.status;
-    return first && values.every(row => row.value?.status === first) ? first : 'unknown';
+    return quality.items[block.code][criterion].status;
   }
 
   function qualityDetail(block) {
     if (!quality) return null;
     const details = element('details', undefined, 'dt-detail');
-    details.append(element('summary','Качество по пяти критериям'));
+    details.append(element('summary','Качество формулировки ДТ 2.7'));
     // Most cards stay closed. Build the evidence only when the reader opens it.
     details.addEventListener('toggle', () => {
       if (!details.open || details.childElementCount > 1) return;
-      if (!block.matches?.length) {
-        details.append(element('p','В разделах ЦМПОН ФТТ 5.9 совпадающая формулировка не найдена. Опубликованной оценки для этого пункта нет.'));
-        return;
-      }
       const list = element('ul');
       for (const criterion of quality.criteria) {
         const status = grade(block,criterion.id);
         const item = element('li');
         const dot = element('span',undefined,'swatch'); dot.dataset.status = status;
         item.append(dot,element('strong',criterion.label + ' · ' + quality.statuses[status]));
-        for (const {label,uid,value} of records(block,criterion.id)) {
-          const note = element('p');
-          note.append(anchor(label,'./#req/' + encodeURIComponent(uid)), ' · ' + (value?.reason || 'Оценка отсутствует.'));
-          item.append(note);
-        }
+        item.append(element('p',quality.items[block.code][criterion.id].reason));
         list.append(item);
       }
       details.append(list);
@@ -231,13 +213,19 @@
 
   function showLocation() {
     const hash = location.hash.slice(1);
+    const tracing = hash === 'trace' || hash.startsWith('trace-');
+    document.getElementById('dt-reader').hidden = tracing;
+    document.getElementById('dt-tracing').hidden = !tracing;
+    document.getElementById('mode-dt').setAttribute('aria-current', tracing ? 'false' : 'page');
+    document.getElementById('mode-trace').setAttribute('aria-current', tracing ? 'page' : 'false');
+    if (tracing) { window.CmponTrace.show(hash === 'trace' ? '' : hash.slice(6)); return; }
     const point = hash.startsWith('ft-');
     const section = point ? byCode.get(hash.slice(3)) : sections.find(s => 'section-' + s.number === hash);
     if (section) {
       selector.value = section.number;
       search.value = ''; filterStatus = '';
       render();
-    } else if (!hash) {
+    } else if (!hash || hash === 'dt') {
       selector.value = ''; search.value = ''; filterStatus = '';
       render();
     }
@@ -245,7 +233,7 @@
     if (target) {
       target.scrollIntoView();
       if (point) target.querySelector('a')?.focus({preventScroll:true});
-    } else if (hash) status.textContent = 'Такого пункта или раздела в ДТ 2.7 нет. Можно найти его по тексту.';
+    } else if (hash && hash !== 'dt') status.textContent = 'Такого пункта или раздела в ДТ 2.7 нет. Можно найти его по тексту.';
   }
 
   let quality = null, criterion = 'atomicity', filterStatus = '';
@@ -264,8 +252,6 @@
   function forgetTarget() {
     if (location.hash) history.replaceState(null,'',location.pathname + location.search);
   }
-  // The text and map remain usable if only the FTT assessments are unavailable.
-  const assessmentLoad = window.AtlasReadData('quality').catch(() => null);
   window.AtlasReadData('cmpon27').then(data => {
     sections = data.sections.map(s => ({...s, entries:group(s.blocks)}));
     selector.add(new Option('Все разделы',''));
@@ -273,6 +259,10 @@
       selector.add(new Option(section.number + ' ' + section.title,section.number));
       for (const e of section.entries) if (e.first.code) byCode.set(e.first.code,section);
     }
+    quality = window.CmponQuality.evaluate(sections);
+    for (const c of quality.criteria) picker.add(new Option(c.label,c.id));
+    picker.value = criterion; picker.disabled = false;
+    window.CmponTrace.setup(data);
     document.querySelector('#dt-tools').hidden = false;
     document.querySelector('#dt-minus').addEventListener('click',() => setZoom(zoom-1));
     document.querySelector('#dt-plus').addEventListener('click',() => setZoom(zoom+1));
@@ -284,21 +274,6 @@
     window.addEventListener('hashchange',showLocation);
     render();
     if (location.hash) showLocation();
-    assessmentLoad.then(result => {
-      const note = document.querySelector('#dt-note');
-      if (!result?.criteria || !result?.items) {
-        note.textContent = 'Оценки ФТТ 5.9 не загрузились. Обновите страницу для проверки качества.';
-        return;
-      }
-      quality = result;
-      for (const c of quality.criteria) picker.add(new Option(c.label,c.id));
-      picker.value = criterion; picker.disabled = false;
-      note.textContent = 'Оценки взяты из ФТТ 5.9 при совпадении текста. Серым отмечены пункты без общей оценки по выбранному критерию. «К разбору» включает замечания и выявленные дефекты.';
-      const target = document.getElementById(location.hash.slice(1));
-      const keepTarget = target && Math.abs(target.getBoundingClientRect().top) < 120;
-      render();
-      if (keepTarget) document.getElementById(location.hash.slice(1))?.scrollIntoView();
-    });
   }).catch(() => {
     status.textContent = 'Не удалось загрузить пункты. Полный текст можно скачать по ссылке «Скачать ДТ 2.7».';
   });

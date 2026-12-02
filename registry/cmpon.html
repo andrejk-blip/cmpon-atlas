@@ -25,11 +25,13 @@
 })();
 </script>
 <!-- portfolio-metrics:end -->
-  <link rel="stylesheet" href="cmpon.css?v=2">
-  <script defer src="read-data.js?v=5.9.5"></script>
+  <link rel="stylesheet" href="cmpon.css?v=dt3">
+  <script defer src="read-data.js?v=dt3"></script>
   <script defer src="navigation.js?v=1"></script>
   <script defer src="map-ui.js?v=1"></script>
-  <script defer src="cmpon.js?v=2"></script>
+  <script defer src="cmpon-quality.js?v=1"></script>
+  <script defer src="cmpon-trace.js?v=1"></script>
+  <script defer src="cmpon.js?v=dt3"></script>
 </head>
 <body data-sut-page="cmpon">
 <a class="skip" href="#workspace">К рабочей области</a>
@@ -44,11 +46,15 @@
     <div class="edition">
       <div><p class="edition-date">ДТ 2.7 · 27 ноября 2026</p>
         <h1>Требования ЦМПОН</h1>
-        <p>Дополнительные требования к цифровой модели переписей и обследований населения. На странице приведены пункты разделов 6 и 7. Выберите кубик, чтобы открыть пункт и его оценку.</p>
+        <p>Источник реестра — чистовая редакция «Дополнительные требования к цифровой модели переписей и обследований населения», разделы 6 и 7. Каждый номер и формулировка приведены по ДТ 2.7.</p>
       </div>
       <a class="download" href="./sources/cmpon-dt-2.7.docx" download="ЦМПОН. Дополнительные требования. ДТ 2.7.docx">Скачать ДТ 2.7 <small>DOCX · 1,4 МБ</small></a>
     </div>
-    <div id="dt-tools" hidden>
+    <nav class="dt-modes" aria-label="Представление требований ЦМПОН">
+      <a id="mode-dt" aria-current="page" href="#dt">Требования ДТ 2.7</a>
+      <a id="mode-trace" href="#trace">Трассировка с ФТТ 5.9</a>
+    </nav>
+    <div id="dt-reader"><div id="dt-tools" hidden>
       <div class="dt-toolbar">
         <label for="search">Поиск по всем разделам<input id="search" type="search" placeholder="Номер ФТ или слова из требования"></label>
         <a href="#requirements">К списку требований</a>
@@ -63,9 +69,9 @@
           <div id="dt-groups" class="map-groups"></div>
         </section>
         <aside class="insights"><section class="panel quality-panel" aria-labelledby="quality-title">
-          <div class="panel-head"><div class="panel-title"><i data-icon="chart"></i><h2 id="quality-title">Качество требований</h2></div></div>
+          <div class="panel-head"><div class="panel-title"><i data-icon="chart"></i><h2 id="quality-title">Качество формулировок ДТ 2.7</h2></div></div>
           <div class="quality-content"><div class="muted" id="dt-count"></div><div id="dt-bars"></div>
-          <p class="quality-help" id="dt-note">Загружаются опубликованные оценки ФТТ 5.9…</p></div>
+          <p class="quality-help" id="dt-note">Первичная проверка текста ДТ 2.7. Трассируемость показывает привязку к пункту исходного DOCX. В карточке приведены основания по каждому критерию.</p></div>
         </section></aside>
       </div>
       <div id="requirements" class="dt-list-head" tabindex="-1"><h2>Список требований</h2><a href="#dt-map">К карте</a></div>
@@ -73,6 +79,18 @@
     </div>
     <p id="status" role="status">Загрузка требований…</p>
     <noscript>Для поиска включите JavaScript. Полный текст доступен по ссылке «Скачать ДТ 2.7».</noscript>
-    <div id="clauses"></div>
+    <div id="clauses"></div></div>
+    <section id="dt-tracing" hidden aria-labelledby="trace-title">
+      <div class="dt-trace-head"><h2 id="trace-title">Трассировка ДТ 2.7 с ФТТ 5.9</h2>
+        <a href="./sources/ftt-5.9.docx" download="ФТТ ГИС ЦАП 5.9.docx">Скачать ФТТ 5.9</a></div>
+      <p>Слева — исходный пункт ДТ, справа — связанные пункты сводных ФТТ ГИС ЦАП. Совпадение относится к тексту нумерованного пункта. Полноту учёта можно проверить по обеим формулировкам и их пояснениям.</p>
+      <div class="dt-trace-filters">
+        <label>Поиск по обоим документам<input id="trace-search" type="search" placeholder="ФТ-26, ФТТ-7.15.36 или текст"></label>
+        <label>Раздел ДТ<select id="trace-section"><option value="">Все разделы</option></select></label>
+        <label>Связь с ФТТ<select id="trace-status"><option value="">Все связи</option></select></label>
+      </div>
+      <p id="trace-count" role="status">Загрузка сопоставления…</p>
+      <div id="trace-rows"></div>
+    </section>
 </div></main></div>
 </body></html>
