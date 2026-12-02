@@ -5,7 +5,7 @@
 @import url("./matrix-shell.css?v=2") layer(matrix);
 @import url("./role-tables.css?v=2") layer(matrix);
 @import url("./scenario-views.css?v=2") layer(matrix);
-@import url("./component-map.css?v=2") layer(matrix);
+@import url("./component-map.css?v=source1") layer(matrix);
 @import url("./role-avatars.css?v=2") layer(matrix);
 
 @layer matrix {

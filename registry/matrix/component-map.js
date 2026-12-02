@@ -99,7 +99,7 @@ const cityPlaces = Object.fromEntries([
 ]);
 function cityTargetName(k){return data.components[k]?.name || cityOuter[k]?.name || '';}
 function cityViewUrl(p, patch) {
-  const values={...p,...patch};delete values.id;
+  const values={...p,...patch,mode:"city"};delete values.id;
   return url('map',values);
 }
 function cityText(x,y,lines,cls,dy=21,extra=''){
@@ -153,6 +153,10 @@ function cityRoute(from,to){
   let best,scoreBest=Infinity;
   function candidate(route){
     const points=route.filter((p,i)=>!i||p[0]!==route[i-1][0]||p[1]!==route[i-1][1]);
+    for(let i=1;i<points.length-1;i++){
+      const [x,y]=points[i],[px,py]=points[i-1],[nx,ny]=points[i+1];
+      if((x-px)*(nx-x)+(y-py)*(ny-y)<0)return;
+    }
     let score=points.length*7;
     for(let i=1;i<points.length;i++){
       const [x1,y1]=points[i-1],[x2,y2]=points[i];
@@ -169,16 +173,33 @@ function cityRoute(from,to){
   }
   for(const [ax,ay,adx,ady] of endsA)for(const [bx,by,bdx,bdy] of endsB){
     const a=[ax,ay],b=[bx,by],a1=[ax+adx*14,ay+ady*14],b1=[bx+bdx*14,by+bdy*14];
+    if((ax===bx&&adx===0&&bdy===-ady&&Math.sign(by-ay)===ady)||(ay===by&&ady===0&&bdx===-adx&&Math.sign(bx-ax)===adx)){
+      // Direct ports are useful for short gaps, but must not cross an intervening building.
+      const free=Object.entries(cityPlaces).filter(([id])=>id!==from&&id!==to).every(([,box])=>{
+        const [x,y,w,h]=box;
+        return ax===bx ? ax<x||ax>x+w+7||Math.max(ay,by)<y-11||Math.min(ay,by)>y+h : ay<y-11||ay>y+h||Math.max(ax,bx)<x||Math.min(ax,bx)>x+w+7;
+      });
+      if(free)candidate([a,b]);
+    }
     candidate([a,a1,[a1[0],b1[1]],b1,b]);candidate([a,a1,[b1[0],a1[1]],b1,b]);
     for(const x of lanesX)candidate([a,a1,[x,a1[1]],[x,b1[1]],b1,b]);
     for(const y of lanesY)candidate([a,a1,[a1[0],y],[b1[0],y],b1,b]);
   }
-  const path=best.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join(' ');
+  // Round orthogonal corners while keeping the final segment tangent to its port.
+  let path='M'+best[0].join(' ');
+  for(let i=1;i<best.length-1;i++){
+    const [x,y]=best[i],[px,py]=best[i-1],[nx,ny]=best[i+1];
+    const radius=Math.min(5,Math.hypot(x-px,y-py)/2,Math.hypot(nx-x,ny-y)/2);
+    path+=' L'+(x+Math.sign(px-x)*radius)+' '+(y+Math.sign(py-y)*radius)+
+      ' Q'+x+' '+y+' '+(x+Math.sign(nx-x)*radius)+' '+(y+Math.sign(ny-y)*radius);
+  }
+  path+=' L'+best[best.length-1].join(' ');
   cityRouteCache.set(key,path);return path;
 }
-function cityRoadMarkup(f,active){
-  const [from,to,desc]=f;
-  return '<path class="city-road'+(active?' cr-selected':'')+'" d="'+cityRoute(from,to)+'" marker-end="url(#city-arrow'+(active?'-selected':'')+')"><title>'+esc(cityTargetName(from)+' → '+cityTargetName(to)+'. '+desc)+'</title></path>';
+function cityRoadMarkup(flow,chosen){
+  const [from,to,desc]=flow;
+  const mode=to===chosen?'incoming':from===chosen?'outgoing':'neutral';
+  return '<path class="city-road cr-'+mode+'" d="'+cityRoute(from,to)+'" marker-end="url(#city-arrow-'+mode+')"><title>'+esc(cityTargetName(from)+' → '+cityTargetName(to)+'. '+desc)+'</title></path>';
 }
 function cityRoadList(id,p){
   const selected=cityFlows.filter(([a,b])=>a===id||b===id);
@@ -210,19 +231,23 @@ function cityRoleMarker(p){
 }
 function cityMapSvg(p){
   const chosen=p.component||p.external;
-  const roads=p.roads==='off'?[]:cityFlows.filter(([a,b])=>chosen?a===chosen||b===chosen:cityDefaultRoads.has(a+'/'+b));
+  const roleComponents=new Set(data.roles[p.role]?.links.map(([id])=>id)||[]);
+  const roads=p.roads==='off'?[]:cityFlows.filter(([a,b])=>chosen?a===chosen||b===chosen:p.role?roleComponents.has(a)||roleComponents.has(b):cityDefaultRoads.has(a+'/'+b));
   return '<svg class="city-svg" viewBox="'+cityFrames[p.zone||'all'].join(' ')+'" role="group" aria-labelledby="city-title city-desc">'+
     '<title id="city-title">Карта компонентов ГИС ЦАП для ЦМПОН</title><desc id="city-desc">Компоненты размещены внутри границы ГИС ЦАП и разделены по назначению. Слева источники, справа потребители. Выбор здания открывает операции, сценарии и потоки.</desc>'+
-    '<defs>'+[['','#69918b'],['-selected','#236457']].map(([s,c])=>'<marker id="city-arrow'+s+'" viewBox="0 0 9 9" refX="8" refY="4.5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L8 4.5L1 8Z" fill="'+c+'"/></marker>').join('')+'</defs>'+
+    '<defs>'+[['-neutral','#415e77'],['-incoming','#175098'],['-outgoing','#a3450b']].map(([s,c])=>'<marker id="city-arrow'+s+'" viewBox="0 0 9 9" refX="8" refY="4.5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1L8 4.5L1 8Z" fill="'+c+'"/></marker>').join('')+'</defs>'+
     '<rect class="city-boundary" x="195" y="175" width="1103" height="784" rx="14"/>'+
     cityText(214,211,['ГИС ЦАП'],'city-system-title')+
     cityText(20,428,['Внешние','источники'],'city-out-heading',21)+cityText(1328,428,['Внешние','получатели'],'city-out-heading',21)+
     Object.entries(cityDistricts).map(x=>cityZoneMarkup(x,p)).join('')+
-    '<g class="city-roads">'+roads.map(f=>cityRoadMarkup(f,Boolean(chosen))).join('')+'</g>'+
+    '<g class="city-roads">'+roads.map(([a,b])=>'<path class="city-road-halo" d="'+cityRoute(a,b)+'"/>').join('')+roads.map(f=>cityRoadMarkup(f,chosen)).join('')+'</g>'+
     Object.entries(cityBuildings).map(x=>cityBuildingMarkup(x,p)).join('')+
     Object.entries(cityOuter).map(x=>cityOuterMarkup(x,p)).join('')+cityRoleMarker(p)+'</svg>';
 }
 function vectorMapView(params){
+  return params.mode==='city'?compactCityView(params):sourceMapView(params);
+}
+function compactCityView(params){
   const p={...params,role:Object.hasOwn(data.roles,params.role)?params.role:'',
     component:Object.hasOwn(data.components,params.component)?params.component:'',
     external:Object.hasOwn(cityOuter,params.external)?params.external:'',
@@ -232,12 +257,12 @@ function vectorMapView(params){
   const inspector=c?componentDetail(p.component,p.role):o?'<p class="over">Внешняя сторона</p><h2>'+esc(o.name)+'</h2><p>'+esc(o.desc)+'</p>':p.role?roleIntro(p.role):'';
   const cm=cityMapSvg(p);
   queueMicrotask(()=>cityMount(p));
-  return head('Карта компонентов','Компоненты ГИС ЦАП в процессах ЦМПОН · схема от 11 ноября 2026 года')+
+  return head('Карта компонентов','Компактный вид · функциональные группы и основные обмены')+planModeBar('city',p)+
     '<div class="tools city-filters">'+field('role','Роль',named(data.roles),p.role,'Все роли')+field('component','Компонент',named(data.components),p.component,'Все компоненты')+
     '<label>Фрагмент карты<select data-city-zone>'+options(Object.entries(cityViewNames),p.zone)+'</select></label>'+
-    (p.component||p.external||p.role?chip('#map','Сбросить выбор'):'')+'</div>'+
+    (p.component||p.external||p.role?chip('#map?mode=city','Сбросить выбор'):'')+'</div>'+
     '<div class="city-workspace"><div class="city-mapbar"><div class="city-key">'+(p.role&&typeof roleAvatar==='function'?'<span class="city-role-key">'+roleAvatar(p.role,{size:'city'})+esc(data.roles[p.role].name)+'</span>':'')+'<span><i class="ck-building"></i>Компонент</span><span><i class="ck-out"></i>Внешняя сторона</span>'+
-    (p.role?'<span><i class="ck-op"></i>Операция ФТТ</span><span><i class="ck-uc"></i>Участие в сценарии</span>':'')+'</div>'+
+    (c||o?'<span><i class="pl-dot pd-incoming"></i>Входящий</span><span><i class="pl-dot pd-outgoing"></i>Исходящий</span>':'')+(p.role?'<span><i class="ck-op"></i>Операция ФТТ</span><span><i class="ck-uc"></i>Участие в сценарии</span>':'')+'</div>'+
     (c||o?'<a class="city-jump" href="#city-inspector" data-city-inspect>'+esc((c||o).name)+' · карточка ↓</a>':'')+
     '<div class="city-controls"><label><input type="checkbox" data-city-roads '+(p.roads==='off'?'':'checked')+'> Потоки</label><button data-city-zoom="minus" aria-label="Уменьшить карту">−</button><output class="city-percent">100%</output><button data-city-zoom="plus" aria-label="Увеличить карту">+</button><button data-city-zoom="fit">Вся карта</button></div></div>'+
     '<div class="city-viewport" tabindex="0" aria-label="Карта компонентов. Стрелки перемещают карту, плюс и минус меняют масштаб.">'+cm+'</div>'+
