@@ -61,3 +61,13 @@ body.expanded-arch .arch-surface .scene{height:clamp(450px,calc(100dvh - 270px),
 @media(max-width:1210px){.arch-surface .intro{align-items:flex-start}.arch-surface .intro-actions{max-width:210px;flex-wrap:wrap}.arch-surface .desk{grid-template-columns:minmax(0,1fr) 235px}.arch-surface .controls{gap:.35rem}.arch-surface .view-switch button{font-size:.8rem;padding:.4rem .6rem}}
 @media(max-width:1050px){.arch-surface .desk{grid-template-columns:minmax(0,1fr)}.arch-surface .inspector{display:block;min-height:0}.arch-surface .panel-body{max-height:420px;min-height:0}.arch-surface .scene,.arch-surface .scene.flat{height:clamp(370px,54vh,600px)}.arch-surface .scope-tools{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
 @media(max-width:730px){.arch-surface.workspace-inner{padding:.8rem .7rem}.arch-surface .intro{display:block}.arch-surface .intro-actions{max-width:none;justify-content:flex-start;margin-top:.65rem}.arch-surface .map-heading label{display:none}.arch-surface .scene,.arch-surface .scene.flat{height:clamp(330px,49vh,540px)}.arch-surface .scene-key{font-size:.68rem;gap:.22rem .52rem}.arch-surface .title-row{gap:.45rem}.arch-surface .prototype{font-size:.71rem}.arch-surface .scope-tools{grid-template-columns:repeat(2,minmax(0,1fr))}body.expanded-arch .arch-surface .scene{height:calc(100dvh - 235px)}}
+
+.arch-surface .orbit-tools{display:flex;padding-right:4px;margin-right:2px;border-right:1px solid #506674}
+.arch-surface .scene-tools{align-items:center;max-width:calc(100% - 14px);font-variant-numeric:tabular-nums}
+.arch-surface #zoom-value{min-width:3.5em;text-align:center;font-size:.77rem;color:#e5f3f3}
+.arch-surface .map-guidance{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 14px;padding:7px 12px;background:#f5f9fa;border-bottom:1px solid #d8e4e8;font-size:.76rem;color:#435765}
+.arch-surface .map-shortcuts summary,.arch-surface .building-key summary{cursor:pointer;color:#315d6b;font-weight:600;min-height:20px}
+.arch-surface .map-shortcuts[open]{flex-basis:100%}.arch-surface .map-shortcuts p{margin:4px 0}.arch-surface .map-shortcuts button{font-size:.78rem;min-height:30px;margin:3px 0}.arch-surface #turn[aria-pressed=true]{background:#dbede8;color:#174d47}
+.arch-surface .touch-hint{display:none}.arch-surface .building-key ul{padding-left:1.15rem;margin:4px 0}.arch-surface .building-key li{margin:3px 0}
+.arch-surface .focus-object{font-size:.78rem;min-height:29px;padding:.25rem .55rem;margin-top:.45rem;color:#185a53}
+@media(pointer:coarse){.arch-surface .pointer-hint{display:none}.arch-surface .touch-hint{display:inline}.arch-surface .scene-tools button{min-width:36px;min-height:37px}}

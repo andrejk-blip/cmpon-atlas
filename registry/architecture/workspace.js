@@ -1,6 +1,6 @@
-import {$,el,act,anchor,dot,icons,types,normalize,takeDialog,selectOptions,fetchJSON} from './common.js';
-import {MAIN,OCT,readSheet,diagrams,placeName,bindOccurrence} from './source-book.js';
-import {SourceScene} from './source-scene.js';
+import {$,el,act,anchor,dot,icons,types,normalize,takeDialog,selectOptions,fetchJSON} from './common.js?v=city5';
+import {MAIN,OCT,readSheet,diagrams,placeName,bindOccurrence,terminals,edgeDirection} from './source-book.js?v=city5';
+import {SourceScene} from './source-scene.js?v=city5';
 import {showSources} from './sources.js?v=source4';
 import {editor,localCopy,validateModel} from './editor.js?v=source4';
 import {matrixURL,matrixPage,matrixDestination,currentProfiles,scenarioList} from './role-source.js?v=matrix1';
@@ -9,9 +9,11 @@ const traceLabels={exact:'Текст совпадает',source:'Указан и
 const frameColors={system:'#65d9df',channel:'#66cad5',gateway:'#f4bb72',secure:'#b3a5e3',open:'#83c8ad',group:'#7e9cad'};
 let original,model,permissions,sheets,sheet,byId,currentRole,dt,trace,dtFailed=false;
 let draft=false,selected='',cell='',view='city',tab='summary',area='',roleId='',type='',routeId='';
-let activeRoute=null,routeEdges=null,liveRoles=false,rolesPending,pendingSheet=0,rotate=true;
+let activeRoute=null,routeEdges=null,liveRoles=false,rolesPending,pendingSheet=0,rotate=false;
 const cache=new Map();
-const scene=new SourceScene($('source-scene'),{pick:pickCell,tip:showTip,rotate:()=>rotate});
+const scene=new SourceScene($('source-scene'),{pick:pickCell,tip:showTip,rotate:()=>rotate,camera:({percent})=>{
+  $('zoom-value').textContent=percent+'%';$('zoom-in').disabled=percent>=3200;$('zoom-out').disabled=percent<=45;
+}});
 const keyName=id=>sheets?.find(v=>v.id===id)?.title||'Компонентная схема ЦМПОН ОЕ';
 const catalogueNode=()=>byId?.get(selected);
 const currentPlace=()=>sheet?.byId.get(cell);
@@ -97,7 +99,7 @@ function sync(write=true){
   activeRoute=linked?model.routes.find(r=>r.id===routeId)||null:null;routeEdges=null;
   if(activeRoute){routeEdges=new Set();for(let i=1;i<activeRoute.steps.length;i++){const a=activeRoute.steps[i-1],b=activeRoute.steps[i],edge=model.edges.find(e=>(e.source===a&&e.target===b)||(e.bidirectional&&e.source===b&&e.target===a));if(edge?.sourceCell)routeEdges.add(edge.sourceCell);}}
   $('city-mode').setAttribute('aria-pressed',String(view==='city'));$('plan-mode').setAttribute('aria-pressed',String(view==='plan'));$('scene').classList.toggle('flat',view==='plan');
-  $('turn').hidden=view==='plan';$('turn').setAttribute('aria-pressed',String(rotate));
+  $('orbit-tools').hidden=view==='plan';$('building-key').hidden=view==='plan'||!linked;$('turn').hidden=view==='plan';$('turn').setAttribute('aria-pressed',String(rotate));
   $('source-scene').setAttribute('aria-label',(view==='city'?'3D-город':'Инженерная схема')+' · '+sheet.title);
   $('map-meta').textContent=sheet.oct?'09.10.2026':'11.11.2026';
   $('sheet').value=sheet.key;$('group-filter').value=area;$('role-filter').value=roleId;$('type-filter').value=type;$('flow-mode').value=scene.flowMode;
@@ -147,12 +149,7 @@ function showTip(id,x,y){
   tip.hidden=false;const w=$('scene').clientWidth,h=$('scene').clientHeight;
   tip.style.left=Math.max(4,Math.min(x+12,w-tip.offsetWidth-5))+'px';tip.style.top=Math.max(4,Math.min(y+10,h-tip.offsetHeight-5))+'px';
 }
-function endpoint(id){return id?(sheet.byId.get(id)?placeName(sheet.byId.get(id)):'Объект исходного листа'):'Точка на листе';}
-function terminals(e){return e.start&&!e.end?[e.target,e.source]:[e.source,e.target];}
-function directionText(e){
-  const [a,b]=terminals(e),sign=e.start&&e.end?' ↔ ':!e.start&&!e.end?' · ':' → ';
-  return endpoint(a)+sign+endpoint(b);
-}
+function directionText(e){return edgeDirection(sheet,e);}
 function direct(n){return sheet.edges.filter(e=>!e.annotation&&(e.source===n.id||e.target===n.id)&&edgeVisible(e));}
 function linkRow(e){
   const b=act('',()=>pickCell(e.id),'flow-line'),s=el('span');
@@ -193,6 +190,7 @@ function renderInspector(){
   const h=el('div',null,'inspect-head');
   h.append(el('div',place?.scope||'Карточка рабочей копии','eyeline'),el('h2',place?placeName(place):n.short));
   if(place){const trail=place.frames.filter(f=>f.label).map(f=>f.label).join(' › ');if(trail)h.append(el('p',trail,'source-path'));}
+  if(place&&place.kind!=='note')h.append(act('Приблизить объект',()=>{scene.focus(place);writeHash();},'focus-object'));
   const tabs=el('div',null,'tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Разделы карточки');
   const allowed=Object.entries(tabTitles).filter(([id])=>n||id==='summary'||id==='flows');
   if(!allowed.some(([id])=>id===tab))tab='summary';
@@ -264,7 +262,7 @@ function renderInspector(){
     }
   }
   const foot=el('div',null,'panel-foot');
-  if(place){foot.append(act('Приблизить объект',()=>{scene.focus(place);writeHash();},'text-btn'));
+  if(place){if(place.kind==='note')foot.append(act('Приблизить объект',()=>{scene.focus(place);writeHash();},'text-btn'));
     const src=el('details');src.append(el('summary','Объект в исходнике'),el('p',sheet.title+' · '+$('map-meta').textContent,'source-note'),el('p',place.id,'source-ref'));content.append(src);}
   foot.append(act(view==='city'?'На инженерную схему':'В 3D-город',()=>{setView(view==='city'?'plan':'city');},'text-btn'));
   panel.append(h,tabs,content,foot);
@@ -313,7 +311,8 @@ function wire(){
   $('search').onkeydown=e=>{if(e.key==='ArrowDown'&&!$('matches').hidden){e.preventDefault();$('matches').querySelector('button')?.focus();}if(e.key==='Enter'&&$('matches').querySelector('button')){$('matches').querySelector('button').click();}};
   $('versions').onclick=()=>showSources();$('draft-open').onclick=()=>editor(()=>({model,selected,draft,modules:Object.entries(permissions.modules),codes:dt,onChange:(m,d,id)=>{applyModel(m,d,id);writeHash();}}));
   $('close-modal').onclick=()=>$('modal').close();$('modal').addEventListener('click',e=>{if(e.target===$('modal')){const r=$('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('modal').close();}});
-  $('zoom-in').onclick=()=>scene.scale(1.35);$('zoom-out').onclick=()=>scene.scale(1/1.35);
+  $('zoom-in').onclick=()=>scene.scale(1.25);$('zoom-out').onclick=()=>scene.scale(1/1.25);
+  $('turn-left').onclick=()=>scene.turn(-Math.PI/12);$('turn-right').onclick=()=>scene.turn(Math.PI/12);
   $('turn').onclick=()=>{rotate=!rotate;sync(false);};$('camera-reset').onclick=()=>{scene.reset();cell='';selected='';routeId='';tab='summary';sync();};
   function expand(on){document.body.classList.toggle('expanded-arch',on);const label=on?'Свернуть карту':'Развернуть карту';$('fullscreen').title=label;$('fullscreen').setAttribute('aria-label',label);if(on)window.scrollTo(0,0);}
   $('fullscreen').onclick=()=>expand(!document.body.classList.contains('expanded-arch'));

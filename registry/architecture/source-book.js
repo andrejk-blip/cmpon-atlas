@@ -1,7 +1,7 @@
 // The Draw.io occurrence is the unit of placement. A catalogue ID can describe several occurrences.
 export const MAIN='URK8NZP98JunaqSbsnvq';
 export const OCT='october';
-const base='./architecture/';
+const base=new URL('./',import.meta.url).href;
 const named={
   'PB3Rh_WVXNg74qPb1PyF-19':['system','ГИС ЦАП'],
   'MjGOwNdFPr1vsU2m5obp-28':['channel','Защищённый канал'],
@@ -144,6 +144,12 @@ export function readSheet(diagram,key,catalogue){
   }finally{graph.destroy();}
 }
 export function placeName(n){return n?.label||({frame:'Область на листе',actor:'Участник',document:'Документ',store:'Хранилище',node:'Объект без подписи'}[n?.kind])||'Точка на листе';}
+export function terminals(edge){return edge.start&&!edge.end?[edge.target,edge.source]:[edge.source,edge.target];}
+export function edgeDirection(sheet,edge){
+  const [a,b]=terminals(edge);
+  const label=id=>id?(sheet.byId.has(id)?placeName(sheet.byId.get(id)):'Объект исходного листа'):'Точка на листе';
+  return label(a)+(edge.start&&edge.end?' ↔ ':edge.start||edge.end?' → ':' · ')+label(b);
+}
 const plates=new Map();
 export async function flatPlate(sheet){
   if(!sheet.main)return null;

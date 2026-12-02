@@ -27,6 +27,7 @@ const symbols={
   list:'<path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/>',
   plus:'<path d="M4 12h16M12 4v16"/>',minus:'<path d="M4 12h16"/>',fit:'<path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="3"/>',
   expand:'<path d="M14 3h7v7m-1-6-6 6M10 21H3v-7m1 6 6-6"/>',
+  'rotate-left':'<path d="M4 9h5M4 9V4m0 5a8 8 0 1 1-.25 7"/>','rotate-right':'<path d="M20 9h-5m5 0V4m0 5a8 8 0 1 0 .25 7"/>',
   orbit:'<ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-25 12 12)"/><circle cx="12" cy="12" r="2"/>',
   route:'<circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h7a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6h7"/>',
   close:'<path d="m6 6 12 12M6 18 18 6"/>',pin:'<path d="m12 21 6-8a7 7 0 1 0-12 0l6 8Z"/><circle cx="12" cy="9" r="2"/>'
