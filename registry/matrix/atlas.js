@@ -13,6 +13,7 @@ const compare = [
 ];
 let data;
 let architectureModules = new Set();
+let architectureCatalogue;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pairs = Object.entries;
 const chip = (href,label) => '<a class="chip" href="'+esc(href)+'">'+esc(label)+'</a>';
@@ -295,6 +296,7 @@ async function start(){
       fetch('atlas.json?v=2').then(r=>{if(!r.ok)throw Error('load');return r.json();}),
       fetch(new URL('architecture/model.json',registry)).then(r=>r.ok?r.json():null).catch(()=>null)
     ]);
+    architectureCatalogue=architecture;
     architectureModules = new Set((architecture?.nodes || []).filter(n=>n.module && n.sourceCells?.length).map(n=>n.module));
     data=roles;render();
     place(history.state?.matrixPos);

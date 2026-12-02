@@ -443,3 +443,30 @@
 @media print{.plan-switchbar,.plan-toolbar,.plan-controls,.plan-footer{display:none}.plan-viewport{height:auto;aspect-ratio:1.416;background:white}.plan-workspace{break-inside:avoid}}
 .city-road,.city-road-halo{fill:none;stroke-linejoin:round;stroke-linecap:round}.city-road-halo{stroke:white;stroke-width:6}.city-road.cr-neutral{stroke:#415e77;stroke-width:2.4}.city-road.cr-incoming{stroke:#175098;stroke-width:3.3}.city-road.cr-outgoing{stroke:#a3450b;stroke-width:3.3}.city-key i.pl-dot{height:3px;vertical-align:middle;border:0;background:#175098}.city-key i.pd-outgoing{background:#a3450b}
 .plan-flow-hits a rect{fill:transparent;stroke:none;cursor:pointer}.plan-flow-hits a:hover rect{stroke:#875b9b;stroke-width:1;stroke-dasharray:3 2;vector-effect:non-scaling-stroke}.plan-workspace{scroll-margin-top:8px}
+/* These controls belong to the shared 3D view. The PDF plan retains its own camera. */
+#matrix-source-map .city-viewport{
+  position:relative;height:clamp(420px,61vh,780px);
+  background:radial-gradient(ellipse at 38% 33%,#203b49,#112531 72%,#0e202d);
+}
+#matrix-source-map .city-svg{touch-action:none;cursor:grab;font-family:Inter,"Segoe UI",Arial,sans-serif}
+#matrix-source-map .city-svg:active{cursor:grabbing}
+#matrix-source-map .city-svg [data-cell]{cursor:pointer}
+#matrix-source-map .city-svg:focus-visible{outline-offset:-3px}
+#matrix-source-map .city-controls button,#matrix-source-map .city-controls select{min-height:36px}
+#matrix-source-map .city-percent{min-width:3em}
+.map-caption{font-size:.86rem;font-weight:650;color:#294a50}
+.map-loading,.map-tooltip{position:absolute;padding:8px 10px;border-radius:6px;background:#f9ffff;color:#243c49;font-size:.82rem}
+.map-loading{top:8px;left:12px}
+.map-tooltip{z-index:2;max-width:min(285px,80%);border:1px solid #a7c3ca;box-shadow:0 5px 14px #081e3240;pointer-events:none}
+.map-source-path{font-size:.82rem;color:#48616d}
+.map-dot,.map-diamond{display:inline-block;width:9px;height:9px;background:#ffd977;border:1px solid #776537}
+.map-dot{border-radius:50%}
+.map-diamond{transform:rotate(45deg);background:#ceafe6;border-color:#74568b}
+.map-character,.map-character .role-avatar{width:38px;height:46px}
+#matrix-map-object{width:min(30vw,330px)}
+@media(max-width:720px){
+  #matrix-source-map .city-viewport{height:clamp(350px,56vh,560px)}
+  #matrix-map-object{width:max-content;max-width:100%}
+  #matrix-source-map .city-controls{gap:4px}
+}
+@media print{#matrix-source-map .city-viewport{height:auto;aspect-ratio:1.5}}

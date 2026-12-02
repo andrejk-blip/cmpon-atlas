@@ -10,7 +10,8 @@ const planCameraHistory = new Map();
 const planFlowStyles = {neutral:'#385674', incoming:'#175098', outgoing:'#a3450b', both:'#694091', selected:'#733694'};
 const planSourceBase = 'sources/cmpon-2026-11-11';
 function planModeBar(mode,p){
-  const common={role:p.role,component:p.component};
+  const state=planNodeSet(planIndex(),p);
+  const common={role:p.role,component:p.component,node:p.node||state.selected?.id,edge:p.edge,area:p.area,direction:p.direction};
   const links=[['plan',url('map',common),'Исходная схема'],['city',url('map',{mode:'city',...common}),'Город компонентов']];
   return '<div class="plan-switchbar"><nav class="plan-modes" aria-label="Вид карты">'+links.map(([key,href,title])=>'<a href="'+esc(href)+'"'+(mode===key?' aria-current="page"':'')+'>'+title+'</a>').join('')+'</nav><div class="plan-downloads"><span>Скачать</span> <a href="'+planSourceBase+'.pdf" download>PDF</a> <a href="'+planSourceBase+'.drawio" download>draw.io</a></div></div>';
 }
