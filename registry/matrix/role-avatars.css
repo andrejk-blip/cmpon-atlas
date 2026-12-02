@@ -1,0 +1,66 @@
+.role-avatar {
+  display:inline-grid;
+  place-items:end center;
+  position:relative;
+  flex:0 0 auto;
+  box-sizing:border-box;
+  vertical-align:middle;
+  line-height:0;
+  pointer-events:none;
+  isolation:isolate;
+}
+.role-avatar--mini {
+  width:40px;
+  height:40px;
+  overflow:hidden;
+  border-radius:12px;
+  background:linear-gradient(160deg,#f3f5ef,#e4ebe7);
+  box-shadow:inset 0 0 0 1px #253c4010;
+}
+.role-avatar--mini .role-avatar-art {
+  width:100%;
+  height:100%;
+  background:url('avatars/portraits.webp') var(--av-x) var(--av-y) / 800% 500% no-repeat;
+  transform-origin:50% 87%;
+}
+.role-avatar--card {width:111px;height:150px}
+.role-avatar--city {width:46px;height:62px}
+.role-avatar--card::before,.role-avatar--city::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  bottom:2%;
+  left:20%;
+  width:61%;
+  height:6%;
+  background:radial-gradient(ellipse,#344c5833 0%,transparent 72%);
+}
+.role-avatar--card .role-avatar-art,.role-avatar--city .role-avatar-art {
+  display:block;
+  width:100%;
+  height:100%;
+  background:url('avatars/figures.webp') var(--av-x) var(--av-y) / 800% 500% no-repeat;
+  transform-origin:50% 92%;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .role-avatar--card .role-avatar-art,.role-avatar--city .role-avatar-art {
+    background-image:var(--av-motion);
+    background-size:100% 100%;
+    background-position:center;
+  }
+  :where(tr,a,button):is(:hover,:focus-visible,:focus-within) .role-avatar--mini .role-avatar-art {
+    animation:matrix-portrait-greet 1.15s ease-in-out 1;
+  }
+}
+@keyframes matrix-portrait-greet {
+  0%,100% {transform:translateY(0) rotate(0)}
+  34% {transform:translateY(-1px) rotate(-5deg)}
+  69% {transform:translateY(0) rotate(2deg)}
+}
+@media print {
+  .role-avatar--card .role-avatar-art,.role-avatar--city .role-avatar-art {
+    background-image:url('avatars/figures.webp');
+    background-size:800% 500%;
+    background-position:var(--av-x) var(--av-y);
+  }
+}

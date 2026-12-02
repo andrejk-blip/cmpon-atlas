@@ -10,8 +10,15 @@ export function currentProfiles(data){
 export function scenarioList(data,module,role=null){
   return module?data.cases.filter(c=>c.components.includes(module)&&(!role||c.actor===role.id||c.participants.includes(role.id))):[];
 }
-export const matrixURL='https://andrejk-blip.github.io/Role-and-Permission-Matrix/';
-export function matrixPage(page,params={}){
-  const q=new URLSearchParams(Object.entries(params).filter(([,v])=>v));
-  return matrixURL+'#'+page+(q.size?'?'+q:'');
+export const matrixURL=new URL('../matrix/',import.meta.url).href;
+export function matrixPage(page='',params={}){
+  const search=new URLSearchParams(Object.entries(params).filter(([,value])=>value));
+  return matrixDestination(page ? '#'+page+(search.size?'?'+search:'') : '');
+}
+export function matrixDestination(fragment){
+  const destination=new URL(matrixURL);
+  destination.searchParams.set('from','architecture');
+  if(location.hash)destination.searchParams.set('arch',location.hash);
+  if(fragment?.startsWith('#'))destination.hash=fragment;
+  return destination.href;
 }

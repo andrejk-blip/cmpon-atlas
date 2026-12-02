@@ -24,7 +24,7 @@ function sheet(id,name,w,h,cells){
 function nodeMeta(n){
   return {componentId:n.id,groupId:n.group,componentType:n.kind,scope:n.zone,description:n.description,dtClauses:n.requirements.join(', '),drawioSourceCells:n.sourceCells.join(', '),
     link:base+'architecture.html#'+new URLSearchParams({view:'plan',node:n.id}),
-    matrix:n.module?'https://andrejk-blip.github.io/Role-and-Permission-Matrix/#map?component='+encodeURIComponent(n.module):undefined};
+    matrix:n.module?base+'matrix/#map?component='+encodeURIComponent(n.module):undefined};
 }
 function title(cells,label,sub){
   cells.push(note('page-title',label,32,20,1100,52,30,true,'#122c3a'),note('page-subtitle',sub,34,73,1250,35,15));

@@ -4,7 +4,7 @@ import {Plan} from './plan.js';
 import {showSources} from './sources.js?v=2';
 import {editor,localCopy,validateModel} from './editor.js?v=2';
 
-import {matrixURL,matrixPage,currentProfiles,scenarioList} from './role-source.js';
+import {matrixURL,matrixPage,matrixDestination,currentProfiles,scenarioList} from './role-source.js?v=matrix1';
 const tabTitles={summary:'Обзор',flows:'Потоки',roles:'Роли',requirements:'Требования'};
 const traceLabels={exact:'Текст совпадает',source:'Указан источник ДТ',fragment:'Совпадает фрагмент',candidate:'Возможное соответствие'};
 let original,model,permissions,byId,byGroup,currentRole,dt,trace,dtFailed=false;
@@ -41,6 +41,13 @@ function isDim(n){
   return !!currentRole&&!relationToRole(n);
 }
 function matrixLink(node,r){return matrixPage('map',{component:node.module,role:r?.id});}
+const previousMatrixView=new URLSearchParams(location.search).get('matrix');
+function updateMatrixReturn(){
+  const link=$('matrix-return');
+  link.href=matrixDestination(previousMatrixView);
+  if(previousMatrixView?.startsWith('#'))link.textContent='Вернуться в матрицу полномочий';
+}
+updateMatrixReturn();
 function routeForHash(){
   const p=new URLSearchParams(location.hash.slice(1));view=p.get('view')==='plan'?'plan':'city';
   const linkedModule=model.nodes.find(n=>n.module && n.module===p.get('module'));
@@ -54,6 +61,7 @@ function routeForHash(){
 function writeHash(){
   const p=new URLSearchParams({view,node:selected});if(tab!=='summary')p.set('tab',tab);if(area)p.set('area',area);if(roleId)p.set('role',roleId);if(type)p.set('type',type);if(routeId)p.set('route',routeId);if(view==='plan'&&plan.overview)p.set('overview','1');
   const hash='#'+p.toString();if(location.hash!==hash)history.replaceState(null,'',hash);
+  updateMatrixReturn();
 }
 function sync(write=true){
   if(!model)return;if(roleId||tab==='roles')refreshRoles();currentRole=permissions.roles.find(r=>String(r.id)===roleId);activeRoute=model.routes.find(r=>r.id===routeId)||null;
@@ -73,8 +81,9 @@ function sync(write=true){
   if(draft)note+=(note?' ':'')+'Открыта локальная рабочая копия.';
   $('status').textContent=note;
   const s={selected,area,view,isDim,roleMatch:relationToRole,routeEdges,edgeVisible:visibleEdge};
+  if(write)writeHash();else updateMatrixReturn();
   city.setState(s);plan.setState(s);renderDistricts();renderInspector();renderRoute();
-  showTip(null);if(write)writeHash();
+  showTip(null);
 }
 function plural(x,forms){return forms[(x%10===1&&x%100!==11)?0:(x%10>=2&&x%10<=4&&(x%100<12||x%100>14))?1:2];}
 function choose(id,options={}){
@@ -119,7 +128,7 @@ function renderInspector(){
   eyeline.append(dot(g.color),el('span',g.title));head.append(eyeline,el('h2',n.short));
   const sub=el('div',null,'zone');sub.append(el('span',kinds[n.kind]+(n.zone?' · '+n.zone:'')));head.append(sub);
   const tabs=el('div',null,'tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Разделы карточки');
-  for(const [id,title] of Object.entries(tabTitles)){const b=act(title,()=>{tab=id;if(id==='roles')refreshRoles();renderInspector();writeHash();panel.querySelector('[data-tab="'+id+'"]').focus({preventScroll:true});});b.dataset.tab=id;b.setAttribute('aria-pressed',String(id===tab));tabs.append(b);}
+  for(const [id,title] of Object.entries(tabTitles)){const b=act(title,()=>{tab=id;if(id==='roles')refreshRoles();writeHash();renderInspector();panel.querySelector('[data-tab="'+id+'"]').focus({preventScroll:true});});b.dataset.tab=id;b.setAttribute('aria-pressed',String(id===tab));tabs.append(b);}
   const content=el('div',null,'panel-body');content.id='component-details';
   if(tab==='summary'){
     if(n.title!==n.short)content.append(el('h3',n.title));content.append(el('p',n.description));
@@ -137,10 +146,10 @@ function renderInspector(){
       });}}
     if(!list.length)content.append(el('p',type?'При выбранном фильтре связей нет.':'Для узла на рабочем листе отдельный поток не указан.','empty-note'));
   }else if(tab==='roles'){
-    if(!n.module)content.append(el('p','В карте полномочий для этого узла отдельный объект не выделен.','source-note'),anchor('Открыть карту полномочий',matrixURL));
+    if(!n.module)content.append(el('p','В матрице для этого узла отдельный объект не выделен.','source-note'),anchor('Открыть матрицу полномочий',matrixPage()));
     else{
       content.append(el('h3',permissions.modules[n.module]||n.short));
-      const provenance=liveRoles?anchor('Действующая карта полномочий',matrixLink(n),'source-note'):anchor('Редакция карты · '+permissions.revision.slice(0,7),'https://github.com/'+permissions.repository+'/tree/'+permissions.revision,'source-note');
+      const provenance=liveRoles?anchor('Матрица полномочий',matrixLink(n),'source-note'):anchor('Редакция матрицы · '+permissions.revision.slice(0,7),'https://github.com/'+permissions.repository+'/tree/'+permissions.revision,'source-note');
       content.append(provenance);
       if(['secure','vault','gateway'].includes(n.module))content.append(el('p','Доступ к сведениям ЕРН и идентифицирующим связям зависит от специального назначения. Условия указаны в ДТ 2.7, пп. 404–409.','excerpt'));
       const roles=(currentRole?[currentRole]:permissions.roles).filter(r=>!!operation(n,r));
@@ -155,7 +164,7 @@ function renderInspector(){
       for(const c of cases.slice(0,5)){const a=anchor('',matrixPage('case',{id:c.id}),'detail-row'),label=el('span');label.append(el('b',c.name),el('small',c.id+' · '+c.stage));a.append(label);content.append(a);}
       if(cases.length>5)content.append(anchor('Все сценарии компонента',matrixPage('cases',{component:n.module,role:currentRole?.id}),'as-button'));
       if(!cases.length)content.append(el('p','В перечне сценариев для этого отбора записей нет.','source-note'));
-      content.append(anchor('Открыть компонент в карте полномочий',matrixLink(n,currentRole),'as-button'));
+      content.append(anchor('Открыть компонент в матрице полномочий',matrixLink(n,currentRole),'as-button'));
     }
   }else{
     if(!n.requirements.length)content.append(el('p','Предметная привязка к пункту ДТ для этого узла пока не установлена.','source-note'));
