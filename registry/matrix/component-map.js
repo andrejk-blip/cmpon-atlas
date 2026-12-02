@@ -236,6 +236,15 @@ async function mountMatrixMap(p){
   const {sheet,source}=matrixMap;
   const previous=matrixMap.params;
   const selected=matrixMapSelection(p),node=selected.node,edge=selected.edge,id=node?.id||edge?.id||'';
+  // The role catalogue can refer to several occurrences. Switch to the exact
+  // occurrence the city resolved, even if the user selected a module by name.
+  const modes=host.parentElement.querySelector('.plan-modes');
+  if(modes){
+    const [planLink,cityLink]=modes.querySelectorAll('a');
+    planLink.setAttribute('href',planRoute({role:p.role,component:node?matrixMapModule(node):p.component,
+      node:node?.id||p.node,edge:edge?.id,area:p.area,direction:p.direction}));
+    cityLink.setAttribute('href',key);
+  }
   if(matrixMap.key&&matrixMap.scene){
     matrixMap.cameras.set(matrixMap.key,matrixMapCamera(matrixMap.scene));
     if(matrixMap.cameras.size>60)matrixMap.cameras.delete(matrixMap.cameras.keys().next().value);
