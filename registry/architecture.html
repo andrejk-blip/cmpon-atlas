@@ -1,31 +1,38 @@
 <!doctype html>
 <html lang="ru"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111c2c">
-<title>Архитектура ЦМПОН · СУТ ГИС ЦАП</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#14213b">
+<title>Архитектура ЦМПОН · Прототип · СУТ ГИС ЦАП</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="architecture/workspace.css?v=1">
-<script defer src="read-data.js?v=5.9.5"></script>
-<script type="module" src="architecture/workspace.js?v=matrix1"></script>
-</head><body>
-<a class="skip" href="#workspace">К модели</a>
-<header class="mast"><div class="mast-inner"><a class="brand" href="./#map"><img src="favicon.svg" alt="" width="31" height="31"><strong>СУТ</strong><span>ГИС ЦАП</span></a><nav aria-label="Ресурсы СУТ"><a href="./cmpon.html">Требования ЦМПОН</a><a id="matrix-return" href="./matrix/">Матрица полномочий</a><a href="./resources.html">Ресурсы проекта</a></nav></div></header>
-<main id="workspace">
-<div class="intro"><div><p class="breadcrumb"><a href="./#map">Рабочая область</a><span>/</span> Компоненты ГИС ЦАП</p><h1>Архитектура ЦМПОН</h1><p class="subtitle">Цифровая модель переписей и обследований населения</p></div><div class="intro-actions"><button id="versions"><i data-i="layers"></i> Редакции и исходники</button><button id="draft-open"><i data-i="edit"></i> Рабочая копия</button></div></div>
+<link rel="stylesheet" href="styles.css?v=5.9.3-arch1"><link rel="stylesheet" href="resources.css?v=nav2">
+<link rel="stylesheet" href="architecture/workspace.css?v=source4">
+<script defer src="read-data.js?v=5.9.5"></script><script defer src="navigation.js?v=arch2"></script>
+<script>window.mxLoadResources=false;window.mxLoadStylesheets=false;window.mxForceIncludes=false;window.mxBasePath='./architecture/vendor';</script>
+<script defer src="architecture/vendor/mxgraph-4.2.2.min.js"></script>
+<script type="module" src="architecture/workspace.js?v=source4"></script>
+</head><body data-sut-page="architecture">
+<a class="skip" href="#workspace">К рабочей области</a>
+<div class="shell">
+<aside class="sidebar" id="sidebar" aria-label="Основная навигация"><nav class="navigation"><a href="./index.html#map">Карта требований</a><a href="./index.html#registry">Реестр</a><a href="./cmpon.html">Требования ЦМПОН</a><a href="./matrix/">Матрица полномочий</a><a href="./architecture.html" aria-current="page">Архитектура ЦМПОН</a><a href="./index.html#integrations">Таблицы интеграций</a><a href="./index.html#porting">Портирование функций</a><a href="./index.html#questions">Вопросы к коллегам</a></nav></aside>
+<button class="scrim" id="scrim" aria-label="Закрыть меню" hidden></button>
+<main class="workspace" id="workspace" tabindex="-1">
+<header class="topbar"><div class="path"><button class="icon-btn mobile-toggle" id="mobileToggle" aria-label="Открыть меню" aria-controls="sidebar" aria-expanded="false"><i data-icon="menu"></i></button><span>ГИС ЦАП</span><i data-icon="chevron"></i><strong>Архитектура ЦМПОН</strong></div><a class="role-shortcut" id="matrix-return" href="./matrix/">Матрица полномочий</a></header>
+<div class="arch-surface workspace-inner">
+<div class="intro"><div><div class="title-row"><h1>Архитектура ЦМПОН</h1><span class="prototype">Прототип</span></div><p class="subtitle">Цифровая модель переписей и обследований населения в ГИС ЦАП</p></div><div class="intro-actions"><button id="versions"><i data-i="layers"></i> Редакции и исходники</button><button id="draft-open"><i data-i="edit"></i> Рабочая копия</button></div></div>
 <div class="controls"><div class="view-switch" role="group" aria-label="Представление"><button id="city-mode" aria-pressed="true"><i data-i="cube"></i>3D-город</button><button id="plan-mode" aria-pressed="false"><i data-i="scheme"></i>Инженерная схема</button></div>
-<div class="search-wrap"><i data-i="search"></i><input id="search" aria-label="Найти компонент" placeholder="Найти компонент…" autocomplete="off" aria-controls="matches"><kbd>/</kbd><div id="matches" class="matches" hidden></div></div>
-<button id="filters" aria-expanded="false" aria-controls="filterbar"><i data-i="filter"></i>Фильтры<span id="filter-count" hidden></span></button><button id="catalog"><i data-i="list"></i>Каталог</button></div>
-<div id="filterbar" class="filterbar" hidden><label>Функциональная область<select id="group-filter"></select></label><label>Полномочия роли<select id="role-filter"></select></label><label>Связи на схеме<select id="type-filter"><option value="">Все виды</option><option value="data">Основные потоки</option><option value="service">Технические потоки</option><option value="relation">Смысловые связи</option></select></label><button id="clear-filters">Сбросить фильтры</button></div>
-<div id="status" role="status">Загружается компонентная модель…</div>
+<div class="search-wrap"><i data-i="search"></i><input id="search" aria-label="Найти объект на листе" placeholder="Найти на листе…" autocomplete="off" aria-controls="matches"><kbd>/</kbd><div id="matches" class="matches" hidden></div></div>
+<button id="filters" aria-expanded="false" aria-controls="filterbar"><i data-i="filter"></i>Фильтры<span id="filter-count" hidden></span></button><button id="catalog" aria-label="Каталог объектов листа"><i data-i="list"></i>Каталог</button></div>
+<div id="filterbar" class="filterbar" hidden><label>Функциональная область<select id="group-filter"></select></label><label>Полномочия роли<select id="role-filter"></select></label><label>Линии исходника<select id="type-filter"><option value="">Все виды</option><option value="data">Основные потоки</option><option value="service">Технические потоки</option><option value="cross">Через границу ГИС ЦАП</option></select></label><button id="clear-filters">Сбросить фильтры</button></div>
+<div id="status" role="status">Открывается исходный лист…</div>
 <div class="desk">
-<section class="map-card" aria-label="Область визуализации"><div class="map-heading"><div><span class="live-dot"></span><strong id="stage-title">Город компонентов</strong></div><span class="map-meta" id="map-meta"></span></div>
-<div id="scene" class="scene"><canvas id="city" tabindex="0" aria-label="3D-город. Стрелки поворачивают камеру, плюс и минус меняют масштаб. Все узлы также доступны в каталоге."></canvas><div id="blueprint" hidden></div><div id="tip" class="tip" role="tooltip" hidden></div>
-<div class="scene-tools"><button id="zoom-in" aria-label="Увеличить" title="Увеличить"><i data-i="plus"></i></button><button id="zoom-out" aria-label="Уменьшить" title="Уменьшить"><i data-i="minus"></i></button><button id="camera-reset" aria-label="Сбросить вид" title="Сбросить вид"><i data-i="fit"></i></button><button id="fullscreen" aria-label="Развернуть карту" title="Развернуть карту"><i data-i="expand"></i></button></div><div id="camera-hint" class="camera-hint"><i data-i="orbit"></i>Поворот перетаскиванием</div></div>
-<div class="journey"><div class="route-label"><i data-i="route"></i><label for="route">Сквозной процесс</label></div><select id="route"><option value="">Выбрать маршрут</option></select><div id="step-nav" hidden><button id="prev" title="Предыдущий этап" aria-label="Предыдущий этап">‹</button><span id="step-count"></span><button id="next" title="Следующий этап" aria-label="Следующий этап">›</button></div></div>
-<div id="route-strip" hidden></div>
+<section class="map-card" aria-label="Область визуализации"><div class="map-heading"><label for="sheet">Исходный лист</label><select id="sheet" aria-label="Исходный лист"></select><span class="map-meta" id="map-meta"></span></div>
+<div id="scene" class="scene"><svg id="source-scene" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="Интерактивная компонентная схема"></svg><div id="tip" class="tip" role="tooltip" hidden></div>
+<div class="scene-tools"><button id="turn" aria-label="Вращать карту перетаскиванием" aria-pressed="true" title="Вращение или перемещение"><i data-i="orbit"></i></button><button id="zoom-in" aria-label="Увеличить" title="Увеличить"><i data-i="plus"></i></button><button id="zoom-out" aria-label="Уменьшить" title="Уменьшить"><i data-i="minus"></i></button><button id="camera-reset" aria-label="Показать весь лист" title="Весь лист"><i data-i="fit"></i></button><button id="fullscreen" aria-label="Развернуть карту" title="Развернуть карту"><i data-i="expand"></i></button></div></div>
+<div class="scene-key" aria-label="Обозначения"><span><i class="edge-scope"></i>Граница ГИС ЦАП</span><span><i class="inside-cell"></i>Компонент</span><span><i class="outside-cell"></i>Внешняя система</span><span><i class="data-line"></i>Основной поток</span><span><i class="tech-line"></i>Технический поток</span></div>
+<div class="journey"><label for="flow-mode">Потоки</label><select id="flow-mode"><option value="all">Все на листе</option><option value="focus">Выбранного объекта</option><option value="none">Скрыты</option></select><label for="route" id="route-label">Сквозной процесс</label><select id="route"><option value="">Выбрать маршрут</option></select><div id="step-nav" hidden><button id="prev" aria-label="Предыдущий этап">‹</button><span id="step-count"></span><button id="next" aria-label="Следующий этап">›</button></div></div><div id="route-strip" hidden></div>
 </section>
-<aside id="inspector" class="inspector" aria-label="Карточка компонента"><div class="loading-card">Выберите компонент на карте.</div></aside></div>
-<section class="domain-band"><div class="legend-head"><h2>Функциональные области</h2><button id="all-domains" class="text-btn">Показать все</button></div><div id="districts"></div></section>
+<aside id="inspector" class="inspector" aria-label="Карточка выбранного объекта"><div class="loading-card">Открывается схема…</div></aside></div>
 <div class="model-footer"><span id="model-date"></span><span id="summary"></span></div>
-</main><dialog id="modal"><div class="modal-head"><h2 id="modal-title"></h2><button class="icon-btn" id="close-modal" aria-label="Закрыть"><i data-i="close"></i></button></div><div id="modal-body" class="modal-body"></div></dialog>
-<noscript><p>Для интерактивной модели включите JavaScript. <a href="./architecture/architecture-2026-11-11.pdf">Открыть компонентную схему в PDF</a>.</p></noscript>
+<dialog id="modal"><div class="modal-head"><h2 id="modal-title"></h2><button class="icon-btn" id="close-modal" aria-label="Закрыть"><i data-i="close"></i></button></div><div id="modal-body" class="modal-body"></div></dialog>
+</div></main></div>
+<noscript><p><a href="./architecture/architecture-2026-11-11.pdf">Открыть исходную компонентную схему в PDF</a></p></noscript>
 </body></html>

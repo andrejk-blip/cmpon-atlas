@@ -12,6 +12,7 @@ const compare = [
   ['Администратор_ИБ','r370','Сверить организационную область назначения'],['Разработчик_ГИС_ЦАП',null,'Разграничить разработку и сопровождение']
 ];
 let data;
+let architectureModules = new Set();
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pairs = Object.entries;
 const chip = (href,label) => '<a class="chip" href="'+esc(href)+'">'+esc(label)+'</a>';
@@ -53,9 +54,18 @@ function roleIntro(id) {
     '<div class="chipset">'+chip(url('role',{id}),'Карточка роли →')+chip(url('cases',{role:id}),'Сценарии роли')+'</div>'+
     '<h3>Операции на карте</h3><div class="chipset">'+(r.links.length?r.links.map(([k])=>componentChip(k,id)).join(''):'Место выполнения уточняется.')+'</div>';
 }
+function componentArchitectureLink(component,role) {
+  if (!architectureModules.has(component)) return '';
+  const destination = new URL('architecture.html', registry);
+  const selection = new URLSearchParams({view:'plan',module:component,tab:'roles'});
+  if (role) selection.set('role',role);
+  destination.searchParams.set('matrix',currentHash());
+  destination.hash = selection.toString();
+  return chip(destination.href,'Компонент на инженерной схеме');
+}
 function componentDetail(k,r){
   const c=data.components[k], relevant=casesFor(k,r), ops=pairs(data.roles).filter(([id])=>(!r||r===id)&&operation(id,k));
-  return '<p class="over">'+esc(c.group)+'</p><h2>'+esc(c.name)+'</h2><p>'+esc(c.description)+'</p>'+
+  return '<p class="over">'+esc(c.group)+'</p><h2>'+esc(c.name)+'</h2><p>'+esc(c.description)+'</p>'+componentArchitectureLink(k,r)+
     (r?'<p class="tag">'+esc(data.roles[r].name)+'</p>':'')+
     (c.dt?'<details><summary>Основание в ДТ 2.7</summary><p>Приложение Б, строка '+c.dt+'. '+esc(data.appendix[c.dt][0])+'</p><small>'+esc(data.appendix[c.dt][1])+'</small></details>':'')+
     (c.figures.length?'<div class="chipset">'+c.figures.map(n=>chip(url('figure',{id:n}),'ФТТ · рис. Б.'+n)).join('')+'</div>':'')+
@@ -129,28 +139,9 @@ function csv(mode,p){
 }
 const sections = {roles:'Роли и полномочия',matrix:'Роли и полномочия',profiles:'Профили ФТТ',coverage:'Полномочия по ФТТ',role:'Профиль роли',cases:'Сценарии',case:'Сценарий',sankey:'Связи',map:'Карта компонентов',process:'Направления обследования',sources:'Источники',figure:'Диаграмма ФТТ',requirement:'Требование ФТТ'};
 const defaultParent = {role:'profiles',case:'cases',figure:'sources',requirement:'cases',coverage:'profiles',process:'cases'};
-const menu = document.getElementById('matrix-menu'), toggle = document.getElementById('matrix-toggle');
+const sectionNav = document.getElementById('nav');
 const currentHash = () => location.hash || '#roles';
 let lastRendered = '';
-function setMenu(open){
-  document.body.classList.toggle('menu-open',open);
-  document.getElementById('menu-scrim').hidden=!open;
-  toggle.setAttribute('aria-expanded',String(open));
-  if(open)menu.querySelector('[aria-current],a').focus();else if(menu.contains(document.activeElement))toggle.focus();
-}
-toggle.addEventListener('click',()=>setMenu(!document.body.classList.contains('menu-open')));
-document.getElementById('menu-scrim').addEventListener('click',()=>setMenu(false));
-document.addEventListener('keydown',e=>{
-  if(!document.body.classList.contains('menu-open'))return;
-  if(e.key==='Escape')setMenu(false);
-  if(e.key==='Tab'){
-    const links=menu.querySelectorAll('a[href]');
-    if(e.shiftKey&&document.activeElement===links[0]){e.preventDefault();links[links.length-1].focus();}
-    if(!e.shiftKey&&document.activeElement===links[links.length-1]){e.preventDefault();links[0].focus();}
-  }
-});
-matchMedia('(min-width:881px)').addEventListener('change',()=>setMenu(false));
-for(const a of document.querySelectorAll('[data-sut]'))a.href=registry+a.dataset.sut;
 function regionOffsets(){
   const nodes=app.querySelectorAll('[tabindex="0"],.scroll-table,.table-scroll,details');
   return Array.from(nodes,(n,i)=>[i,n.scrollLeft,n.scrollTop,n.tagName==='DETAILS'&&n.open]).filter(([,x,y,open])=>x||y||open);
@@ -206,9 +197,8 @@ function render(){
   else if(Object.hasOwn(details,page)&&Object.hasOwn(details[page][0],id)) app.innerHTML=details[page][1](id);
   else app.innerHTML=head('Страница не найдена','Выберите раздел в меню или вернитесь к таблице ролей.',chip('#roles','К ролям и полномочиям'));
   const current=table||page==='roles'&&p.kind?'profiles':({matrix:'roles',role:'profiles',case:'cases',requirement:'cases',figure:'sources',process:'cases'}[page]||page);
-  for(const a of menu.querySelectorAll('[data-tab]'))if(a.dataset.tab===current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+  for(const a of sectionNav.querySelectorAll('[data-tab]'))if(a.dataset.tab===current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   const label=sections[page]||'Навигация';
-  document.getElementById('route-label').textContent=label;
   document.title=label+' · Матрица полномочий ГИС ЦАП';
   const actions=document.getElementById('context-actions'),back=returnHref(page,p);
   actions.replaceChildren();
@@ -243,13 +233,13 @@ function render(){
   lastRendered=currentHash();
 }
 function navigate(hash,replace=false){
-  if(hash===currentHash()){setMenu(false);return;}
+  if(hash===currentHash())return;
   const old=route(),from=currentHash();
   saveCurrent();
   const prior=history.state||{};
   if(replace)history.replaceState({...prior,matrixPos:null},'',hash);
   else history.pushState({matrixFrom:from},'',hash);
-  setMenu(false);render();
+  render();
   if(!replace){
     const next=route();
     if(old.page===next.page&&(next.p.row||next.p.col)){
@@ -291,7 +281,7 @@ app.addEventListener('click',e=>{
 function onBrowserNavigation(){
   if(!data||lastRendered===currentHash())return;
   if(lastRendered)screenMemo.set(lastRendered,readPosition());
-  render();setMenu(false);
+  render();
   const pos=history.state?.matrixPos||screenMemo.get(currentHash());
   if(pos)place(pos);else window.scrollTo(0,0);
 }
@@ -301,8 +291,12 @@ window.addEventListener('pagehide',saveCurrent);
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 async function start(){
   try{
-    const response=await fetch('atlas.json?v=2');if(!response.ok)throw Error('load');
-    data=await response.json();render();
+    const [roles, architecture] = await Promise.all([
+      fetch('atlas.json?v=2').then(r=>{if(!r.ok)throw Error('load');return r.json();}),
+      fetch(new URL('architecture/model.json',registry)).then(r=>r.ok?r.json():null).catch(()=>null)
+    ]);
+    architectureModules = new Set((architecture?.nodes || []).filter(n=>n.module && n.sourceCells?.length).map(n=>n.module));
+    data=roles;render();
     place(history.state?.matrixPos);
   }catch(error){
     console.error('Matrix could not load',error);

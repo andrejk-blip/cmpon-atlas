@@ -17,7 +17,8 @@ function fillIcon(e,name){if(icons[name])e.innerHTML='<svg viewBox="0 0 24 24" a
 function shortName(name){if(name==='Костюк Андрей'||name==='Зонов Валентин')return name;const list=name.split(/\s+/);if(list.length>=2)return list[list.length-1]+' '+list[0][0]+'.';return name}
 const authorColors=['#9faef9','#73c6bc','#e9ba76','#8fb9e4','#cf9eeb','#dc9cb3','#abc980','#d3b6a3','#8bbab6'];
 const page = document.body.dataset.sutPage;
-const home = page === 'registry' ? '' : './index.html';
+const registryBase = new URL('.', document.currentScript.src);
+const home = page === 'registry' ? '' : new URL('index.html', registryBase).href;
 const sidebar = document.getElementById('sidebar');
 sidebar.innerHTML = `
   <a class="brand" href="${home}#map" aria-label="Карта требований"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>СУТ<span class="brand-project">ГИС ЦАП</span></span></a>
@@ -26,6 +27,10 @@ sidebar.innerHTML = `
   <div class="nav-caption author-caption">Аналитики</div><div class="author-nav" id="authorNav"></div>
   <div class="sidebar-end"><nav class="project-links" aria-label="Другие ресурсы проекта"><a href="../atlas.html#cmpon/map" title="Сопоставление от 2 ноября">Атлас ЦМПОН</a><a href="./sources/2026 11 30 ФТТ ГИС ЦАП Костюк А.А. версия 5.9.docx?rev=4" download="2026 11 30 ФТТ ГИС ЦАП Костюк А.А. версия 5.9.docx">Скачать ФТТ 5.9</a><a href="./resources.html" data-nav-page="resources">Ресурсы проекта</a><a href="./resources.html#documents">Документы СУТ</a></nav><button id="methodBtn"><i data-icon="book"></i>Методика оценки</button><div class="version"><i></i>ФТТ ГИС ЦАП <b id="version">5.9</b></div></div>
 `;
+// Keep the same sidebar destinations on nested registry pages.
+for (const link of sidebar.querySelectorAll('a[href^="."]')) {
+  link.href = new URL(link.getAttribute('href'), registryBase).href;
+}
 document.querySelectorAll('[data-icon]').forEach(node => fillIcon(node, node.dataset.icon));
 const current = sidebar.querySelector('[data-nav-page="' + page + '"]');
 if (current) current.setAttribute('aria-current','page');

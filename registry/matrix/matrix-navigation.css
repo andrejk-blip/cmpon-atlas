@@ -1,0 +1,45 @@
+@layer sut, matrix;
+@import url("../styles.css?v=5.9.3-arch1") layer(sut);
+@import url("../resources.css?v=nav2") layer(sut);
+@import url("./atlas.css?v=2") layer(matrix);
+@import url("./matrix-shell.css?v=2") layer(matrix);
+@import url("./role-tables.css?v=2") layer(matrix);
+@import url("./scenario-views.css?v=2") layer(matrix);
+@import url("./component-map.css?v=2") layer(matrix);
+@import url("./role-avatars.css?v=2") layer(matrix);
+
+@layer matrix {
+  /* Matrix typography, tables and navigation styles apply only to its own UI. */
+  #sidebar, #sidebar *, #sidebar *::before, #sidebar *::after,
+  #scrim, .topbar, .topbar .path, .topbar .path * { all: revert-layer; }
+}
+.matrix-tabs {
+  display:flex;
+  align-items:stretch;
+  gap:.25rem;
+  padding:0 clamp(15px,2.3vw,40px);
+  overflow-x:auto;
+  border-bottom:1px solid #d5dde5;
+  background:#fff;
+}
+.matrix-tabs a {
+  display:inline-flex;
+  align-items:center;
+  gap:.42rem;
+  flex:none;
+  padding:.65rem .6rem;
+  font-size:.86rem;
+  color:#4c5a73;
+}
+.matrix-tabs .mi {width:16px;height:16px;color:inherit;}
+.matrix-tabs a[aria-current] {background:#f0f3ff;border-color:#5364b9;color:#35478c;}
+.topbar {flex-wrap:wrap;}
+@media (max-width:730px) {
+  .matrix-tabs {padding-inline:10px;}
+  .topbar {padding:.45rem .65rem;}
+  .topbar .context-actions:not(:empty) {margin:0 0 0 auto;width:auto;}
+}
+@media print {
+  #sidebar, #scrim, .topbar, .matrix-tabs {display:none!important;}
+  .shell {display:block;}
+}

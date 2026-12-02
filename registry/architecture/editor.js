@@ -32,7 +32,7 @@ export function editor(context,page='home'){
   if(page==='home'){
     const second=el('div',null,'action-row');
     second.append(act('Выгрузить JSON',()=>saveFile('ЦМПОН_'+(draft?'рабочая_копия':'2026-11-11')+'.json',JSON.stringify(model,null,2))));
-    second.append(act('Выгрузить схему Draw.io',async()=>{try{const {modelToDrawio}=await import('./drawio-export.js');saveFile('ЦМПОН_'+(draft?'рабочая_копия':'инженерная_схема')+'.drawio',modelToDrawio(model),'application/xml');}catch{feedback.textContent='Не удалось выгрузить файл Draw.io.';}}));
+    second.append(act('Выгрузить схему Draw.io',async()=>{try{const {modelToDrawio}=await import('./drawio-export.js?v=source4');saveFile('ЦМПОН_'+(draft?'рабочая_копия':'инженерная_схема')+'.drawio',await modelToDrawio(model),'application/xml');}catch{feedback.textContent='Не удалось выгрузить файл Draw.io.';}}));
     const file=el('input');file.type='file';file.accept='.json,application/json';file.hidden=true;second.append(act('Открыть файл JSON',()=>file.click()),file);
     file.onchange=async()=>{try{const f=file.files[0];if(!f)return;if(f.size>8e6)throw Error('Размер файла превышает 8 МБ.');persist(JSON.parse(await f.text()));}catch(e){feedback.classList.add('error');feedback.textContent='Файл не принят. '+e.message;}};
     if(draft)second.append(act('Вернуться к исходной модели',()=>{
@@ -83,9 +83,10 @@ export function editor(context,page='home'){
         const edge=editingEdge?next.edges.find(item=>item.id===v.edgeId):{id:generatedId('custom-edge-',next.edges)};
         if(!edge)throw Error('Выберите связь.');
         Object.assign(edge,{source:v.source,target:v.target,type:v.type,label:v.label,bidirectional:v.both==='both'});
+        if(editingEdge){const before=model.edges.find(item=>item.id===edge.id);if(before&&(before.source!==v.source||before.target!==v.target||before.bidirectional!==edge.bidirectional||before.type!==v.type))delete edge.sourceCell;}
         if(!editingEdge)next.edges.push(edge);show=v.source;
       }else{
-        const n=page==='new'?{id:generatedId('custom-node-',next.nodes),sourceCells:[]}:next.nodes.find(x=>x.id===selected);
+        const n=page==='new'?{id:generatedId('custom-node-',next.nodes),sourceCells:[]}:next.nodes.find(x=>x.id===node.id);
         const codes=v.requirements.split(/[\s,]+/).filter(Boolean);
         if(codes.length&&!context().codes)throw Error('Реестр требований загружается. Повторите сохранение.');
         if(codes.some(c=>!context().codes.has(c)))throw Error('Указан отсутствующий номер ДТ 2.7.');

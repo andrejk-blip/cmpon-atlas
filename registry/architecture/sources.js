@@ -1,18 +1,21 @@
 import {attachSheetView} from './sheetview.js?v=2';
 import {$,el,act,anchor,takeDialog,fetchJSON,saveFile,selectOptions} from './common.js';
 const directory='./architecture/';
-let sheetsPromise,xmlPromise;
-async function diagrams(){
-  if(!xmlPromise)xmlPromise=fetch(directory+'architecture-2026-11-11.drawio').then(async r=>{
-    if(!r.ok)throw Error();const xml=new DOMParser().parseFromString(await r.text(),'application/xml');if(xml.querySelector('parsererror'))throw Error();return xml;
-  }).catch(e=>{xmlPromise=null;throw e;});
-  return xmlPromise;
-}
+let sheetsPromise;
+import {diagrams,MAIN,readSheet} from './source-book.js';
 function downloadLink(label,file){const a=anchor(label,directory+file,'as-button');a.download=file;return a;}
-const engineeringFile='20261202_Компонентная_схема_ЦМПОН_АК_V1.drawio';
+const engineeringFile='20261202_Компонентная_схема_ЦМПОН_АК_V2.drawio';
 async function downloadEngineering(){
-  const [{modelToDrawio},model]=await Promise.all([import('./drawio-export.js'),fetchJSON(directory+'model.json')]);
-  saveFile(engineeringFile,modelToDrawio(model),'application/xml');
+  const [{modelToDrawio},model]=await Promise.all([import('./drawio-export.js?v=source4'),fetchJSON(directory+'model.json?v=2')]);
+  saveFile(engineeringFile,await modelToDrawio(model),'application/xml');
+}
+async function exportProjection(){
+  const [book,catalogue]=await Promise.all([diagrams(),fetchJSON(directory+'model.json?v=2')]);
+  const d=[...book.querySelectorAll('diagram')].find(page=>page.getAttribute('id')===MAIN);
+  const scene=readSheet(d,MAIN,catalogue);
+  const nodes=scene.nodes.map(n=>({id:n.id,label:n.label,x:n.x,y:n.y,w:n.w,h:n.h,inside:n.inside,frames:n.frames.map(f=>f.id)}));
+  const edges=scene.edges.map(({id,source,target,pts,start,end,dashed,annotation,crosses,label})=>({id,source,target,pts,start,end,dashed,annotation,crosses,label}));
+  saveFile('20261111_Проверка_проекции_ЦМПОН.json',JSON.stringify({key:MAIN,nodes,edges},null,2));
 }
 function originalPages(body){
   const grid=el('div',null,'source-grid');
@@ -23,7 +26,9 @@ function originalPages(body){
   }
   body.append(grid,el('h3','Что изменилось на основном листе'));
   const ul=el('ul');for(const s of ['В ноябре отдельно подписаны открытая и защищённая части СДР.','«ЛК переписчика» переименован в «ЛК сотрудника». В управлении временным персоналом показаны реестры сотрудников, кандидатов и устройств, а также связь с СУР.','Добавлены ЕГИСЗ и поток медицинских свидетельств. В составе РОН уточнена генеральная совокупность ВСХП.'])ul.append(el('li',s));
-  body.append(ul,el('p','Инженерный вид группирует узлы по функции в духе C4. Стрелки передают направления исходного листа, пунктир обозначает технический обмен. Точечные линии показывают смысловые связи по требованиям. Границы доступа указаны в карточках узлов.', 'source-note'));
+  body.append(ul,el('p','В обоих видах каждый объект занимает своё место на выбранном листе. Граница ГИС ЦАП и вложенные области взяты из Draw.io. Рабочая книга сохраняет авторскую геометрию десяти листов и содержит привязки к карточкам СУТ.', 'source-note'));
+  const audit=el('details');audit.append(el('summary','Инженерная проверка основного листа'),el('p','Сверка с Draw.io и PDF от 11.11.2026 охватила 29 размещений и все 76 соединений. На предметной схеме 73 связи. Два образца стрелок находятся в легенде, ещё одна линия относится к пояснительной надписи.'),
+    el('p','У четырёх предметных связей один или оба конца заданы координатами. В карточках таких связей указана точка на листе. Принадлежность объекта системе определяется рамкой на выбранном листе. Владелец и права доступа требуют отдельного источника.'));audit.append(act('Выгрузить геометрию для проверки · JSON',async()=>{try{await exportProjection();}catch{audit.append(el('p','Не удалось выгрузить геометрию.','error'));}},'as-button'));body.append(audit);
   const actions=el('div',null,'action-row');actions.append(act('Инженерная модель · Draw.io',async e=>{const b=e.currentTarget;b.disabled=true;try{await downloadEngineering();}catch{body.append(el('p','Не удалось выгрузить инженерную модель. Повторите загрузку.','error'));}finally{b.disabled=false;}}),downloadLink('Ноябрьская схема · PDF','architecture-2026-11-11.pdf'),downloadLink('Октябрьская схема · PDF','architecture-2026-10-09.pdf'),downloadLink('Вся книга · Draw.io','architecture-2026-11-11.drawio'),downloadLink('Модель для работы · JSON','model.json'));body.append(actions);
 }
 function cellText(cell){
