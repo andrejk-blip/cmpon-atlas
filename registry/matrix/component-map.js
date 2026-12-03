@@ -58,16 +58,16 @@ function matrixLoadMx(){
 function matrixMapSource(){
   if(!matrixMap.loading){
     matrixMap.loading=(async()=>{
-      const [book,graphics,,catalogue]=await Promise.all([
+      const [book,graphics,controls,,catalogue]=await Promise.all([
         import(new URL('architecture/source-book.js?v=city5',registry)),
-        import(new URL('architecture/source-scene.js?v=neoseoul1',registry)),matrixLoadMx(),
+        import(new URL('architecture/source-scene.js?v=life1',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),matrixLoadMx(),
         architectureCatalogue || fetch(new URL('architecture/model.json',registry)).then(r=>{if(!r.ok)throw Error('Недоступен каталог компонентов');return r.json();})
       ]);
       const xml=await book.diagrams();
       const diagram=Array.from(xml.querySelectorAll('diagram')).find(page=>page.getAttribute('id')===book.MAIN);
       if(!diagram)throw Error('В книге отсутствует компонентный лист');
       matrixMap.sheet=book.readSheet(diagram,book.MAIN,catalogue);
-      matrixMap.source=book;
+      matrixMap.source=book;matrixMap.controls=controls;
       matrixMap.catalogue=new Map(catalogue.nodes.map(n=>[n.id,n]));
       return graphics.SourceScene;
     })().catch(error=>{matrixMap.loading=null;throw error;});
@@ -174,8 +174,8 @@ function sourceCityView(params){
     '<div class="city-controls"><label>Потоки<select id="matrix-map-flows">'+options([['','Все на листе'],['focus','Выбранного объекта'],['off','Скрыты']],p.roads)+'</select></label>'+
     button('left','Повернуть влево','↶')+button('right','Повернуть вправо','↷')+
     button('out','Уменьшить карту','−')+'<output class="city-percent">100%</output>'+button('in','Увеличить карту','+')+
-    button('fit','Показать весь лист','Весь лист')+'</div></div>'+
-    '<div class="city-viewport"><p class="map-loading" role="status">Загружаем компонентную схему…</p><div class="map-tooltip" hidden></div></div>'+
+    button('fit','Показать весь лист','Весь лист')+'<button type="button" class="map-motion" aria-label="Приостановить движение"><span class="motion-glyph" aria-hidden="true"></span></button></div></div>'+
+    '<div class="city-viewport"><button class="city-screen-action" type="button" aria-label="На весь экран"><span class="fs-glyph" aria-hidden="true"></span><span class="city-fs-name">На весь экран</span></button><p class="map-loading" role="status">Загружаем компонентную схему…</p><div class="map-tooltip" role="tooltip" hidden></div></div>'+
     '<div class="city-status">'+(p.role?'<span class="city-role-key">'+roleAvatar(p.role,{size:'city'})+esc(data.roles[p.role].name)+'</span><span><i class="map-dot"></i> Операция по ФТТ &nbsp; <i class="map-diamond"></i> Участие в сценарии</span>':'<span>Граница ГИС ЦАП и вложенные области показаны по исходному листу.</span>')+'</div></section>'+
     '<div id="city-inspector" class="city-info" tabindex="-1"></div>';
 }
@@ -183,12 +183,11 @@ function matrixMapTip(id,x,y){
   const tip=matrixMap.host?.querySelector('.map-tooltip');
   if(!tip)return;
   const n=matrixMap.sheet.byId.get(id),e=!n&&matrixMap.sheet.edges.find(e=>e.id===id);
-  tip.hidden=!n&&!e;
-  if(tip.hidden)return;
-  tip.textContent=n?matrixMap.source.placeName(n)+' · '+n.path:matrixMap.source.edgeDirection(matrixMap.sheet,e)+' · '+(e.label||'Состав потока не подписан');
-  const box=tip.parentElement;
-  tip.style.left=Math.max(6,Math.min(x+12,box.clientWidth-tip.offsetWidth-5))+'px';
-  tip.style.top=Math.max(6,Math.min(y+12,box.clientHeight-tip.offsetHeight-5))+'px';
+  const ui=matrixMap.controls;
+  if(!id||!n&&!e){ui.writeCityTip(tip,null);return;}
+  ui.writeCityTip(tip,id,n?n.path:e.annotation?'Выноска':e.dashed?'Технический поток':'Основной поток',
+    n?matrixMap.source.placeName(n):e.label||'Связь без подписи',
+    n?matrixMap.catalogue.get(n.model)?.description:matrixMap.source.edgeDirection(matrixMap.sheet,e),x,y);
 }
 function matrixDrawAvatar(root,project){
   const portrait=matrixMap.portrait;
@@ -255,7 +254,9 @@ async function mountMatrixMap(p){
     const svg=document.createElementNS(matrixSvgNS,'svg');svg.classList.add('city-svg');
     svg.setAttribute('tabindex','0');svg.setAttribute('role','group');
     matrixMap.svg=svg;
-    matrixMap.scene=new Scene(svg,{pick:matrixSelectCell,rotate:()=>false,tip:matrixMapTip,decorate:matrixDrawAvatar,
+    matrixMap.scene=new Scene(svg,{pick:matrixSelectCell,tip:matrixMapTip,decorate:matrixDrawAvatar,
+      clear:()=>{const q=matrixMap.params;if(q&&(q.cell||q.component||q.external))navigate(matrixMapURL(q,{cell:'',component:'',external:''}),true);},
+      motion:()=>matrixMap.controls.updateMotionControl(matrixMap.host?.querySelector('.map-motion'),matrixMap.scene),
       camera:({percent})=>{const label=matrixMap.host?.querySelector('.city-percent');if(label)label.textContent=percent+'%';}});
     matrixMap.scene.setSheet(sheet);
   }
@@ -285,6 +286,9 @@ async function mountMatrixMap(p){
   scene.flowMode=p.roads==='off'?'none':p.roads==='focus'?'focus':'all';
   scene.setState({view:'city',cell:id,filtered:!!p.role,
     edgeVisible:()=>true,roleMatch:n=>roleMatches.get(n.id),isDim:n=>!!p.role&&n.kind!=='frame'&&!roleMatches.has(n.id)});
+  const motion=host.querySelector('.map-motion');
+  motion.onclick=()=>scene.setPaused(!scene.paused);matrixMap.controls.updateMotionControl(motion,scene);
+  matrixMap.controls.bindCityScreen(document.getElementById('app'),host.querySelector('.city-screen-action'));
   const camera=scene.cameraGeometry();
   if(camera)host.querySelector('.city-percent').textContent=camera.percent+'%';
   const objects=document.getElementById('matrix-map-object');
@@ -298,13 +302,12 @@ async function mountMatrixMap(p){
   for(const b of host.querySelectorAll('[data-camera]')){
     b.addEventListener('click',()=>{
       const op=b.dataset.camera;
-      if(op==='fit') {scene.reset();if(p.zone||p.area)change({zone:'',area:'',cell:'',component:'',external:''});}
-      else if(op==='left'||op==='right')scene.turn((op==='left'?-1:1)*Math.PI/12);
-      else scene.scale(op==='in'?1.25:1/1.25);
+      scene.stepCamera(op);
+      if(op==='fit'&&(p.zone||p.area))change({zone:'',area:'',cell:'',component:'',external:''});
     });
   }
   if(id){
-    const fit=document.createElement('button');fit.type='button';fit.textContent='Приблизить к выбору';fit.onclick=()=>scene.focus(node||edge);
+    const fit=document.createElement('button');fit.type='button';fit.textContent='Приблизить к выбору';fit.onclick=()=>scene.flyTo(node||edge);
     host.querySelector('.city-controls:last-child').append(fit);
   }
 }

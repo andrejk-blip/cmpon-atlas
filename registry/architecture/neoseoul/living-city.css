@@ -1,0 +1,160 @@
+@font-face {
+  font-family: "Rubik City";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("./fonts/rubik-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Rubik City";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("./fonts/rubik-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.arch-surface,
+#matrix-source-map,
+#city-inspector,
+.city-filters {
+  --city-type: "Rubik City", "Segoe UI", Arial, sans-serif;
+}
+
+.arch-surface :is(.intro h1, .map-card, .controls, .filterbar, .inspector),
+#source-scene[data-view="city"],
+#matrix-source-map,
+#matrix-source-map :is(.city-svg text, .city-controls label, .city-status, .map-caption),
+#city-inspector,
+.city-filters {
+  font-family: var(--city-type);
+}
+
+.arch-surface .intro h1 {
+  font-weight: 655;
+  letter-spacing: -.038em;
+}
+
+.arch-surface .inspect-head h2,
+#city-inspector h2 {
+  font-weight: 650;
+  letter-spacing: -.024em;
+  overflow-wrap: anywhere;
+}
+
+.arch-surface :is(.map-card, .controls, .filterbar, .inspector) :is(button, input, select),
+#matrix-source-map :is(button, select, output),
+#city-inspector :is(button, select),
+.city-filters :is(label, select) {
+  font-family: var(--city-type);
+}
+
+#source-scene[data-view="city"] text,
+#matrix-source-map .city-svg text {
+  letter-spacing: -.008em;
+}
+
+.arch-surface #zoom-value,
+#matrix-source-map .city-percent {
+  min-width: 3.65em;
+  font: 610 .875rem/1.25 var(--city-type);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -.016em;
+}
+
+.arch-surface .scene-tools {
+  background: #102137;
+  border-color: #537188;
+  box-shadow: 0 3px 13px #050b1b70;
+}
+
+.arch-surface .scene-tools button { color: #e4f3fc; }
+.arch-surface .scene-tools button:hover { color: #fff; background: #294861; }
+.arch-surface .scene-tools button[aria-pressed="true"] { color: #a7fff5; background: #224a54; }
+.arch-surface .scene-tools button:focus-visible { outline: 2px solid #88efe8; outline-offset: -2px; }
+
+#matrix-source-map .city-controls button:hover {
+  background: #e8f5f6;
+  border-color: #74a8b1;
+  color: #133843;
+}
+
+#matrix-source-map .city-controls button[aria-pressed="true"],
+.arch-surface .controls .view-switch button[aria-pressed="true"] {
+  background: #eaf8f6;
+  border-color: #8db9b9;
+  color: #124546;
+}
+
+#matrix-source-map .city-controls :is(button, select):focus-visible,
+.arch-surface .map-card :is(select, summary):focus-visible {
+  outline: 2px solid #067c85;
+  outline-offset: 2px;
+}
+
+.arch-surface .scene .tip,
+#matrix-source-map .map-tooltip {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(20rem, calc(100% - 12px));
+  margin: 0;
+  padding: .62rem .83rem .68rem;
+  border: 2px solid transparent;
+  border-radius: 9px;
+  background:
+    linear-gradient(#fff, #f8fcff) padding-box,
+    linear-gradient(120deg, #18c0bd 2%, #8db7d2 55%, #a67bd1 100%) border-box;
+  color: #25364b;
+  box-shadow: 0 6px 18px #060e204f, 0 0 9px #67ded642;
+  font: 440 .875rem/1.38 var(--city-type);
+  text-align: start;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.arch-surface .scene .tip > small,
+#matrix-source-map .map-tooltip > small {
+  display: block;
+  color: #285d63;
+  font-size: .75rem;
+  font-weight: 570;
+  line-height: 1.28;
+  margin: 0 0 .25rem;
+}
+
+.arch-surface .scene .tip > strong,
+#matrix-source-map .map-tooltip > strong {
+  display: block;
+  color: #192b3c;
+  font-size: .965rem;
+  line-height: 1.22;
+  font-weight: 650;
+  letter-spacing: -.013em;
+}
+
+.arch-surface .scene .tip > span,
+#matrix-source-map .map-tooltip > span {
+  display: block;
+  margin-top: .29rem;
+}
+
+.arch-surface .city-landmarks button {
+  font-size: .75rem;
+  line-height: 1.22;
+  letter-spacing: -.01em;
+}
+.arch-surface .city-landmarks {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 80px), 1fr));
+}
+
+@media (forced-colors: active) {
+  .arch-surface .scene .tip,
+  #matrix-source-map .map-tooltip {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    box-shadow: none;
+  }
+}

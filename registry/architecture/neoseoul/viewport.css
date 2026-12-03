@@ -1,0 +1,46 @@
+.city-screen-open,.city-screen-open body {overflow:hidden!important}
+.city-screen-open {scrollbar-gutter:auto!important}
+.city-screen-open .city-screen-sibling {display:none!important}
+.city-screen-open .city-screen-ancestor {transform:none!important;contain:none!important;filter:none!important;perspective:none!important;clip-path:none!important;overflow:visible!important}
+.arch-surface .scene.city-screen-on, #app.city-screen-on {
+  position:fixed!important;inset:0!important;z-index:10000!important;box-sizing:border-box!important;
+  width:100%!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+  min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+}
+#app.city-screen-on {background:#121c30}
+#app.city-screen-on>:not(#matrix-source-map) {display:none!important}
+#app.city-screen-on #matrix-source-map {position:absolute;inset:0;display:block;margin:0;border:0;border-radius:0}
+#app.city-screen-on #matrix-source-map .city-status {display:none}
+#app.city-screen-on #matrix-source-map .city-viewport {position:absolute;inset:0;height:100%;border:0}
+#app.city-screen-on #matrix-source-map .city-mapbar {
+  position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));
+  left:auto;display:block;width:max-content;max-width:calc(100% - 24px);padding:4px 7px;border-radius:8px;
+  background:#f7fdffed;border:1px solid #87abb6;
+}
+#app.city-screen-on .city-mapbar .map-caption {display:none}
+.arch-surface .scene .city-screen-action, #matrix-source-map .city-screen-action {
+  position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:3;
+  display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:5px 9px;
+  border:1px solid #658393;border-radius:6px;background:#102234ed;color:#d9f3f5;
+  font:570 .77rem/1.1 'Rubik City',Rubik,system-ui,sans-serif;cursor:pointer;
+}
+.city-screen-action:hover,.city-screen-action:focus-visible {border-color:#81f1eb!important;color:white!important}
+.city-screen-action .fs-glyph {width:14px;height:14px;display:inline-block;
+  background:linear-gradient(currentColor,currentColor) left top/5px 1.6px,linear-gradient(currentColor,currentColor) left top/1.6px 5px,
+    linear-gradient(currentColor,currentColor) right top/5px 1.6px,linear-gradient(currentColor,currentColor) right top/1.6px 5px,
+    linear-gradient(currentColor,currentColor) left bottom/5px 1.6px,linear-gradient(currentColor,currentColor) left bottom/1.6px 5px,
+    linear-gradient(currentColor,currentColor) right bottom/5px 1.6px,linear-gradient(currentColor,currentColor) right bottom/1.6px 5px;
+  background-repeat:no-repeat}
+.city-screen-on .fs-glyph {transform:scale(.8)}
+.motion-glyph {display:block;width:12px;height:13px;border-left:3px solid currentColor;border-right:3px solid currentColor}
+[data-paused=true]>.motion-glyph {height:0;width:0;border:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:9px solid currentColor}
+.city-screen-on .scene-tools {right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
+svg[data-gesture="pan"],svg[data-gesture="pan"] * {cursor:grabbing!important}
+svg[data-gesture="orbit"],svg[data-gesture="orbit"] * {cursor:move!important}
+svg[data-view="city"] [data-boundary] {cursor:pointer}
+@media(max-width:600px){
+  #app .city-filters, #app .city-filters label, #app .city-filters select {min-width:0;max-width:100%;box-sizing:border-box}
+  #app .city-filters select {width:100%}
+  #app.city-screen-on #matrix-source-map .city-mapbar {max-width:calc(100% - 10px);right:5px;bottom:max(5px,env(safe-area-inset-bottom))}
+  #app.city-screen-on .city-controls {flex-wrap:wrap;justify-content:center;gap:3px}
+}

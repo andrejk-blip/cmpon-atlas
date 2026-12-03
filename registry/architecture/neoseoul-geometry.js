@@ -62,12 +62,14 @@ export const ovalPlan=(cx,cy,rx,ry,steps=8)=>Array.from({length:steps},(_,i)=>{
   const a=i/steps*Math.PI*2;
   return [cx+rx*Math.cos(a),cy+ry*Math.sin(a)];
 });
-export function painter(group,n,{project,k,si,co,selected}){
+export function painter(group,n,{project,k,si,co,selected,maxDetail=2}){
   const prefix=scenePalette(group);
   const paint=value=>value.startsWith('@')?'url(#'+prefix+value.slice(1)+')':value;
   const point=([u,v,z=0])=>project([n.x+n.w*u,n.y+n.h*v],z);
+  let lightingSeed=0;
+  for(const char of n.id||'')lightingSeed=(lightingSeed*31+char.charCodeAt(0))>>>0;
   const screenSize=Math.min(n.w*.58,n.h)*k;
-  const detail=screenSize>37?2:screenSize>14?1:0;
+  const detail=Math.min(maxDetail,screenSize>37?2:screenSize>14?1:0);
   const pen=Math.min(1.05,Math.max(.45,k*.38+.45));
   function element(tag,attrs){
     const el=document.createElementNS(NS,tag);
@@ -95,6 +97,11 @@ export function painter(group,n,{project,k,si,co,selected}){
       'stroke-opacity':opacity,'stroke-linejoin':'round','stroke-linecap':'round','pointer-events':'none'});
   }
   const line=(part,stroke,width,opacity)=>strokes([part],stroke,width,opacity);
+  function panes(quads,fill){
+    if(!quads.length)return;
+    const d=quads.map(quad=>'M'+quad.map(p=>coord(point(p))).join('L')+'Z').join('');
+    element('path',{d,fill,'pointer-events':'none'});
+  }
   function neon(parts,hue,width=1.1){
     if(!parts.length)return;
     strokes(parts,hue,width*3.0,.22);
@@ -113,28 +120,46 @@ export function painter(group,n,{project,k,si,co,selected}){
     if(style.docks){
       if(Math.abs(b[0]-a[0])*n.w<Math.max(28,Math.abs(b[1]-a[1])*n.h*1.35))return;
       const bays=Math.min(6,Math.max(2,Math.round(Math.abs(b[0]-a[0])*n.w/29)));
-      const slats=[],headers=[];
+      const slats=[],headers=[],working=style.docks==='working'&&detail>0?(lightingSeed+faceIndex)%bays:-1;
       for(let j=0;j<bays;j++){
         const l=(j+.21)/bays,r=(j+.79)/bays,top=z0+(z1-z0)*.72;
-        face([at(l,z0+.35),at(r,z0+.35),at(r,top),at(l,top)],'#273345',m[3],.65);
+        const opening=[at(l,z0+.35),at(r,z0+.35),at(r,top),at(l,top)];
+        face(opening,j===working?'#583c30':'#273345',m[3],.65);
         headers.push([at(l,top+.7),at(r,top+.7)]);
-        if(detail>1)for(let q=1;q<=3;q++)slats.push([at(l,z0+(top-z0)*q/4),at(r,z0+(top-z0)*q/4)]);
+        if(j===working){
+          const inset=(r-l)*.12, floor=z0+1;
+          face([at(l+inset,floor),at(l+inset*3.8,floor),at(l+inset*3.8,floor+3),at(l+inset,floor+3)],'#be8d5d');
+          face([at(r-inset*4,floor),at(r-inset,floor),at(r-inset,floor+4.4),at(r-inset*4,floor+4.4)],'#a87856');
+          slats.push([at(l,top-1.6),at(r,top-1.6)]);
+        }else if(detail>1)for(let q=1;q<=3;q++)slats.push([at(l,z0+(top-z0)*q/4),at(r,z0+(top-z0)*q/4)]);
       }
       strokes(slats,'#657484',.62);neon(headers,color.amber,1.16);return;
     }
     if(style.bands){
       const count=Math.min(style.bands,Math.max(1,Math.floor(height/(detail===2?3.5:5.5))));
-      const parts=[],lit=[];
+      const parts=[],lit=[],amberWindows=[],coolWindows=[];
       const bays=Math.min(9,Math.max(1,Math.floor(span/8)));
+      const storey=(z1-z0)/(count+1), phase=(lightingSeed%29)+faceIndex+Math.round(a[0]*53+a[1]*79);
       for(let floor=1;floor<=count;floor++){
-        const z=z0+(z1-z0)*floor/(count+1);
+        const z=z0+storey*floor;
         parts.push([at(.035,z),at(.965,z)]);
         if(detail>0&&style.windows&&bays>1)for(let bay=0;bay<bays;bay++){
-          if((floor*3+bay*5+faceIndex)%7<2)lit.push([at((bay+.22)/bays,z),at((bay+.7)/bays,z)]);
+          const occupancy=(phase+floor*7+bay*(floor%3+3))%13;
+          if(occupancy>4)continue;
+          const left=(bay+.17)/bays,right=(bay+(occupancy===0?.81:.72))/bays;
+          if(detail===2&&height/(count+1)>3.5){
+            (occupancy<2?amberWindows:coolWindows).push([at(left,z-storey*.13),at(right,z-storey*.13),
+              at(right,z+storey*.27),at(left,z+storey*.27)]);
+          }else lit.push([at(left,z),at(right,z)]);
         }
       }
       strokes(parts,style.windows?'#668694':m[3],.74,style.windows?.76:.72);
+      panes(amberWindows,'#f3bf85');panes(coolWindows,style.light||'#9cd9df');
       neon(lit,style.light||color.ice,1.32);
+      if(detail===0&&style.windows&&height>6&&span>5&&(phase%3===0)){
+        const z=z0+(z1-z0)*.64;
+        line([at(.21,z),at(.49,z)],style.light||'#9ed4dd',1.14);
+      }
     }
     if(detail>0&&style.fins&&span>9){
       const fins=Math.min(style.fins,Math.floor(span/4.5)),parts=[];
@@ -150,6 +175,17 @@ export function painter(group,n,{project,k,si,co,selected}){
       const j=(i+1)%plan.length,a=plan[i],b=plan[j],dx=(b[0]-a[0])*n.w,dy=(b[1]-a[1])*n.h;
       if(dy*si-dx*co<=.0001)continue;
       walls.push({i,j,a,b,sunlight:-dx*.78+dy*.39,depth:(a[0]+b[0])*n.w*si+(a[1]+b[1])*n.h*co});
+    }
+    // Convex walls do not overlap. Batch them by material during camera motion.
+    if(maxDetail===0&&plan.length<=8){
+      for(const sun of [false,true]){
+        const sides=walls.filter(w=>(w.sunlight>0)===sun);
+        if(!sides.length)continue;
+        const d=sides.map(({i,j})=>'M'+[lower[i],lower[j],upper[j],upper[i]].map(v=>coord(point(v))).join('L')+'Z').join('');
+        element('path',{d,fill:paint(m[sun?1:2]),stroke:m[3],'stroke-width':pen*.6,'stroke-linejoin':'round'});
+      }
+      face(upper,style.roof||m[0],style.rim||m[3],style.width||.82);
+      return;
     }
     // The Y-plan is concave. Its front wing must mask the far side after a camera turn.
     if(plan.length>8)walls.sort((a,b)=>a.depth-b.depth);

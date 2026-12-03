@@ -1,0 +1,16 @@
+/* Factory exhaust and the observation mast run independently of camera redraws. */
+svg[data-view="city"] .works-vapour {
+  stroke-dasharray: .43 .57;
+  animation: neo-works-exhaust 4.8s linear infinite;
+}
+svg[data-view="city"] .secondary-vapour {animation-delay:-2.1s}
+svg[data-view="city"] .observation-beacon {animation:neo-observation-light 5.2s ease-in-out infinite}
+svg[data-view="city"]:is([data-life="paused"],[data-life="off"]) :is(.works-vapour,.observation-beacon) {animation-play-state:paused}
+svg[data-view="city"][data-life="reduced"] .works-vapour {animation:none;stroke-dasharray:none}
+svg[data-view="city"][data-life="reduced"] .observation-beacon {animation:none}
+@keyframes neo-works-exhaust {from {stroke-dashoffset:.38} to {stroke-dashoffset:-.62}}
+@keyframes neo-observation-light {0%,100% {opacity:.55} 50% {opacity:1}}
+@media (prefers-reduced-motion:reduce) {
+  svg[data-view="city"] .works-vapour {animation:none;stroke-dasharray:none}
+  svg[data-view="city"] .observation-beacon {animation:none}
+}
