@@ -1,0 +1,31 @@
+.arch-surface .scene:not(.flat), #matrix-source-map .city-viewport {
+  background-color:#10172b;
+  background-image:
+    radial-gradient(ellipse at 16% 12%,#1d334e 0%,transparent 51%),
+    radial-gradient(ellipse at 76% 75%,#302941 0%,transparent 57%),
+    linear-gradient(143deg,#101d30,#151f33 55%,#11192e);
+}
+[data-view="city"] [data-pick-owner] {cursor:pointer}
+.arch-surface .city-landmarks {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0 15px;
+}
+.city-landmarks button, .arch-surface .city-model {
+  background-color:#122034;
+  background-image:radial-gradient(ellipse at 33% 55%,#284453,transparent 70%),linear-gradient(125deg,#151e34,#232a40);
+  color:#e4f0f8;border:1px solid #3c5265;border-radius:6px;
+}
+.arch-surface .city-landmarks button {
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:center;
+  gap:2px;min-width:0;padding:4px 2px 6px;font-size:.69rem;font-weight:600;line-height:1.15;
+}
+.arch-surface .city-landmarks button:hover {border-color:#65c7d1;box-shadow:inset 0 0 0 1px #65c7d1}
+.city-landmarks button svg,.city-landmarks button img {display:block;width:100%;height:43px;object-fit:contain}
+.arch-surface .city-model {display:flex;align-items:center;gap:12px;padding:8px 11px;margin:0 0 12px}
+.arch-surface .city-model>img,.arch-surface .city-model>svg {width:39%;height:94px;object-fit:contain;flex:none}
+.arch-surface .city-model figcaption {min-width:0}
+.arch-surface .city-model figcaption strong,.arch-surface .city-model figcaption small {display:block}
+.arch-surface .city-model figcaption strong {font-size:1.02rem;line-height:1.12;color:#f1f8fb;letter-spacing:-.02em}
+.arch-surface .city-model figcaption small {font-size:.74rem;line-height:1.33;margin-top:5px;color:#b8d2dc}
+@media(min-width:650px) and (max-width:1050px) {
+  .arch-surface .city-landmarks {grid-template-columns:repeat(6,minmax(0,1fr))}
+}

@@ -1,6 +1,7 @@
 import {$,el,act,anchor,dot,icons,types,normalize,takeDialog,selectOptions,fetchJSON} from './common.js?v=city5';
 import {MAIN,OCT,readSheet,diagrams,placeName,bindOccurrence,terminals,edgeDirection} from './source-book.js?v=city5';
-import {SourceScene} from './source-scene.js?v=city5';
+import {SourceScene} from './source-scene.js?v=neoseoul1';
+import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=neoseoul1';
 import {showSources} from './sources.js?v=source4';
 import {editor,localCopy,validateModel} from './editor.js?v=source4';
 import {matrixURL,matrixPage,matrixDestination,currentProfiles,scenarioList} from './role-source.js?v=matrix1';
@@ -80,7 +81,7 @@ async function readHash(){
   type=['cross','service','data'].includes(p.get('type'))?p.get('type'):'';
   routeId=useKey===MAIN&&model.routes.find(r=>r.id===p.get('route'))?.steps.includes(selected)?p.get('route'):'';
   scene.flowMode=['none','focus'].includes(p.get('flows'))?p.get('flows'):'all';
-  if(p.get('focus')==='1'&&(currentPlace()||currentEdge()))scene.focus(currentPlace()||currentEdge());
+  if(p.get('focus')==='1'&&(currentPlace()||currentEdge()))scene.focus(currentPlace()||currentEdge(),view);
   sync(false);
 }
 function writeHash(){
@@ -127,7 +128,7 @@ function pickCell(id,opt={}){
   selected=n?.model||'';cell=id;
   if(!opt.keepRoute)routeId='';
   tab=opt.tab||(e?'flows':'summary');
-  if(opt.focus)scene.focus(n||e);
+  if(opt.focus)scene.focus(n||e,view);
   if(area&&byId.get(selected)?.group!==area)area='';
   hideSearch();sync();
 }
@@ -166,6 +167,18 @@ function overview(panel){
   const h=el('div',null,'inspect-head');h.append(el('div',sheet.oct?'Редакция от 9 октября':'Исходный лист','eyeline'),el('h2',sheet.system?'Граница ГИС ЦАП':sheet.title));
   const body=el('div',null,'panel-body');if(sheet.main){body.append(el('p','За левой границей расположены источники данных, сверху показаны участники и каналы доступа, справа получатели и внешние системы.'));}
   else body.append(el('p',sheets.find(s=>s.id===sheet.key)?.description||sheet.title));
+  if(view==='city'&&sheet.key===MAIN){
+    body.append(el('h3','Ориентиры Нео-Сеула'));
+    const list=el('div',null,'city-landmarks');
+    for(const [id,title] of landmarks){
+      const place=sheet.byId.get(id)||occurrences(id)[0], look=cityAppearance(place);
+      if(!look)continue;
+      const b=act('',()=>pickCell(place.id,{focus:true}));
+      b.title='Приблизить · '+placeName(place);
+      b.append(miniature(look),el('span',title));list.append(b);
+    }
+    body.append(list);
+  }
   if(sheet.frames.length){body.append(el('h3','Области на листе'));const list=el('div',null,'scope-tools');
     sheet.frames.filter(f=>f.frame!=='group'&&f.label).forEach(n=>list.append(regionButton(n)));body.append(list);}
   body.append(act('Открыть каталог объектов',()=>openCatalog(),'text-btn'));
@@ -197,11 +210,17 @@ function renderInspector(){
   for(const [id,title] of allowed){const b=act(title,()=>{tab=id;if(id==='roles')refreshRoles();sync();panel.querySelector('[data-tab="'+id+'"]')?.focus({preventScroll:true});});b.dataset.tab=id;b.setAttribute('aria-pressed',String(id===tab));tabs.append(b);}
   const content=el('div',null,'panel-body');
   if(tab==='summary'){
+    const look=view==='city'&&sheet.key===MAIN&&cityAppearance(place);
+    if(look){
+      const display=el('figure',null,'city-model'),caption=el('figcaption');
+      caption.append(el('strong',look.title));if(look.caption)caption.append(el('small',look.caption));
+      display.append(miniature(look),caption);content.append(display);
+    }
     if(place?.kind==='frame'){
       const inner=sheet.nodes.filter(t=>!t.caption&&t.kind!=='note'&&t.frames.at(-1)?.id===place.id);
       if(inner.length){content.append(el('h3','Непосредственно внутри области'));const list=el('div',null,'scope-tools');for(const t of inner)list.append(regionButton(t));content.append(list);}
     }else if(place){
-      const shape=place.id==='rTouS9m5IaMMF5CkkM4Y-75'?'Запись респондента в СДР':place.kind==='actor'?'Участник':place.kind==='document'?'Носитель или документ':place.kind==='store'?'База данных':place.externalColor?'Внешняя система по легенде':place.kind==='note'?'Подпись на листе':'Объект схемы';
+      const shape=place.id==='rTouS9m5IaMMF5CkkM4Y-75'?'Запись респондента в СДР':place.model==='assistant'?'Сервис ИИ-ассистента':place.kind==='actor'?'Участник':place.kind==='document'?'Носитель или документ':place.kind==='store'?'База данных':place.externalColor?'Внешняя система по легенде':place.kind==='note'?'Подпись на листе':'Объект схемы';
       content.append(el('p',shape,'source-note'));
     }
     if(n){

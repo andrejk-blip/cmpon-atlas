@@ -60,7 +60,7 @@ function matrixMapSource(){
     matrixMap.loading=(async()=>{
       const [book,graphics,,catalogue]=await Promise.all([
         import(new URL('architecture/source-book.js?v=city5',registry)),
-        import(new URL('architecture/source-scene.js?v=city5',registry)),matrixLoadMx(),
+        import(new URL('architecture/source-scene.js?v=neoseoul1',registry)),matrixLoadMx(),
         architectureCatalogue || fetch(new URL('architecture/model.json',registry)).then(r=>{if(!r.ok)throw Error('Недоступен каталог компонентов');return r.json();})
       ]);
       const xml=await book.diagrams();
@@ -170,7 +170,7 @@ function sourceCityView(params){
     '<label>Область листа<select id="matrix-map-zone"><option value="">Весь лист</option></select></label>'+
     '<label>Объект на листе<select id="matrix-map-object"><option value="">Выбрать объект</option></select></label></div>'+
     '<section id="matrix-source-map" class="city-workspace" aria-label="Компонентная схема ЦМПОН">'+
-    '<div class="city-mapbar"><span class="map-caption">3D-город · ГИС ЦАП</span>'+
+    '<div class="city-mapbar"><span class="map-caption">Нео-Сеул · ГИС ЦАП</span>'+
     '<div class="city-controls"><label>Потоки<select id="matrix-map-flows">'+options([['','Все на листе'],['focus','Выбранного объекта'],['off','Скрыты']],p.roads)+'</select></label>'+
     button('left','Повернуть влево','↶')+button('right','Повернуть вправо','↷')+
     button('out','Уменьшить карту','−')+'<output class="city-percent">100%</output>'+button('in','Увеличить карту','+')+

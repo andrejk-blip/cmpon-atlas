@@ -5,10 +5,11 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css?v=5.9.3-arch1"><link rel="stylesheet" href="resources.css?v=nav2">
 <link rel="stylesheet" href="architecture/workspace.css?v=city5">
+<link rel="stylesheet" href="architecture/neoseoul/city.css?v=neoseoul1">
 <script defer src="read-data.js?v=5.9.5"></script><script defer src="navigation.js?v=arch2"></script>
 <script>window.mxLoadResources=false;window.mxLoadStylesheets=false;window.mxForceIncludes=false;window.mxBasePath='./architecture/vendor';</script>
 <script defer src="architecture/vendor/mxgraph-4.2.2.min.js"></script>
-<script type="module" src="architecture/workspace.js?v=city5"></script>
+<script type="module" src="architecture/workspace.js?v=neoseoul1"></script>
 </head><body data-sut-page="architecture">
 <a class="skip" href="#workspace">К рабочей области</a>
 <div class="shell">
@@ -31,7 +32,7 @@
 <button id="zoom-out" aria-label="Отдалить" title="Отдалить"><i data-i="minus"></i></button><output id="zoom-value" aria-label="Масштаб" aria-live="off">100%</output><button id="zoom-in" aria-label="Приблизить" title="Приблизить"><i data-i="plus"></i></button><button id="camera-reset" aria-label="Показать весь лист" title="Весь лист"><i data-i="fit"></i></button><button id="fullscreen" aria-label="Развернуть карту" title="Развернуть карту"><i data-i="expand"></i></button>
 </div></div>
 <div class="map-guidance"><span class="pointer-hint">Перетащите карту для сдвига. Колесо меняет масштаб.</span><span class="touch-hint">Двигайте карту одним пальцем, меняйте масштаб двумя.</span><details class="map-shortcuts"><summary>Управление</summary><div><p>Двойное нажатие приближает выбранное здание. Кнопка «Весь лист» возвращает общий вид.</p><p>Для поворота используйте кнопки со стрелками или тяните правой кнопкой мыши. Стрелки клавиатуры двигают карту, Shift и стрелки влево или вправо поворачивают её.</p><button id="turn" type="button" aria-pressed="false">Вращать перетаскиванием</button></div></details></div>
-<div class="scene-key" aria-label="Обозначения"><span><i class="edge-scope"></i>Граница ГИС ЦАП</span><span><i class="inside-cell"></i>Компонент</span><span><i class="outside-cell"></i>Внешняя система</span><span><i class="data-line"></i>Основной поток</span><span><i class="tech-line"></i>Технический поток</span><details class="building-key" id="building-key"><summary>Силуэты зданий</summary><ul><li>Ступенчатая высотка · аналитика</li><li>Диспетчерская башня с мачтой · мониторинг</li><li>Цех · обработка данных и распознавание</li><li>Павильон · сбор и выдача результатов</li><li>Здание с навесом · личный кабинет</li><li>Проектная мастерская · проектирование</li><li>Две опоры с переходом · шлюз</li><li>Цилиндр · хранилище</li></ul></details></div>
+<div class="scene-key" aria-label="Обозначения"><span><i class="edge-scope"></i>Граница ГИС ЦАП</span><span><i class="inside-cell"></i>Компонент</span><span><i class="outside-cell"></i>Внешняя система</span><span><i class="data-line"></i>Основной поток</span><span><i class="tech-line"></i>Технический поток</span><details class="building-key" id="building-key"><summary>Силуэты Нео-Сеула</summary><ul><li>Вокзал с поездами · распространение данных</li><li>Завод с цехами и трубами · обработка</li><li>Склад с погрузочными воротами · хранение</li><li>Группа зданий на одной площадке · внешняя система</li><li>Ступенчатый шпиль · СДР в защищённом контуре</li><li>Фигурка · участник на исходной схеме</li><li>Высотка · аналитика. Диспетчерская башня · мониторинг</li></ul></details></div>
 <div class="journey"><label for="flow-mode">Потоки</label><select id="flow-mode"><option value="all">Все на листе</option><option value="focus">Выбранного объекта</option><option value="none">Скрыты</option></select><label for="route" id="route-label">Сквозной процесс</label><select id="route"><option value="">Выбрать маршрут</option></select><div id="step-nav" hidden><button id="prev" aria-label="Предыдущий этап">‹</button><span id="step-count"></span><button id="next" aria-label="Следующий этап">›</button></div></div><div id="route-strip" hidden></div>
 </section>
 <aside id="inspector" class="inspector" aria-label="Карточка выбранного объекта"><div class="loading-card">Открывается схема…</div></aside></div>
