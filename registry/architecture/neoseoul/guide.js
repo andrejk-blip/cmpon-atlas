@@ -1,12 +1,14 @@
-import {buildingProfile,drawBuilding,SDR_LANDMARK_ID,SDR_LANDMARK_HEIGHT,landmarkFootprint} from '../city-buildings.js?v=sky1';
+import {buildingProfile,drawBuilding,SDR_LANDMARK_ID,SDR_LANDMARK_HEIGHT,landmarkFootprint} from '../city-buildings.js?v=island1';
+import {NSUD_ID} from './nsud-complex.js?v=island1';
 import {characterFor} from './characters.js?v=neoseoul1';
 
 const names = {
   station:'Вокзал', factory:'Завод', warehouse:'Склад', district:'Внешний мини-город',
-  spire:'Башня СДР', beacon:'Маяк ИИ-ассистента', highrise:'Аналитическая высотка',
+  spire:'Башня СДР', showcase:'Витрина НСУД', beacon:'Маяк ИИ-ассистента', highrise:'Аналитическая высотка',
   watchtower:'Диспетчерская башня', studio:'Проектная мастерская', hall:'Здание личного кабинета', pavilion:'Павильон'
 };
 export const landmarks = [
+  [NSUD_ID,'Витрина НСУД'],
   ['rTouS9m5IaMMF5CkkM4Y-73','Башня СДР'],
   ['rTouS9m5IaMMF5CkkM4Y-110','Вокзал'],
   ['process','Завод'],
@@ -22,7 +24,7 @@ export function cityAppearance(node) {
   const tower=node.id===SDR_LANDMARK_ID;
   const profile=tower?['spire',SDR_LANDMARK_HEIGHT]:buildingProfile(node);
   if (!profile || !names[profile[0]]) return null;
-  const captions={spire:'Бурдж-Халифа в защищённом СДР',station:'Распространение данных',district:'Внешняя информационная система'};
+  const captions={spire:'Башня защищённого контура СДР',showcase:'На фасаде сменяются иллюстративные графики. Нажмите на комплекс, чтобы увидеть вылет.',station:'Распространение данных',district:'Внешняя информационная система'};
   return {title:names[profile[0]], caption:captions[profile[0]], profile, footprint:tower?landmarkFootprint(node):node};
 }
 

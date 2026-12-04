@@ -1,0 +1,277 @@
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("./fonts/plex-sans-cyrillic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("./fonts/plex-sans-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: Manrope;
+  src: url("./fonts/manrope-cyrillic.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+@font-face {
+  font-family: Manrope;
+  src: url("./fonts/manrope-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+.arch-surface,
+#app:has(#matrix-source-map),
+#matrix-source-map,
+#city-inspector,
+.city-filters {
+  --city-type: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+  --city-title-type: Manrope, "Segoe UI", Arial, sans-serif;
+  font-family: var(--city-type);
+  font-kerning: normal;
+}
+
+.arch-surface .intro h1,
+.arch-surface .inspect-head h2,
+.arch-surface .modal-head h2,
+#app:has(#matrix-source-map) .heading h2,
+#city-inspector h2 {
+  font-family: var(--city-title-type);
+  font-weight: 610;
+  line-height: 1.14;
+  letter-spacing: -.032em;
+  overflow-wrap: break-word;
+}
+
+.arch-surface .intro h1,
+#app:has(#matrix-source-map) > .heading h2 {
+  font-size: clamp(1.82rem, 1.25rem + 1.5vw, 2.85rem);
+  line-height: 1.08;
+}
+.arch-surface .inspect-head h2,
+#city-inspector h2 {
+  font-size: clamp(1.28rem, 1.10rem + .48vw, 1.64rem);
+  letter-spacing: -.021em;
+}
+.arch-surface .subtitle,
+#app:has(#matrix-source-map) > .heading p {
+  font-size: 1rem;
+  line-height: 1.48;
+  color: #445969;
+}
+.arch-surface .prototype {
+  font-family: var(--city-type);
+  font-size: .79rem;
+  font-weight: 520;
+  line-height: 1.35;
+  letter-spacing: .012em;
+}
+
+.arch-surface :is(button,input,select,textarea),
+.city-filters :is(input,select),
+#matrix-source-map :is(button,select,output),
+#city-inspector :is(button,select) {
+  font-family: var(--city-type);
+}
+.arch-surface :is(.intro-actions,.controls,.journey,.filterbar) :is(button,select,input),
+.arch-surface .map-heading select,
+#matrix-source-map .city-controls :is(button,select),
+.city-filters select {
+  font-size: .91rem;
+  font-weight: 500;
+  line-height: 1.24;
+}
+.arch-surface .search-wrap input,
+.arch-surface .journey select,
+.city-filters select { font-weight: 450; }
+.arch-surface .map-heading label,
+.arch-surface .journey label,
+.arch-surface .filterbar label,
+#matrix-source-map .city-controls label,
+.city-filters label {
+  font-family: var(--city-type);
+  font-size: .875rem;
+  font-weight: 510;
+  line-height: 1.35;
+}
+.arch-surface .map-guidance,
+.arch-surface .scene-key,
+.arch-surface .model-footer,
+#matrix-source-map .city-status,
+#app:has(#matrix-source-map) .plan-modes {
+  font-family: var(--city-type);
+  font-weight: 430;
+  font-size: .875rem;
+  line-height: 1.42;
+}
+.arch-surface :is(.map-meta,.model-footer),
+#matrix-source-map .city-percent,
+.arch-surface #zoom-value {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.arch-surface .map-meta { font-size: .83rem; }
+.arch-surface .scene .city-screen-action,
+#matrix-source-map .city-screen-action {
+  font: 520 .875rem/1.2 var(--city-type);
+}
+#matrix-source-map .map-caption {
+  font: 600 1.02rem/1.28 var(--city-title-type);
+  letter-spacing: -.016em;
+  text-transform: none;
+}
+.arch-surface #zoom-value,
+#matrix-source-map .city-percent {
+  font: 540 .875rem/1.25 var(--city-type);
+  letter-spacing: 0;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.arch-surface .inspector .panel-body,
+.arch-surface .modal-body,
+#city-inspector .detail p {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.arch-surface .panel-body h3,
+.arch-surface .modal-body h3,
+#city-inspector h3 {
+  font: 600 1.03rem/1.33 var(--city-type);
+  letter-spacing: -.008em;
+}
+.arch-surface .source-path,
+.arch-surface :is(.eyeline,.source-note,.empty-note),
+.arch-surface .panel-body :is(.flow-line small,.detail-row small,.req-snippet),
+#city-inspector :is(.map-source-path,.small),
+#city-inspector .city-relations li small {
+  font: 440 .87rem/1.43 var(--city-type);
+  letter-spacing: 0;
+}
+.arch-surface .source-ref {
+  font-size: .75rem;
+  line-height: 1.42;
+}
+.arch-surface .scope-tools button,
+.arch-surface .source-actions button,
+.arch-surface .panel-body .text-btn,
+#matrix-source-map .city-status button,
+#city-inspector .city-relations a {
+  font: 500 .9rem/1.32 var(--city-type);
+  overflow-wrap: anywhere;
+}
+.arch-surface .scope-tools button,
+.arch-surface .source-actions button { min-height: 32px; }
+.arch-surface .tabs button,
+.arch-surface .focus-object {
+  font: 510 .855rem/1.25 var(--city-type);
+}
+.arch-surface .tabs button[aria-pressed=true] { font-weight: 630; }
+.arch-surface .city-landmarks {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 84px), 1fr));
+  gap: .38rem;
+  margin: .55rem 0 .8rem;
+}
+.arch-surface .city-landmarks button {
+  padding: .25rem .25rem .4rem;
+  font-weight: 530;
+  font-size: .85rem;
+  line-height: 1.18;
+  letter-spacing: 0;
+  overflow-wrap: break-word;
+}
+.arch-surface .city-landmarks > button:is(:hover, :focus-visible) {
+  color: #f3fbff;
+  background: linear-gradient(118deg, #193347, #234354);
+  border-color: #80cacf;
+  box-shadow: inset 0 0 0 1px #80cacf;
+}
+.arch-surface .city-landmarks > button:focus-visible {
+  outline: 2px solid #126770;
+  outline-offset: 2px;
+}
+.arch-surface .city-landmarks > button:active {
+  color: #fff;
+  background: #193444;
+  border-color: #b7ecec;
+}
+.arch-surface .city-landmarks > button:is(:hover, :focus-visible, :active) span { color: inherit; }
+.arch-surface .city-landmarks > button:first-child {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  justify-items: start;
+  text-align: start;
+  column-gap: .55rem;
+  padding: .24rem .65rem;
+}
+.arch-surface .city-landmarks > button:first-child span {
+  font: 600 .97rem/1.26 var(--city-title-type);
+  letter-spacing: -.012em;
+}
+.arch-surface .city-landmarks > button:first-child svg { height: 54px; }
+#matrix-source-map .city-air-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .34rem .5rem;
+  max-width: 100%;
+}
+#matrix-source-map .city-air-actions button { min-height: 34px; }
+.arch-surface .city-model figcaption strong {
+  font: 600 1.02rem/1.25 var(--city-title-type);
+  letter-spacing: -.015em;
+}
+.arch-surface .city-model figcaption small {
+  font-size: .85rem;
+  line-height: 1.35;
+}
+.arch-surface .scene .tip,
+#matrix-source-map .map-tooltip { font: 435 .95rem/1.4 var(--city-type); }
+.arch-surface .scene .tip > small,
+#matrix-source-map .map-tooltip > small { font-size: .81rem; font-weight: 510; }
+.arch-surface .scene .tip > strong,
+#matrix-source-map .map-tooltip > strong {
+  font: 600 1.02rem/1.26 var(--city-type);
+  letter-spacing: -.004em;
+}
+#source-scene[data-view="city"],
+#matrix-source-map .city-svg[data-view="city"],
+#source-scene[data-view="city"] :is([data-map-label] text,.flow-text),
+#matrix-source-map .city-svg[data-view="city"] :is([data-map-label] text,.flow-text) {
+  font-family: var(--city-type);
+  letter-spacing: 0;
+  font-kerning: normal;
+}
+
+@media (max-width: 600px) {
+  .arch-surface .intro .title-row { gap: .4rem .55rem; }
+  .arch-surface .intro-actions button,
+  .arch-surface .controls button,
+  #matrix-source-map .city-controls button { font-size: .875rem; }
+  .arch-surface .scene-key { column-gap: .8rem; row-gap: .25rem; }
+  #matrix-source-map .city-air-actions { gap: .35rem; }
+  #matrix-source-map .city-air-actions button { max-width: 100%; }
+}
+@media (pointer: coarse) {
+  #matrix-source-map .city-air-actions button,
+  .arch-surface .panel-body .text-btn { min-height: 44px; }
+}
+@media (min-width: 650px) and (max-width: 1050px) {
+  .arch-surface .city-landmarks > button:first-child {
+    display: flex;
+    grid-column: auto;
+    text-align: center;
+    padding: .25rem .25rem .4rem;
+  }
+  .arch-surface .city-landmarks > button:first-child svg { height: 43px; }
+  .arch-surface .city-landmarks > button:first-child span { font: inherit; }
+}

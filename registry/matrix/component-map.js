@@ -60,7 +60,7 @@ function matrixMapSource(){
     matrixMap.loading=(async()=>{
       const [book,graphics,controls,,catalogue]=await Promise.all([
         import(new URL('architecture/source-book.js?v=city5',registry)),
-        import(new URL('architecture/source-scene.js?v=sky1',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),matrixLoadMx(),
+        import(new URL('architecture/source-scene.js?v=island1',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),matrixLoadMx(),
         architectureCatalogue || fetch(new URL('architecture/model.json',registry)).then(r=>{if(!r.ok)throw Error('Недоступен каталог компонентов');return r.json();})
       ]);
       const xml=await book.diagrams();
@@ -132,6 +132,7 @@ function matrixMapDetails(p,selected){
     if(!edge.source)free.push(edge.pts[0]);
     if(!edge.target)free.push(edge.pts.at(-1));
     return '<section class="detail"><p class="over">'+(edge.annotation?'Выноска':edge.dashed?'Технический поток':'Основной поток')+'</p><h2>'+esc(flowName(edge))+'</h2><p>'+esc(flowDetail(edge))+'</p>'+
+      (edge.crosses?'<p class="small">Пересекает границу ГИС ЦАП.</p>':'')+
       (free.length?'<p class="small">Конец задан координатами Draw.io · '+free.map(([x,y])=>[x,y].map(v=>+v.toFixed(2)).join(', ')).join(' / ')+'</p>':'')+
       '<div class="chipset">'+links.join('')+geometryLink(edge.id,'flows')+'</div></section>';
   }
@@ -170,13 +171,13 @@ function sourceCityView(params){
     '<label>Область листа<select id="matrix-map-zone"><option value="">Весь лист</option></select></label>'+
     '<label>Объект на листе<select id="matrix-map-object"><option value="">Выбрать объект</option></select></label></div>'+
     '<section id="matrix-source-map" class="city-workspace" aria-label="Компонентная схема ЦМПОН">'+
-    '<div class="city-mapbar"><span class="map-caption">Нео-Сеул · ГИС ЦАП</span>'+
+    '<div class="city-mapbar"><span class="map-caption">ЦМПОН в ГИС ЦАП</span>'+
     '<div class="city-controls"><label>Потоки<select id="matrix-map-flows">'+options([['','Все на листе'],['focus','Выбранного объекта'],['off','Скрыты']],p.roads)+'</select></label>'+
     button('left','Повернуть влево','↶')+button('right','Повернуть вправо','↷')+
     button('out','Уменьшить карту','−')+'<output class="city-percent">100%</output>'+button('in','Увеличить карту','+')+
     button('fit','Показать весь лист','Весь лист')+'<button type="button" class="map-motion" aria-label="Приостановить движение"><span class="motion-glyph" aria-hidden="true"></span></button></div></div>'+
     '<div class="city-viewport"><button class="city-screen-action" type="button" aria-label="На весь экран"><span class="fs-glyph" aria-hidden="true"></span><span class="city-fs-name">На весь экран</span></button><p class="map-loading" role="status">Загружаем компонентную схему…</p><div class="map-tooltip" role="tooltip" hidden></div></div>'+
-    '<div class="city-status">'+(p.role?'<span class="city-role-key">'+roleAvatar(p.role,{size:'city'})+esc(data.roles[p.role].name)+'</span><span><i class="map-dot"></i> Операция по ФТТ &nbsp; <i class="map-diamond"></i> Участие в сценарии</span>':'<span>Граница ГИС ЦАП и вложенные области показаны по исходному листу.</span>')+'</div></section>'+
+    '<div class="city-status">'+(p.role?'<span class="city-role-key">'+roleAvatar(p.role,{size:'city'})+esc(data.roles[p.role].name)+'</span><span><i class="map-dot"></i> Операция по ФТТ &nbsp; <i class="map-diamond"></i> Участие в сценарии</span>':'<span>Край острова обозначает границу ГИС ЦАП. Вложенные контуры выделены на поверхности.</span>')+'</div></section>'+
     '<div id="city-inspector" class="city-info" tabindex="-1"></div>';
 }
 function matrixMapTip(id,x,y){
@@ -318,7 +319,10 @@ async function mountMatrixMap(p){
     host.querySelector('.city-controls:last-child').append(fit);
     if(matrixMap.focusKey===key){matrixMap.focusKey='';focusSelection();}
   }else if(!p.role&&!p.component&&!p.external){
-    const taxi=document.createElement('button');taxi.type='button';taxi.textContent='Рассмотреть аэротакси';
-    taxi.onclick=()=>scene.inspectAirTaxi();host.querySelector('.city-status').append(taxi);
+    const actions=document.createElement('div');actions.className='city-air-actions';
+    for(const [name,look] of [['Рассмотреть аэротакси',()=>scene.inspectAirTaxi()],['Рассмотреть преследователя',()=>scene.inspectAerialFigure()]]){
+      const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=look;actions.append(b);
+    }
+    host.querySelector('.city-status').append(actions);
   }
 }

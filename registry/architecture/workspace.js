@@ -1,8 +1,8 @@
 import {writeCityTip,bindCityScreen,updateMotionControl} from './neoseoul/view-controls.js?v=life1';
 import {$,el,act,anchor,dot,icons,types,normalize,takeDialog,selectOptions,fetchJSON} from './common.js?v=city5';
 import {MAIN,OCT,readSheet,diagrams,placeName,bindOccurrence,terminals,edgeDirection} from './source-book.js?v=city5';
-import {SourceScene} from './source-scene.js?v=sky1';
-import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=sky1';
+import {SourceScene} from './source-scene.js?v=island1';
+import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=island1';
 import {showSources} from './sources.js?v=source4';
 import {editor,localCopy,validateModel} from './editor.js?v=source4';
 import {matrixURL,matrixPage,matrixDestination,currentProfiles,scenarioList} from './role-source.js?v=matrix1';
@@ -170,10 +170,13 @@ function regionButton(n){
 }
 function overview(panel){
   const h=el('div',null,'inspect-head');h.append(el('div',sheet.oct?'Редакция от 9 октября':'Исходный лист','eyeline'),el('h2',sheet.system?'Граница ГИС ЦАП':sheet.title));
-  const body=el('div',null,'panel-body');if(sheet.main){body.append(el('p','За левой границей расположены источники данных, сверху показаны участники и каналы доступа, справа получатели и внешние системы.'));}
+  const body=el('div',null,'panel-body');if(sheet.main){
+    const city=view==='city'&&sheet.key===MAIN;
+    body.append(el('p',city?'Край острова проходит по границе ГИС ЦАП. Витрина НСУД стоит внутри, у правого края. За ним расположены внешние получатели.':'За левой границей расположены источники данных, сверху показаны участники и каналы доступа, справа получатели и внешние системы.'));
+  }
   else body.append(el('p',sheets.find(s=>s.id===sheet.key)?.description||sheet.title));
   if(view==='city'&&sheet.key===MAIN){
-    body.append(el('h3','Ориентиры Нео-Сеула'));
+    body.append(el('h3','Объекты на карте'));
     const list=el('div',null,'city-landmarks');
     for(const [id,title] of landmarks){
       const place=sheet.byId.get(id)||occurrences(id)[0], look=cityAppearance(place);
@@ -182,7 +185,9 @@ function overview(panel){
       b.title='Приблизить · '+placeName(place);
       b.append(miniature(look),el('span',title));list.append(b);
     }
-    body.append(list,act('Рассмотреть аэротакси',()=>scene.inspectAirTaxi(),'text-btn'));
+    const airActions=el('div',null,'city-air-actions');
+    airActions.append(act('Рассмотреть аэротакси',()=>scene.inspectAirTaxi(),'text-btn'),act('Рассмотреть преследователя',()=>scene.inspectAerialFigure(),'text-btn'));
+    body.append(list,airActions);
     const example=sheet.edges.find(e=>e.id==='rTouS9m5IaMMF5CkkM4Y-131');
     if(example)body.append(act('Проследить обмен ЕРН → Контур обработки',()=>{type='';scene.flowMode='focus';pickCell(example.id,{focus:true});},'text-btn'));
   }

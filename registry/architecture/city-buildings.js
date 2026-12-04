@@ -1,5 +1,6 @@
 import {painter,material as M,color as C,cutPlan,ovalPlan} from './neoseoul-geometry.js?v=sky1';
 import {drawSdrSpire} from './neoseoul/sdr-spire.js?v=sky1';
+import {drawNsudComplex,NSUD_ID,NSUD_HEIGHT} from './neoseoul/nsud-complex.js?v=island1';
 
 // A profile changes the depiction of one source occurrence. It never creates a selectable child.
 const profiles={
@@ -32,6 +33,7 @@ function sourceFunction(n){
 }
 export function buildingProfile(n){
   if(n.caption||!['node','store','actor'].includes(n.kind))return undefined;
+  if(n.model==='nsud'&&n.id===NSUD_ID)return ['showcase',NSUD_HEIGHT];
   const fn=sourceFunction(n);
   if(n.kind==='store')return profiles[fn]||profiles.warehouse;
   if(n.kind==='actor')return fn==='assistant'?profiles.assistant:undefined;
@@ -518,6 +520,7 @@ export function drawBuilding(group,n,profile,camera){
   const [kind,top]=profile,fn=sourceFunction(n),p=painter(group,n,camera);
   group.setAttribute('data-building',kind);
   switch(kind){
+    case 'showcase':drawNsudComplex(p,top);break;
     case 'station':station(p,top);break;
     case 'factory':factory(p,top,fn==='gate');break;
     case 'warehouse':warehouse(p,top,fn);break;
