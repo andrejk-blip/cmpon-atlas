@@ -1,4 +1,4 @@
-import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from '../city-buildings.js?v=depth1';
+import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from '../city-buildings.js?v=cutaway1';
 import {NSUD_ID} from './nsud-complex.js?v=island1';
 import {ADDRESS_ID,DATA_SWITCH_ID} from './network-models.js?v=modules1';
 import {ANALYTICS_ID} from './electronic-brain.js?v=life3';

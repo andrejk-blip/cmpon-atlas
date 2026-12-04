@@ -8,6 +8,7 @@ const minus=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const unit=a=>{const m=Math.hypot(...a)||1;return a.map(v=>v/m);};
 const registry=new WeakMap(),models=new Map();let serial=0;
+const personIdPrefix='neo-person-'+(new URL(import.meta.url).searchParams.get('v')||'base')+'-';
 const swatches={coat:['#448f95','#b07c61','#708c6a','#7f7ea1','#667fa0','#c0936f'],
   trousers:['#3b4959','#465361','#514952'],shoes:['#353e47','#574c4a'],skin:['#d4a47f','#ae7c5e','#e4bc96','#9a684e','#c59672'],
   hair:['#39343b','#493c36','#564940','#786658'],accent:['#f0c781','#92d5c6','#cdb0ca']};
@@ -21,9 +22,9 @@ function wardrobe(o){const seed=hash(o.seed),palette={...fixed};let index=seed;
 }
 function shaded(hex,light){const v=parseInt(hex.slice(1),16),amount=[.70,.83,.98,1.10][light];
   return '#'+[v>>16,v>>8&255,v&255].map(n=>Math.round(clamp(n*amount+(light===3?4:0),0,255)).toString(16).padStart(2,'0')).join('');}
-function normalizePose(o,base,level){const pose=o.pose||'stand',moving=['walk','wave','work'].includes(pose),steps=level>=2?28:16;
+function normalizePose(o,base,level){const pose=o.pose||'stand',moving=['walk','run','wave','work'].includes(pose),steps=level>=2?28:16;
   const phase=moving?Math.round((((o.phase||0)%tau+tau)%tau)*steps/tau)%steps:0;
-  const pace=pose==='walk'?Math.round(clamp(o.pace??1,0,1)*5):5;
+  const pace=pose==='walk'||pose==='run'?Math.round(clamp(o.pace??1,0,1)*5):5;
   return {...base,level,pose,phase:phase*tau/steps,pace:pace/5,
     key:[level,pose,phase,pace,base.hairStyle,base.garment,base.accessory,Number(base.child)].join('/')};}
 function modelFor(spec){
@@ -52,37 +53,60 @@ function modelFor(spec){
     const circle=(c,radius)=>Array.from({length:limbSides},(_,i)=>{const a=i*tau/limbSides,cs=Math.cos(a)*radius,sn=Math.sin(a)*radius;return c.map((v,k)=>v+x[k]*cs+y[k]*sn);});
     shell([circle(a,r),circle(b,s)],mat);
   }
+  const trench=spec.garment==='trench',carcoat=spec.garment==='carcoat',longCoat=trench||carcoat;
   if(L===0){
     const sit=spec.pose==='sit',hip=sit?.31:.49,sh=hip+.27;
-    const step=spec.pose==='walk'?Math.sin(spec.phase)*spec.pace:0;
+    const step=spec.pose==='walk'||spec.pose==='run'?Math.sin(spec.phase)*spec.pace*(spec.pose==='run'?1.4:1):0;
     for(const dir of [-1,1]){
       link([dir*.063,(sit?.14:0)+dir*.095*step,.026],[dir*.052,0,hip+.01],.037,.048,'trousers');
       const activelyRaised=spec.pose==='wave'&&dir===1,front=spec.pose==='carry'||spec.pose==='work'&&dir===1;
       link([dir*(activelyRaised?.17:.126),front?.11:-dir*.08*step,activelyRaised?sh+.1:sh-(front?.18:.30)],
         [dir*.108,0,sh-.030],.026,.041,'coat');
     }
+    if(longCoat)solid([[0,-.013,hip-(trench?.245:.145),.162,.109],[0,0,hip+.07,.105,.068]],'coat',4);
     solid([[0,0,hip-.035,.13,.099],[0,0,sh-.025,.15,.095],[0,0,sh,.100,.071]],'coat',4);
     solid([[0,.008,sh+.030,.050,.054],[0,.004,sh+.12,.091,.088],[0,0,sh+.176,.075,.075]],'skin',5);
     solid([[0,-.006,sh+.147,.081,.082],[0,-.008,sh+.214,.050,.052]],spec.hairStyle==='cap'?'accent':spec.hairStyle==='chef'?'white':'hair',5);
     if(models.size>=320)models.delete(models.keys().next().value);models.set(spec.key,faces);return faces;
   }
-  const walk=spec.pose==='walk'?spec.pace:0,sit=spec.pose==='sit',swing=Math.sin(spec.phase)*walk;
-  const bounce=(1-Math.cos(2*spec.phase))*.008*walk,hips=sit?.31:.49;
+  const run=spec.pose==='run',walk=spec.pose==='walk'||run?spec.pace:0,sit=spec.pose==='sit',swing=Math.sin(spec.phase)*walk;
+  const bounce=(1-Math.cos(2*spec.phase))*(run?.025:.008)*walk,hips=sit?.31:.49;
   const shoulder=hips+.277+bounce,headBase=shoulder+.038,child=spec.child;
   const H=child?1.13:1,headZ=z=>headBase+z*H;
   for(const dir of [-1,1]){
     const step=swing*dir,hip=[dir*.055,0,hips+.007],knee=[dir*.060,sit?.175:.009+step*.055+Math.max(0,step)*.045,sit?.275:.250+Math.max(0,step)*.030];
     const foot=[dir*.064,sit?.178:step*.109,.038+Math.max(0,step)*.050];
+    if(run){knee[1]+=.083*Math.max(0,step);knee[2]+=.086*Math.max(0,step);
+      foot[1]+=.057*step;foot[2]+=.105*Math.max(0,-step)+bounce*.75;}
     if(!['dress','skirt'].includes(spec.garment))link(knee,hip,.041,.054,'trousers');
     link(foot,knee,.031,.041,'trousers');
     solid([[foot[0],foot[1]+.015,foot[2]-.033,.039,.065],[foot[0],foot[1]+.021,foot[2]-.014,.044,.071],[foot[0],foot[1]-.006,foot[2]+.025,.032,.043]],'shoes',L?6:4);
   }
   const hem=hips-.027+bounce;
+  if(longCoat){
+    // The hem moves behind the knees, with a raised vent at the center back.
+    const bottom=hips-(trench?.256:.157),sides=L>1?12:8;
+    const skirt=ring(0,-.011,bottom,.150,.100,sides).map(([x,y,z])=>[
+      x,y-Math.abs(swing)*.017,z+Math.abs(swing)*.031*(x*swing<0?1:0)+(y<-.095?.045:0)]);
+    shell([skirt,ring(0,-.003,hips+.010,.111,.080,sides),ring(0,0,hips+.094,.098,.064,sides)],'coat');
+    solid([[0,0,hips+.053,.108,.073],[0,0,hips+.070,.107,.072]],'trousers',sides);
+    if(L>=2){
+      for(const s of [-1,1]){
+        // The storm flaps reach over the shoulders, with a welt pocket below each one.
+        const flap=[[s*.048,-.043,shoulder-.001],[s*.12,-.030,shoulder-.028],[s*.12,.028,shoulder-.032],[s*.046,.044,shoulder-.004]];
+        polygon(s>0?flap:flap.reverse(),'coat');
+        const x=s*.059;
+        polygon([[x-.023,.070,hips-.015],[x-.025,.071,hips],[x+.024,.073,hips+.018],[x+.026,.072,hips+.003]],'trousers');
+      }
+      polygon([[-.016,.071,hips+.071],[.015,.071,hips+.071],[.015,.074,hips+.053],[-.016,.074,hips+.053]],'metal');
+    }
+  }
   if(spec.garment==='dress'||spec.garment==='skirt')solid([[0,.01,hips-.215,.151,.093],[0,0,hips+.06,.090,.061]],spec.garment==='dress'?'coat':'trousers');
   solid([[0,0,hem,.100,.067],[0,0,hips+.095+bounce,.092,.057],[0,.001,shoulder-.040,.132,.066],[0,0,shoulder,.094,.049]],'coat');
   solid([[0,0,shoulder-.004,.037,.036],[0,.001,headBase+.025,.041,.039]],'skin',limbSides);
   for(const sign of [-1,1]){
     const sh=[sign*.111,0,shoulder-.029],el=[sign*.133,-.003-sign*swing*.059,shoulder-.183],hand=[sign*.126,.012-sign*swing*.138,shoulder-.334];
+    if(run){el[1]-=sign*swing*.047;hand[1]+=.090;hand[2]+=.175;}
     if(sit){el[1]=.055;el[2]+= .014;hand[1]=.13;hand[2]=hips+.012;}
     if(spec.pose==='carry'||spec.accessory==='parcel'||spec.accessory==='bouquet'){
       el[0]=sign*.145;el[1]=.045;el[2]=shoulder-.161;hand[0]=sign*.078;hand[1]=.134;hand[2]=shoulder-.171;
@@ -127,6 +151,12 @@ function modelFor(spec){
     polygon([[-.055,.052,shoulder],[-.002,.068,shoulder-.044],[-.026,.061,shoulder-.066],[-.071,.054,shoulder-.021]],'accent');
     polygon([[.002,.068,shoulder-.044],[.055,.052,shoulder],[.066,.054,shoulder-.021],[.025,.064,shoulder-.065]],'accent');
     if(spec.accessory==='badge'){frontPlate(.035,.064,.066,shoulder-.121,shoulder-.083,'white');}
+    if(longCoat&&L>=2){
+      for(const s of [-1,1])for(const offset of [.082,.133]){
+        const x=s*.029;frontPlate(x-.0045,x+.0045,.068,shoulder-offset-.004,shoulder-offset+.004,'metal');
+      }
+      if(spec.accessory==='badge')frontPlate(.039,.060,.067,shoulder-.098,shoulder-.090,'accent');
+    }
   }
   if(spec.garment==='apron'){
     polygon([[-.054,.063,shoulder-.054],[.055,.063,shoulder-.054],[.096,.069,hem-.064],[-.096,.069,hem-.064]],'white');
@@ -193,7 +223,7 @@ function symbolFor(bucket,spec,heading,pitch){
   const angle=az*tau/subdivision,cs=Math.cos(angle),sn=Math.sin(angle),sy=Math.sin(tilt/48),sz=Math.cos(tilt/48);
   const view=[-sn*sz,cs*sz,sy],light=[-.50*cs-.33*sn,-.50*sn+.33*cs,.79];
   const visible=modelFor(spec).filter(f=>dot(f.normal,view)>.0005).map(f=>({face:f,z:dot(f.center,view)})).sort((a,b)=>a.z-b.z);
-  const symbol=el('g'),id='neo-person-'+(++serial);symbol.setAttribute('id',id);symbol.setAttribute('data-person-faces',visible.length);
+  const symbol=el('g'),id=personIdPrefix+(++serial);symbol.setAttribute('id',id);symbol.setAttribute('data-person-faces',visible.length);
   const project=([x,y,z])=>(x*cs+y*sn).toFixed(4)+','+((-x*sn+y*cs)*sy-z*sz).toFixed(4);
   let series=null;
   function flush(){if(!series)return;const path=el('path');path.setAttribute('d',series.d);

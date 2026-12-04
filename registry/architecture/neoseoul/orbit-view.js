@@ -1,7 +1,8 @@
-import {buildingMesh} from './orbit-mesh.js?v=infra1';
-import {orbitSurface} from './orbit-surface.js?v=life3';
-import {islandHull} from './system-island.js?v=depth1';
-import {paintOrbitUndercity} from './undercity.js?v=depth1';
+import {buildingMesh} from './orbit-mesh.js?v=cutaway1';
+import {orbitSurface} from './orbit-surface.js?v=cutaway1';
+import {islandHull} from './system-island.js?v=cutaway1';
+import {accessOccluders} from './access-perimeter.js?v=cutaway1';
+import {paintOrbitUndercity} from './undercity.js?v=cutaway1';
 const ns='http://www.w3.org/2000/svg';
 const group=()=>document.createElementNS(ns,'g');
 // Translation of a horizontal world plane relative to the reference camera.
@@ -22,8 +23,6 @@ function prepareHull(system){
     const faces=[];for(const f of mesh.faces){const pts=f.p.map(screen);let area=0;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];area+=a[0]*b[1]-b[0]*a[1];}if(area>=0)continue;
       const depth=f.p.reduce((s,p)=>s+(p[0]*cam.si+p[1]*cam.co)*cam.sz+p[2]*cam.sy,0)/f.p.length;faces.push({pts,depth,color:f.color});}
     faces.sort((a,b)=>a.depth-b.depth);ctx.lineWidth=.5;for(const f of faces){ctx.beginPath();outline(f.pts);ctx.fillStyle=ctx.strokeStyle=f.color;ctx.fill();ctx.stroke();}
-    const facing=[-cam.co,cam.si,cam.co,-cam.si];for(const g of mesh.girders){if(facing[g.side]<.08)continue;for(const [pts,color] of [[g.seam,'#487987'],[g.slit,g.amber?'#dfa779':'#78a8ae']]){
-        ctx.beginPath();ctx.moveTo(...screen(pts[0]));ctx.lineTo(...screen(pts[1]));ctx.strokeStyle=color;ctx.stroke();}}
     paintOrbitUndercity(ctx,system,cam,elapsedMs);
     ctx.restore();}};
 }
@@ -31,6 +30,7 @@ function covers(parts,cam){
   const result=[];
   for(const part of parts){
     const {n,profile}=part,z=profile?.[1]||part.style?.height||0;
+    if(n.accessPart){result.push(...accessOccluders(n,cam));continue;}
     if(!z)continue;
     const far=n.x+n.w,low=n.y+n.h,foot=[[n.x,n.y],[far,n.y],[far,low],[n.x,low]],corners=foot.map(p=>cam.project(p));
     const crown=profile?.[0]==='spire'?cam.project([n.x+n.w*.50,n.y+n.h*.52],z):null;

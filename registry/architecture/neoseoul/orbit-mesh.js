@@ -1,13 +1,11 @@
+import {facadePainter,gradients,reflectionStrength} from '../neoseoul-geometry.js?v=cutaway1';
 import {brainReading} from './electronic-brain.js?v=life3';
 // A building's drawing routine also emits a small, reusable world-space mesh. No projected
 // vertex is shared between camera poses. Camera movement changes only the view matrix.
-const colors={deck:'#26394a',glassRoof:'#47879a',glassWall:'#286078',glassShade:'#22394e',nightRoof:'#3a4058',
-  steelRoof:'#627984',alloyRoof:'#90aab3',silverRoof:'#a8c9cd',silverWall:'#84adbf',silverShade:'#4d728c',
-  copperRoof:'#875f4e',canopyLight:'#58bdc8',canopyBlue:'#307aa2',glassNight:'#1e4763'};
 const colorCache=new Map();
 function colorCode(value){
   if(!value||value==='none'||value==='transparent')return null;
-  if(value.startsWith('@'))return colors[value.slice(1)]||'#7194a1';
+  if(value.startsWith('@'))return gradients[value.slice(1)]?.[1]||'#7194a1';
   if(value.startsWith('url('))return ['#365467','#557c90','#7ca4ae','#b2ccd0'][Number(value.match(/(\d)\)$/)?.[1])%4]||'#759fae';
   return value;
 }
@@ -32,13 +30,26 @@ function triangles(pts){
   for(let i=1;i<idx.length-1;i++)out.push(idx[0],idx[i],idx[i+1]);return out;
 }
 function geometry(n){
-  const faces=[],lines=[],seen=new Set();
+  const faces=[],lines=[],seen=new Map();
   const world=p=>[n.x+p[0]*n.w,n.y+p[1]*n.h,p[2]||0];
-  function add(points,paint,line=false){
+  function add(points,paint,line=false,support=null,opacity=1){
     const color=colorCode(paint);if(!color||points.length<(line?2:3))return;
-    const keyed=points.map(worldKey);const key=(line?'l':'f')+color+keyed.join(';');if(seen.has(key))return;seen.add(key);
+    const keyed=points.map(worldKey),key=(line?'l':'f')+paint+opacity+';'+keyed.join(';');
+    if(seen.has(key))return seen.get(key);
     const center=[0,0,0];for(const p of points)for(let i=0;i<3;i++)center[i]+=p[i]/points.length;
-    const item={points,color,center};if(!line)item.idx=triangles(points);(line?lines:faces).push(item);
+    const item={points,color,center,support,opacity};seen.set(key,item);
+    if(!line){
+      item.idx=triangles(points);
+      const gloss=paint.startsWith('@')&&reflectionStrength[paint.slice(1)];
+      if(gloss){
+        const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+        for(const p of points)for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],p[i]);hi[i]=Math.max(hi[i],p[i]);}
+        const span=hi.map((v,i)=>v-lo[i]),u=span[0]>=span[1]?0:1,v=span[2]>.01?2:1-u;
+        item.gloss=gloss;
+        item.uv=points.map(p=>.58*(p[u]-lo[u])/(span[u]||1)+.42*(v===2?(hi[v]-p[v]):(p[v]-lo[v]))/(span[v]||1));
+      }
+    }
+    (line?lines:faces).push(item);return item;
   }
   return {faces,lines,world,add};
 }
@@ -58,23 +69,28 @@ function meshPainter(n,mesh,angle,selected=false,elapsedMs=0){
     if(tag==='g'||tag==='defs')return document.createElementNS('http://www.w3.org/2000/svg',tag);
     return noopNode;
   }
-  function face(coords,fill,edge){const pts=coords.map(mesh.world);mesh.add(pts,fill);if(edge)mesh.add([...pts,pts[0]],edge,true);return true;}
-  function strokes(parts,paint){for(const line of parts)mesh.add(line.map(mesh.world),paint,true);}
+  let support=null;
+  function face(coords,fill,edge,width,cull,opacity=1){const pts=coords.map(mesh.world),surface=mesh.add(pts,fill,false,support,opacity);
+    if(edge)mesh.add([...pts,pts[0]],edge,true,support||surface);return surface;}
+  function strokes(parts,paint){for(const line of parts)mesh.add(line.map(mesh.world),paint,true,support);}
+  // Measure detail in the wall's local plane. A facade viewed edge-on in the capture
+  // pose must still carry its windows when it rotates to face the live camera.
+  const facade=facadePainter(n,{point:p=>[p[0]*n.w,p[1]*n.h],k:1,detail:2,
+    strokes,face,neon:strokes,line:(part,paint)=>strokes([part],paint),
+    panes:(quads,paint)=>{for(const quad of quads)face(quad,paint);}});
   function solid(plan,z0,z1,m,style={}){
     const base=plan.map(p=>[...p,z0]),top=plan.map(p=>[...p,z1]);
     for(let i=0;i<plan.length;i++){
       const j=(i+1)%plan.length,a=plan[i],b=plan[j],dx=(b[0]-a[0])*n.w,dy=(b[1]-a[1])*n.h;
-      face([base[i],base[j],top[j],top[i]],m[-dx*.78+dy*.39>0?1:2]);
-      if(style.bands&&Math.hypot(dx,dy)>13&&z1-z0>6){
-        const count=Math.min(5,style.bands),parts=[];for(let f=1;f<=count;f++){const z=z0+(z1-z0)*f/(count+1);parts.push([[...a,z],[...b,z]]);}strokes(parts,style.windows?'#718e9b':m[3]);
-      }
-      if(style.strip)strokes([[top[i],top[j]]],style.strip);
+      support=face([base[i],base[j],top[j],top[i]],m[-dx*.78+dy*.39>0?1:2],m[3]);
+      facade(a,b,z0,z1,m,style,i);support=null;
     }
     face(top,style.roof||m[0],style.rim||m[3]);
   }
   const box=(x0,y0,x1,y1,z0,z1,m,style)=>solid([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],z0,z1,m,style);
   const pavement=(m=['@deck','#263c4b','#101d31','#44617a'])=>solid([[.06,.025],[.94,.025],[.986,.09],[.986,.91],[.94,.975],[.06,.975],[.014,.91],[.014,.09]],0,3.8,m);
-  return {si,co,k,pen,detail:1,orbitMesh:true,realtime:true,selected,elapsedMs,element,point,face,solid,box,pavement,strokes,line:(part,color)=>strokes([part],color),neon:strokes,
+  return {floorLevel(z){mesh.floor=z;},withSurface(face,draw){const saved=support;support=face;try{draw();}finally{support=saved;}},
+    si,co,k,pen,detail:1,orbitMesh:true,realtime:true,selected,elapsedMs,element,point,face,solid,box,pavement,strokes,line:(part,color)=>strokes([part],color),neon:strokes,
     circle:(at,r,fill)=>{if(r>.6){const [x,y,z=0]=at,dx=r/(n.w*k),dy=r/(n.h*k);face([[x-dx,y,z],[x,y-dy,z],[x+dx,y,z],[x,y+dy,z]],fill);}return noopNode;},
     layer:parts=>parts.forEach(part=>part[2]())};
 }
@@ -93,9 +109,21 @@ export function buildingMesh(part,draw,elapsedMs=0){
   }
   known.set(owner,{key,mesh});return mesh;
 }
-export function buffers(parts){
+export function buffers(parts,lighting=false,glazing=null){
   const points=[],lines=[];
-  for(const {mesh,dim} of parts){for(const face of mesh.faces){const rgb=rgba(face.color,dim);for(const index of face.idx)points.push(...face.points[index],...rgb);}
-    for(const line of mesh.lines){const rgb=rgba(line.color,dim);for(let i=1;i<line.points.length;i++){lines.push(...line.points[i-1],...rgb,...line.points[i],...rgb);}}}
+  for(const {mesh,dim} of parts){
+    for(const face of mesh.faces){
+      const rgb=rgba(face.color,dim),blend=glazing&&face.opacity<1,vertices=blend?[]:points;
+      for(const index of face.idx){
+        vertices.push(...face.points[index],...rgb);
+        if(lighting)vertices.push(face.uv?.[index]||0,dim?0:face.gloss||0,face.opacity<1?-face.opacity:face.support?1:0);
+      }
+      if(blend)glazing.push({center:face.center,vertices:new Float32Array(vertices),depth:0});
+    }
+    for(const line of mesh.lines){
+      const rgb=rgba(line.color,dim);
+      for(let i=1;i<line.points.length;i++)lines.push(...line.points[i-1],...rgb,...line.points[i],...rgb);
+    }
+  }
   return [new Float32Array(points),new Float32Array(lines)];
 }

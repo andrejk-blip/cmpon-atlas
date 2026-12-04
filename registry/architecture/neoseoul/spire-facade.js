@@ -97,22 +97,24 @@ function meshFacade(p,wall,level){
   // orbit mesh. The beauty pass can draw thousands of panes as batched paths.
   const at=wall.local;
   if(wall.length<5)return;
-  const floors=wall.length>10?3:2;
-  const bands=[];
-  for(let f=1;f<=floors;f++){
-    const v=f/(floors+1);
-    bands.push([at(.035,v),at(.965,v)]);
-    if(wall.length<9)continue;
-    const bays=Math.min(5,Math.round(wall.length/4.5));
-    for(let i=0;i<bays;i++){
-      const tone=(level*7+wall.edge*3+f*7+i*11)%17;
-      if(tone>6)continue;
-      const l=(i+.10)/bays,r=(i+.81)/bays;
-      p.face([at(l,v+.02),at(r,v+.02),at(r,v+.12),at(l,v+.12)],tone<3?amber:cold);
+  p.withSurface(wall.surface,()=>{
+    const floors=wall.length>10?3:2;
+    const bands=[];
+    for(let f=1;f<=floors;f++){
+      const v=f/(floors+1);
+      bands.push([at(.035,v),at(.965,v)]);
+      if(wall.length<9)continue;
+      const bays=Math.min(5,Math.round(wall.length/4.5));
+      for(let i=0;i<bays;i++){
+        const tone=(level*7+wall.edge*3+f*7+i*11)%17;
+        if(tone>6)continue;
+        const l=(i+.10)/bays,r=(i+.81)/bays;
+        p.face([at(l,v+.02),at(r,v+.02),at(r,v+.12),at(l,v+.12)],tone<3?amber:cold);
+      }
     }
-  }
-  p.strokes(bands,'#40697a');
-  p.strokes([[at(.06,.03),at(.06,.97)]],'#add1d2');
+    p.strokes(bands,'#40697a');
+    p.strokes([[at(.06,.03),at(.06,.97)]],'#add1d2');
+  });
   if(serviceBays.has(level+'/'+wall.edge))cradle(p,null,wall,level);
   const roomFace=wall.edge%6===0||wall.edge%6===4;
   if(roomFace&&(level+Math.floor(wall.edge/6))%3===0)officePeople(p,null,wall,level,(level+Math.floor(wall.edge/4))%3,.16+(level%3)*.10,.13,.86);

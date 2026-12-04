@@ -5,19 +5,22 @@ import {createMonitoringActivity} from './neoseoul/monitor-expeditions.js?v=life
 import {createSdrSkyport,sdrSkyportInspection} from './neoseoul/sdr-skyport.js?v=depth1';
 import {mountSpireLife} from './neoseoul/spire-life.js?v=spirelife1';
 import {attachCityInput} from './neoseoul/city-input.js?v=depth1';
-import {OrbitView} from './neoseoul/orbit-view.js?v=depth1';
+import {OrbitView} from './neoseoul/orbit-view.js?v=cutaway1';
+import {accessZones} from './neoseoul/access-zones.js?v=cutaway1';
+import {accessPerimeterParts,accessOccluders} from './neoseoul/access-perimeter.js?v=cutaway1';
+import {createAccessStaff} from './neoseoul/access-staff.js?v=cutaway1';
 import {createMaintenanceCrews} from './neoseoul/maintenance-crews.js?v=infra1';
-import {undercityInspection} from './neoseoul/undercity.js?v=depth1';
-export {mountCityVisits} from './neoseoul/city-visits.js?v=depth1';
+import {undercityInspection} from './neoseoul/undercity.js?v=cutaway1';
+export {mountCityVisits} from './neoseoul/city-visits.js?v=cutaway1';
 import {createStreetLife} from './neoseoul/street-life.js?v=depth1';
 import {createAirTraffic} from './neoseoul/air-traffic.js?v=port1';
 import {createAerialFigures} from './neoseoul/aerial-figures.js?v=orbit1';
-import {drawSystemIsland} from './neoseoul/system-island.js?v=depth1';
+import {drawSystemIsland,islandHull} from './neoseoul/system-island.js?v=cutaway1';
 import {NSUD_ID} from './neoseoul/nsud-complex.js?v=island1';
 import {createNsudActivity} from './neoseoul/nsud-aviation.js?v=orbit1';
 import {createNightLights,reactionDuration} from './neoseoul/illumination.js?v=sky1';
 import {createTransit} from './neoseoul/transit.js?v=life1';
-import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from './city-buildings.js?v=depth1';
+import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from './city-buildings.js?v=cutaway1';
 import {recordProfile,recordVisualVersion} from './neoseoul/records-complex.js?v=modules1';
 import {ADDRESS_ID,DATA_SWITCH_ID,mountNetworkModels} from './neoseoul/network-models.js?v=modules1';
 import {characterFor} from './neoseoul/characters.js?v=depth1';
@@ -36,6 +39,18 @@ const create=(name,attrs={},text)=>{
   if(text!==undefined)e.textContent=text;
   return e;
 };
+let pavingSerial=0;
+function pavingPattern(defs){
+  const id='city-paving-'+(++pavingSerial);
+  const pattern=create('pattern',{id,patternUnits:'userSpaceOnUse',width:48,height:32});
+  pattern.append(
+    create('path',{d:'M0 0H48M0 8H48M0 16H48M0 24H48M0 0V8M16 0V8M32 0V8M8 8V16M24 8V16M40 8V16M0 16V24M16 16V24M32 16V24M8 24V32M24 24V32M40 24V32',fill:'none',stroke:'#0b1722','stroke-width':.18,opacity:.57}),
+    create('rect',{x:.2,y:.2,width:15.6,height:7.6,fill:'#cfd7c9',opacity:.038}),
+    create('rect',{x:24.2,y:24.2,width:15.6,height:7.6,fill:'#101e2c',opacity:.10})
+  );
+  defs.append(pattern);
+  return 'url(#'+id+')';
+}
 const pt=([x,y])=>x.toFixed(2)+','+y.toFixed(2);
 const points=arr=>arr.map(pt).join(' ');
 const polygon=(root,arr,attrs)=>root.appendChild(create('polygon',{points:points(arr),...attrs}));
@@ -57,6 +72,31 @@ function resolveColor(n){
 }
 function footprint(n,margin=0){
   return [[n.x+margin,n.y+margin],[n.x+n.w-margin,n.y+margin],[n.x+n.w-margin,n.y+n.h-margin],[n.x+margin,n.y+n.h-margin]];
+}
+function spireApproach(base,facade){
+  return {x:base.x+base.w*(facade?.357:.445),y:base.y+base.h*(facade?.647:.864),
+    z:facade?77:5.5,angle:facade?-.12:-1.17,pitch:facade?.53:1.13,width:facade?79:88,height:facade?57:59};
+}
+
+// Fit the actual section, including the lowest shard and the crown of the SDR tower.
+function sectionOverview(sheet){
+  const island=sheet.system,mesh=islandHull(island);
+  const angle=-.38,pitch=.43,co=Math.cos(angle),si=Math.sin(angle),sy=Math.sin(pitch),sz=Math.cos(pitch);
+  const cx=island.x+island.w/2,cy=island.y+island.h/2;
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
+  function extend([x,y,z=0]){
+    const u=(x-cx)*co-(y-cy)*si,v=((x-cx)*si+(y-cy)*co)*sy-z*sz;
+    left=Math.min(left,u);right=Math.max(right,u);top=Math.min(top,v);bottom=Math.max(bottom,v);
+  }
+  for(const face of mesh.faces)for(const vertex of face.p)extend(vertex);
+  for(const n of sheet.nodes){
+    if(!n.inside||n.caption)continue;
+    const landmark=frameBuilding(n),base=landmark?.footprint||cityFootprint(n);
+    const height=landmark?.profile[1]||buildingProfile(n)?.[1];
+    if(height)for(const point of footprint(base))extend([...point,height]);
+  }
+  const u=(left+right)/2,z=-Math.min(island.w,island.h)*.23,v=((top+bottom)/2+z*sz)/sy;
+  return {x:cx+u*co+v*si,y:cy-u*si+v*co,z,angle,pitch,width:right-left,height:bottom-top};
 }
 // Use the projected tower silhouette for flights passing behind its stepped crown.
 function convexOutline(points){
@@ -185,6 +225,9 @@ export class SourceScene{
     this.street=city?createStreetLife(sheet):null;this.air=city?createAirTraffic(sheet):null;
     this.figures=city?createAerialFigures(sheet):null;this.showcase=city?createNsudActivity(sheet):null;
     this.patrol=city?createMonitoringActivity(sheet):null;
+    this.accessStaff=city?createAccessStaff(sheet):null;
+    this.accessParts=city?accessPerimeterParts(sheet):[];
+    this.parcels=city?new Map(accessZones(sheet).map(zone=>[zone.frame.id,zone])):new Map();
     this.crews=city?createMaintenanceCrews(sheet):null;
     this.skyport=city?createSdrSkyport():null;
     this.brainRequest=null;this.motionLayers=[];this.activation=null;
@@ -410,9 +453,7 @@ export class SourceScene{
         this.skyport.inspect(this.elapsedMs,this.paused||this.reducedMotion);
         pose=sdrSkyportInspection(footprint,profile[1]);
       }else{
-        const facade=action==='facade';
-        pose={x:footprint.x+footprint.w*(facade?.357:.445),y:footprint.y+footprint.h*(facade?.647:.864),
-          z:facade?77:5.5,angle:facade?-.12:-1.17,pitch:facade?.53:1.13,width:facade?79:88,height:facade?57:59};
+        pose=spireApproach(footprint,action==='facade');
       }
       this.transition(()=>this.focusDetail(pose),350);
     }
@@ -421,7 +462,12 @@ export class SourceScene{
   inspectVisit(kind,animated=true){
     if(this.view!=='city'||!this.sheet?.main||this.sheet.oct||!this.cameraGeometry())return false;
     let pose;
-    if(['undercity','inner-halls','utility-junction'].includes(kind))pose=undercityInspection(this.sheet.system,kind);
+    if(kind==='island-section'&&this.sheet.system)pose=sectionOverview(this.sheet);
+    else if(kind==='spire-facade'){
+      const tower=this.sheet.byId.get(SDR_LANDMARK_ID);
+      if(tower)pose=spireApproach(frameBuilding(tower).footprint,true);
+    }else if(['undercity','inner-halls','utility-junction'].includes(kind))pose=undercityInspection(this.sheet.system,kind);
+    else if(['secure','gateway','channel','open'].includes(kind))pose=this.accessStaff?.inspection(kind,this.elapsedMs);
     else if(kind==='pedestrians')pose=this.street?.inspection();
     else if(kind==='cargo'||kind==='repair')pose=this.crews?.inspect(kind,this.elapsedMs);
     if(!pose)return false;
@@ -493,11 +539,12 @@ export class SourceScene{
     const surveyFlights=nightCity?create('g',{...decor,'data-city-sky':'survey'}):null;
     const roofTraffic=nightCity?create('g',{...decor,'data-city-sky':'roof'}):null;
     const crews=nightCity?create('g',{...decor,'data-city-ground':'maintenance'}):null;
+    const staff=nightCity?create('g',{...decor,'data-city-ground':'access-staff'}):null;
     const departures=nightCity?create('g',{...decor,'data-city-sky':'departures'}):null;
     root.append(grid,ground,shadows);
     if(reflections)root.append(reflections);
     root.append(pavement,links,buildings,crowd);
-    if(nightCity)root.append(crews,surveyFlights,roofTraffic,airspace,figures,departures);
+    if(nightCity)root.append(crews,staff,surveyFlights,roofTraffic,airspace,figures,departures);
     root.append(traffic,labels);
     const photo=flat&&this.plate&&!this.plate.fallback&&this.flowMode==='all'&&!this.state.filtered;
     if(photo){
@@ -525,7 +572,7 @@ export class SourceScene{
       const box=[w/2-rx,h/2-ry,w/2+rx,h/2+ry];
       keepClear.push({id:null,box});silhouettes.push(box);
     }
-    const maxDetail=this.fastView?0:2;
+    const maxDetail=this.fastView?1:2;
     const overlaps=(a,b)=>a[0]<b[2]&&b[0]<a[2]&&a[1]<b[3]&&b[1]<a[3];
     function nearViewport(foot,topPixels){
       // Include tall scenery, its selection label, and shadows just beyond the viewport.
@@ -569,6 +616,7 @@ export class SourceScene{
       if(!n.label)return;
       candidates.push({n,loc,level,frame,leader});
     }
+    const paving=nightCity?pavingPattern(defs):null;
     for(const n of sheet.frames){
       const a=footprint(n),tint=resolveColor(n),active=n.id===this.pick;
       const fs=n.frame==='system',sub=n.frame!=='group',high=fs?10:4;
@@ -577,9 +625,17 @@ export class SourceScene{
       if(!flat){g.setAttribute('pointer-events','none');g.setAttribute('data-terrain',n.frame);}
       if(!flat&&!islandOutline)for(let i=0;i<4;i++){const j=(i+1)%4;polygon(g,[project(a[i],-high),project(a[j],-high),project(a[j]),project(a[i])],{fill:tone(tint,fs?.32:.23),stroke:tone(tint,.48),'stroke-width':.65});}
       const top=a.map(p=>project(p));
-      const fill=photo?'transparent':islandOutline?'none':flat?fs?'#fbfdfd':'#ebf2f2':fs?'#152b3c':n.frame==='secure'?'#302844':n.frame==='gateway'?'#35303a':n.frame==='channel'?'#173343':n.frame==='open'?'#1c373a':'#223146';
-      polygon(g,top,{fill,'fill-opacity':nightCity&&!fs ? .44 : null,stroke:active?'#e79231':photo?'none':flat?'#62767b':tint,'stroke-width':islandOutline?1.45:fs?2.4:1.05,'stroke-dasharray':!fs&&sub?'6 4':null});
-      if(!photo&&['channel','secure','gateway'].includes(n.frame))polygon(g,top,{fill:'url(#hatch-'+n.frame+')','pointer-events':'none'});
+      const parcel=nightCity&&this.parcels.get(n.id);
+      const withinParcel=nightCity&&!parcel&&n.frames?.some(parent=>this.parcels.has(parent.id));
+      if(parcel)g.setAttribute('data-access-ground',parcel.key);
+      const fill=parcel?parcel.palette.floor:photo?'transparent':islandOutline?'none':flat?fs?'#fbfdfd':'#ebf2f2':fs?'#152b3c':n.frame==='secure'?'#302844':n.frame==='gateway'?'#35303a':n.frame==='channel'?'#173343':n.frame==='open'?'#1c373a':'#223146';
+      polygon(g,top,{fill,'fill-opacity':parcel ? .9 : withinParcel ? .18 : nightCity&&!fs ? .44 : null,stroke:active?'#e79231':photo?'none':flat?'#62767b':parcel?parcel.palette.edge:tint,'stroke-width':islandOutline?1.45:fs?2.4:1.05,'stroke-dasharray':!parcel&&!fs&&sub?'6 4':null});
+      if(parcel){
+        const [tx,ty]=project([n.x,n.y]);
+        const floorMatrix=[co*k,si*cam.sy*k,-si*k,co*cam.sy*k,tx,ty];
+        g.append(create('rect',{width:n.w,height:n.h,fill:paving,transform:'matrix('+floorMatrix.join(' ')+')','pointer-events':'none'}));
+      }
+      if(!photo&&!parcel&&['channel','secure','gateway'].includes(n.frame))polygon(g,top,{fill:'url(#hatch-'+n.frame+')','pointer-events':'none'});
       if(!flat)polyline(g,[...top,top[0]],{stroke:'transparent','stroke-width':7,'pointer-events':'stroke','data-boundary':n.frame});
       if(!photo&&n.label&&(flat||!fs)&&(flat||!currentMain||!frameBuilding(n))){
         const corner=[n.x+Math.min(16,n.w*.035),!flat&&n.frame==='secure'?n.y+n.h-7:n.y+Math.min(15,n.h*.1)];
@@ -622,8 +678,20 @@ export class SourceScene{
       visible.push(model.footprint);
       monuments.set(model.footprint,{owner,profile:model.profile});
     }
+    if(nightCity)visible.push(...this.accessParts);
     visible.sort((a,b)=>depth(a)-depth(b));
     for(const n of visible){
+      if(n.accessPart){
+        const dim=this.state.isDim(sheet.byId.get(n.frameId)),profile=n.profile;
+        orbitParts.push({n,owner:n,profile,dim,selected:false});
+        if(nearViewport(footprint(n).map(p=>project(p)),profile[1]*k*cam.sz)){
+          const fixture=create('g',{...decor,'data-access-part':n.accessPart.type,'data-access-zone':n.accessPart.zone,'data-access-side':n.accessPart.side,opacity:dim?.24:1});
+          buildings.append(fixture);
+          occluders.push(...accessOccluders(n,cam));
+          drawBuilding(fixture,n,profile,{project,k,si,co,selected:false,maxDetail,elapsedMs});
+        }
+        continue;
+      }
       const monument=monuments.get(n);
       if(monument){
         const {owner,profile}=monument,selected=owner.id===this.pick,dim=this.state.isDim(owner);
@@ -852,6 +920,8 @@ export class SourceScene{
         flowSelected:!!activePath,filtered:quiet&&!activePath};
       const crewVisit=this.inspectingFlyer&&['cargo','repair'].includes(this.visitKind);
       this.crews?.mount(crews,cam,crewVisit?{...skyOptions,filtered:false,flowSelected:false}:skyOptions);
+      const staffVisit=this.inspectingFlyer&&['secure','gateway','channel','open'].includes(this.visitKind);
+      this.accessStaff?.mount(staff,cam,staffVisit?{...skyOptions,filtered:false,flowSelected:false}:skyOptions);
       this.air?.mount(airspace,project,k,skyOptions);
       this.figures?.mount(figures,project,k,skyOptions);
       this.showcase?.mount(departures,buildings,cam,skyOptions);
@@ -860,7 +930,7 @@ export class SourceScene{
       const facade=mountSpireLife(buildings,this.elapsedMs,skyOptions);
       const brain=mountBrainActivity(buildings,this.elapsedMs,{...skyOptions,request:this.brainRequest});
       const network=mountNetworkModels(buildings,this.elapsedMs,skyOptions);
-      this.motionLayers=[this.air,this.figures,this.showcase,this.skyport,this.patrol,this.crews,island,lighting,facade,brain,network].filter(Boolean);
+      this.motionLayers=[this.air,this.figures,this.showcase,this.skyport,this.patrol,this.crews,this.accessStaff,island,lighting,facade,brain,network].filter(Boolean);
       lighting.tick(this.elapsedMs);
     }
     if(streetMotion.length){
@@ -878,6 +948,6 @@ export class SourceScene{
     svg.replaceChildren(root);this.renderRoot=root;
     this.orbitView.bind(flat?null:{from:cam,root,buildings,grid,labelLayer:labels,route:links,sheet,nightCity,
       parts:orbitParts,draw:drawBuilding,roles:orbitRoles,labels:orbitLabels,decoration,clock:()=>this.elapsedMs,
-      terrain:[grid,ground,shadows,reflections,pavement].filter(Boolean),shadows,traffic,fleets:[this.street,this.air,this.figures,this.showcase,this.skyport,this.patrol,this.crews]});
+      terrain:[grid,ground,shadows,reflections,pavement].filter(Boolean),shadows,traffic,fleets:[this.street,this.air,this.figures,this.showcase,this.skyport,this.patrol,this.crews,this.accessStaff]});
   }
 }

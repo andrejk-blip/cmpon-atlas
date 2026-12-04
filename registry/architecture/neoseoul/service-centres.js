@@ -103,7 +103,7 @@ function stationSign(p,x,y,index,scheme){
 function divider(p,x,y0,y1){
   p.box(x-.006,y0,x+.006,y1,4.52,8.35,timber);
   const pts=[[x,y0,8.35],[x,y1,8.35],[x,y1,13.5],[x,y0,13.5]];
-  if(!p.orbitMesh)p.face(pts,'#99c9c4',null,0,false,.24);
+  p.face(pts,'@clearGlass',null,0,false,.24);
   p.line([pts[0],pts[3],pts[2],pts[1]],'#7d9e9b',.82);
 }
 function queueBoard(p,roof,accent,updates){
@@ -132,12 +132,12 @@ function queueBoard(p,roof,accent,updates){
   });
 }
 
-// One gateway in a facade of structural glass. The mesh draws the frame and leaves the panes open.
+// A transparent facade surrounds the open entrance and desks.
 function glaze(p,a,b,roof,isDoor){
   const at=(t,z)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,z];
   const segs=isDoor?[[0,.29],[.71,1]]:[[0,1]];
   for(const [l,r] of segs){
-    if(!p.orbitMesh)p.face([at(l,5),at(r,5),at(r,roof-.55),at(l,roof-.55)],'#8adedf',null,0,false,.075);
+    p.face([at(l,5),at(r,5),at(r,roof-.55),at(l,roof-.55)],'@clearGlass',null,0,false,.13);
     p.strokes([[at(l,roof-1.6),at(r,roof-1.6)],[at(l,6.0),at(r,6.0)]],'#86b4bd',.72);
     if(p.detail){
       p.line([at((l+r)*.5,5),at((l+r)*.5,roof-.6)],'#93c6c6',.80);
@@ -155,7 +155,7 @@ function doors(p,roof,updates){
   for(const side of [-1,1]){
     const z=z1-.15, outer=.5+side*.16, inner=.5+side*.014;
     const corners=[at(outer,z0),at(inner,z0),at(inner,z),at(outer,z)];
-    if(p.orbitMesh){p.line([corners[1],corners[2],corners[3]],'#9bcac9',.85);continue;}
+    if(p.orbitMesh){p.face(corners,'@clearGlass',null,0,false,.10);p.line([corners[1],corners[2],corners[3]],'#9bcac9',.85);continue;}
     const pane=p.element('polygon',{points:corners.map(xyz).join(' '),fill:'#a6e2d8','fill-opacity':.10,stroke:'#9fc7bf','stroke-width':p.pen*.75,'pointer-events':'none'});
     if(!p.detail)continue;
     const ax=p.point(corners[1]),bx=p.point(at(inner+side*.10,z0));
@@ -177,6 +177,7 @@ function sign(p,z,accent){
 
 export function drawServiceCentre(p,top,n){
   const variant=serviceType(n),scheme=schemes[variant],floor=4.52,roof=top-3.0;
+  p.floorLevel?.(floor+.07);
   p.pavement();
   p.solid(cutPlan(.047,.07,.950,.933,.045),3.79,floor,stone,{rim:'#dfd6bd'});
   const wallX0=.081,wallX1=.919,wallY0=.135,wallY1=.836;
@@ -236,9 +237,7 @@ export function drawServiceCentre(p,top,n){
   p.box(.056,.18,.09,.838,roof-.9,roof+1.02,scheme.metal);
   p.box(.91,.18,.944,.838,roof-.9,roof+1.02,scheme.metal);
   p.box(.056,.824,.944,.851,roof-.48,roof+.5,scheme.metal);
-  if(!p.orbitMesh){
-    p.face([[.10,.25,roof],[.91,.25,roof],[.91,.804,roof],[.10,.804,roof]],'#a7e8e4',null,0,false,.047);
-  }
+  p.face([[.10,.25,roof],[.91,.25,roof],[.91,.804,roof],[.10,.804,roof]],'@clearGlass',null,0,false,.075);
   if(p.detail){
     const ribs=[.26,.50,.74].map(x=>[[x,.244,roof+.28],[x,.808,roof+.28]]);
     p.strokes(ribs,'#89a5a8',.8,.85);

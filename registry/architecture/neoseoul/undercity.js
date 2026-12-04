@@ -1,42 +1,60 @@
 import {paintSectorWall,paintSectorEquipment} from './undercity-sectors.js?v=depth1';
 import {paintUtilityLayer} from './undercity-utilities.js?v=depth1';
 import {paintUndercityTechnician} from './undercity-workers.js?v=depth1';
-// Cross-sections are painted in the vertical planes of the surveyed perimeter.
-// Local coordinates are distances in units of the shorter side of the island.
+import {sectionPoint,sectionBays} from './island-section.js?v=cutaway1';
+
 const NS='http://www.w3.org/2000/svg',HTML='http://www.w3.org/1999/xhtml';
 const models=new WeakMap(),textures=new Map();
 const floorPlans=[
-  ['repair','server','power','repair','pump','server','power','pump'],
-  ['power','repair','server','pump','repair','power','server','pump'],
-  ['power','repair','server','repair','power','pump','server','repair'],
-  ['pump','server','repair','power','server','repair','pump','power']
+  ['repair','power','server','pump','repair'],
+  ['power','repair','server'],
+  ['server','power','pump','repair','server'],
+  ['pump','server','repair']
+];
+const directions=[
+  [[-1,0],[0,1]],[[0,-1],[-1,0]],[[1,0],[0,-1]],[[0,1],[1,0]]
 ];
 const tau=2*Math.PI;
 const mix=(a,b,t)=>a+(b-a)*t;
 const frac=x=>x-Math.floor(x);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function surfacePoint(s,side,u,inset,down,unit){
-  const t=u*unit,d=inset*unit;
-  if(side===0)return [s.x+s.w-t,s.y+d,-down*unit];
-  if(side===1)return [s.x+s.w-d,s.y+s.h-t,-down*unit];
-  if(side===2)return [s.x+t,s.y+s.h-d,-down*unit];
-  return [s.x+d,s.y+t,-down*unit];
-}
-function plan(s){
-  if(models.has(s))return models.get(s);
-  const unit=Math.min(s.w,s.h),sides=[];
-  for(let side=0;side<4;side++){
-    const length=(side%2?s.h:s.w)/unit,count=Math.max(4,Math.round(length/.20)),bays=[];
-    for(let i=0;i<count;i++){
-      const a=i/count*length+.006,b=(i+1)/count*length-.006;
-      const spill=i===Math.floor(count*.54)||(count>=7&&i===(side%2?1:count-2));
-      bays.push({a,b,side,i,spill,style:floorPlans[side][i%8],
-        phase:frac(i*.427+side*.319),waterEnd:.318+frac(i*.711+side*.37)*.092,
-        suspended:i%4===1,cart:i%3===0});
-    }
-    sides.push({side,length,bays,point:(u,d,h)=>surfacePoint(s,side,u,d,h,unit)});
+const dot=(p,dir)=>p[0]*dir[0]+p[1]*dir[1];
+
+// The break follows the rock. Each machinery hall behind it has its own level
+// foundations and vertical walls, independent of the angle of the fractured face.
+function chamber(system,side,hole,unit){
+  const i=hole.index,span=hole.bottom-hole.top,scale=span/.187;
+  const [along,inward]=directions[side];
+  const rim=hole.outline.map(([u,down])=>sectionPoint(system,side,u,0,down));
+  const tangents=rim.map(p=>dot(p,along)),depths=rim.map(p=>dot(p,inward));
+  const left=Math.min(...tangents),right=Math.max(...tangents);
+  const center=(left+right)*.5,physicalUnit=unit*scale;
+  const phase=frac(i*.427+side*.319);
+  const minDepth=Math.min(...depths),maxDepth=Math.max(...depths);
+  const faceDepth=mix(minDepth,maxDepth,.70)+(.011+.012*phase)*physicalUnit;
+  const a=.2,b=a+(right-left)/physicalUnit;
+  const centerU=(a+b)*.5;
+  const crownZ=-unit*hole.top+.018*physicalUnit;
+  const z0=crownZ-.028*unit;
+  function point(u,d,h){
+    const t=center+(u-centerU)*physicalUnit,n=faceDepth+d*physicalUnit;
+    return [along[0]*t+inward[0]*n,along[1]*t+inward[1]*n,z0-h*physicalUnit];
   }
-  const model={unit,sides};models.set(s,model);return model;
+  const throat=rim.map((p,j)=>point(centerU+.95*(tangents[j]-center)/physicalUnit,0,
+    .110+((crownZ-p[2])/physicalUnit-.110)*.91));
+  const spill=side===2&&i===2||side===0&&i===3;
+  const conduitOnly=i===[1,1,1,2][side];
+  const spillDown=(.086*physicalUnit-z0)/unit;
+  const crest=sectionPoint(system,side,(hole.a+hole.b)*.5,0,spillDown);
+  const lip=Math.min(-.030,(dot(crest,inward)-faceDepth)/physicalUnit-.011);
+  return {a,b,i,side,point,rim,throat,spill,conduitOnly,lip,phase,physicalUnit,style:floorPlans[side][i%floorPlans[side].length],
+    waterEnd:.34+phase*.10,suspended:i===0||i===3,cart:(side+i)%3===1};
+}
+function plan(system){
+  if(models.has(system))return models.get(system);
+  const unit=Math.min(system.w,system.h);
+  const sides=directions.map((_,side)=>sectionBays(system,side).map(hole=>chamber(system,side,hole,unit)));
+  const model={unit,sides};models.set(system,model);return model;
 }
 const gradient=(ctx,x,y,X,Y,stops)=>{const g=ctx.createLinearGradient(x,y,X,Y);for(const [v,c] of stops)g.addColorStop(v,c);return g;};
 function line(c,points,color,width=1){
@@ -61,23 +79,32 @@ function sectorTexture(bay,part){
 function projectLayout(s,cam){
   const model=plan(s),visible=[],bounds=[cam.w,cam.h,0,0];
   const facing=[-cam.co,cam.si,cam.co,-cam.si];
-  for(const side of model.sides){
-    if(facing[side.side]<.065)continue;
-    const screen=(u,d,h)=>{const q=side.point(u,d,h);return cam.project(q,q[2]);};
-    const origin=screen(0,0,0),U=screen(1,0,0),D=screen(0,1,0),H=screen(0,0,1);
-    const ux=U[0]-origin[0],uy=U[1]-origin[1],dx=D[0]-origin[0],dy=D[1]-origin[1],hy=H[1]-origin[1];
-    const at=(u,d,h)=>[origin[0]+u*ux+d*dx,origin[1]+u*uy+d*dy+h*hy];
-    for(const bay of side.bays){
-      const {a,b,spill,waterEnd}=bay;
-      const lo=.018,hi=spill?waterEnd+.022:.224;
-      const xrange=spill?-.055:-.012;
-      const corners=[at(a,xrange,lo),at(b,xrange,lo),at(a,.173,lo),at(b,.173,lo),at(a,xrange,hi),at(b,xrange,hi),at(a,.173,hi),at(b,.173,hi)];
+  const project=p=>cam.project(p,p[2]);
+  for(const [side,bays] of model.sides.entries()){
+    if(facing[side]<.095)continue;
+    for(const bay of bays){
+      const {a,b,point}=bay;
+      const origin=project(point(a,0,0)),U=project(point(a+1,0,0)),D=project(point(a,1,0)),H=project(point(a,0,1));
+      const ux=U[0]-origin[0],uy=U[1]-origin[1],dx=D[0]-origin[0],dy=D[1]-origin[1],hy=H[1]-origin[1];
+      const at=(u,d,h)=>[origin[0]+(u-a)*ux+d*dx,origin[1]+(u-a)*uy+d*dy+h*hy];
+      const rim=bay.rim.map(project),throat=bay.throat.map(project);
+      // A sloping cut becomes self-occluding when viewed from above.
+      if(signedArea(rim)<1.2)continue;
+      const corners=rim.slice();
+      if(bay.spill){
+        const [center,half]=spillDimensions(bay);
+        for(const u of [center-1.6*half,center+1.6*half]){
+          corners.push(at(u,bay.lip-.047,.080),at(u,bay.lip-.07,bay.waterEnd+.024));
+        }
+      }
       const xs=corners.map(v=>v[0]),ys=corners.map(v=>v[1]);
-      const box=[Math.min(...xs)-2,Math.min(...ys)-2,Math.max(...xs)+2,Math.max(...ys)+2];
+      const box=[Math.min(...xs)-4,Math.min(...ys)-4,Math.max(...xs)+4,Math.max(...ys)+4];
       if(box[2]<0||box[0]>cam.w||box[3]<0||box[1]>cam.h)continue;
       for(let j=0;j<4;j++)bounds[j]=(j<2?Math.min:Math.max)(bounds[j],box[j]);
-      const center=side.point((a+b)*.5,0,.1);
-      visible.push({...bay,at,ux,uy,hy,sideLength:side.length,unit:model.unit,depthU:uy*cam.sz/cam.sy,depthD:dy*cam.sz/cam.sy,depthUp:hy*cam.sy/cam.sz,pixels:(b-a)*ux,face:facing[side.side],depth:center[0]*cam.si+center[1]*cam.co});
+      const center=point((a+b)*.5,0,.1);
+      visible.push({...bay,model:bay,rim,throat,at,ux,uy,hy,sideLength:b+.2,unit:bay.physicalUnit,
+        depthU:uy*cam.sz/cam.sy,depthD:dy*cam.sz/cam.sy,depthUp:hy*cam.sy/cam.sz,
+        pixels:(b-a)*ux,face:facing[side],depth:center[0]*cam.si+center[1]*cam.co});
     }
   }
   visible.sort((a,b)=>a.depth-b.depth);
@@ -120,23 +147,23 @@ function truss(c,bay){
   }
 }
 function spillDimensions(bay){
-  const center=(bay.a+bay.b)/2,half=(bay.b-bay.a)*.195;
+  const center=(bay.a+bay.b)/2,half=(bay.b-bay.a)*.125;
   return [center,half];
 }
 function spillway(c,bay){
-  const {at,hy}=bay,[center,half]=spillDimensions(bay),l=center-half,r=center+half;
+  const {at,hy,lip}=bay,[center,half]=spillDimensions(bay),l=center-half,r=center+half;
   const portal=[at(l-.006,.029,.048),at(r+.006,.029,.048),at(r+.006,.029,.101),at(l-.006,.029,.101)];
   poly(c,portal,'#101f2a');
   // Spill controls and the covered upstream conduit connect to a real open trough.
   for(const u of [l,r]){
     poly(c,[at(u-.003,.04,.049),at(u+.003,.04,.049),at(u+.003,.04,.105),at(u-.003,.04,.105)],'#708b94');
-    line(c,[at(u,.029,.082),at(u,-.023,.081),at(u,-.026,.091)],'#8badaf',clamp(hy*.0052,1.2,9));
+    line(c,[at(u,.029,.082),at(u,lip,.081),at(u,lip-.003,.091)],'#8badaf',clamp(hy*.0052,1.2,9));
   }
   for(let i=0;i<6;i++){
     const u=mix(l,r,(i+.5)/6);line(c,[at(u,.025,.052),at(u,.025,.076)],'#647d85',clamp(hy*.0018,.6,3));
   }
-  poly(c,[at(l,.037,.083),at(r,.037,.083),at(r,-.023,.086),at(l,-.023,.086)],'#549ba8');
-  floor(c,bay,l-.012,l-.003,.032,-.026,.079,.011);floor(c,bay,r+.003,r+.012,.032,-.026,.079,.011);
+  poly(c,[at(l,.037,.083),at(r,.037,.083),at(r,lip,.086),at(l,lip,.086)],'#549ba8');
+  floor(c,bay,l-.012,l-.003,.032,lip-.003,.079,.011);floor(c,bay,r+.003,r+.012,.032,lip-.003,.079,.011);
   const upper=[at(l-.007,.018,.048),at(r+.007,.018,.048)];line(c,upper,'#b1aa8d',clamp(hy*.003,.75,5));
 
 }
@@ -198,17 +225,21 @@ function lateralDoor(c,bay,room){
 function passage(c,bay,room,low){
   const {a,b,back,top,bottom}=room,{at,hy}=bay;
   const width=b-a,left=a+width*(bay.i%2?.46:.265),right=left+width*.245;
-  const ceiling=top+.016,floorZ=bottom-.01,far=back+.041;
+  const ceiling=top+.016,floorZ=bottom-.01,far=back+.100;
   const opening=aperture(bay,left,right,back+.0004,ceiling,floorZ);
   c.save();clipFace(c,opening);
   // The farther doorway is offset. Its light and handrail are visible at different angles.
   poly(c,opening,'#0e242e');
   const shift=width*(bay.i%2?-.028:.038),rear=aperture(bay,left+shift,right+shift,far,ceiling+.002,floorZ);
-  poly(c,rear,'#26434e');
+  poly(c,rear,'#415955');
   const doorLeft=left+shift+width*.062,doorRight=right+shift-width*.032;
   poly(c,aperture(bay,doorLeft,doorRight,far-.001,ceiling+.015,floorZ),'#142f39');
   line(c,[at(doorLeft,far-.002,floorZ),at(doorLeft,far-.002,ceiling+.015),at(doorRight,far-.002,ceiling+.015)],'#8eb2a5',clamp(hy*.0016,.6,2.3));
+  const handle=mix(doorLeft,doorRight,.77);
+  line(c,[at(handle,far-.002,floorZ-.052),at(handle,far-.002,floorZ-.042)],'#a5bba8',clamp(hy*.00135,.6,2.4));
+  line(c,[at(doorLeft+.002,far-.002,ceiling+.009),at(doorLeft+(doorRight-doorLeft)*.43,far-.002,ceiling+.009)],'#d6c18a',clamp(hy*.002,.6,3));
   roomShell(c,bay,left,right,back,far,ceiling,floorZ,true,low);
+  poly(c,[at(left,back,ceiling),at(right,back,ceiling),at(right,far,ceiling),at(left,far,ceiling)],'#263b43');
   for(const t of [.22,.55,.81]){
     const d=mix(back,far,t);
     line(c,[at(left,d,ceiling+.007),at(right,d,ceiling+.007)],'#99c9b9',clamp(hy*.0013,.65,2.7));
@@ -277,25 +308,93 @@ function interiorSection(c,bay,low=false){
   const inside=nearJamb===a?a+.003:b-.003;
   poly(c,[at(nearJamb,front,top),at(inside,.013,top),at(inside,.013,bottom),at(nearJamb,front,bottom)],'#637780');
   floor(c,bay,a,b,.012,-.003,top-.004,.005);
-  if(bay.spill)spillway(c,bay);
 }
-function staticPaint(c,layout,low=false){
-  for(const bay of layout.visible){
-    if(bay.face<.105||bay.pixels<7)continue;
-    bay.lowDetail=low;
-    interiorSection(c,bay,low);
-    truss(c,bay);
-    paintUtilityLayer(c,bay,'front');
+
+function signedArea(points){
+  let area=0;
+  for(let i=0;i<points.length;i++){
+    const p=points[i],q=points[(i+1)%points.length];
+    area+=(q[0]-p[0])*(q[1]+p[1]);
+  }
+  return -area/2;
+}
+const tween=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
+function conduitSlice(c,bay){
+  const {a,b,at,hy,pixels}=bay;
+  const u=t=>mix(a,b,t),section=(t,d,h)=>at(u(t),d,h);
+  const wallDir=bay.i%2?1:-1;
+  const mouth=bay.throat,edge=section(.52,0,.175),rear=section(.54,.154,.105);
+  poly(c,mouth,pixels<32?'#1e2d34':gradient(c,...rear,...edge,[[0,'#13232b'],[.76,'#273b3f'],[1,'#344542']]));
+  // The main traverses the fault and turns away, vanishing into the far seam.
+  const path=[
+    [-.18,.026,.148],[.22,.026,.148],[.31,.026,.125],
+    [.48,.026,.125],[.48,.117,.125],[.74,.117,.125],[.79,.138,.101],[1.14,.138,.101]
+  ];
+  const segment=(points,base,light,r)=>{
+    const wire=points.map(([t,d,z])=>section(t,d,z));
+    line(c,wire,'#16262d',clamp(hy*(r+.002),.75,18));
+    line(c,wire,base,clamp(hy*r,.66,16));
+    if(pixels>26)line(c,points.map(([t,d,z])=>section(t,d,z-r*.24)),light,clamp(hy*r*.23,.45,4.4));
+  };
+  const band=(t,d,z,r)=>{
+    const ring=Array.from({length:11},(_,i)=>section(t,d+Math.cos(i*tau/10)*r,z+Math.sin(i*tau/10)*r));
+    line(c,ring,'#9b9f8c',clamp(hy*.00165,.55,2.5));
+  };
+  for(let i=0;i<3;i++){
+    const t=.14+.25*i,z=.065+i*.002;
+    segment([[t,.12,.038],[t,.12,z],[t,.066,z]],'#4d6668','#75878a',.0036);
+  }
+  for(const [i,color] of ['#628788','#8f7154','#485963'].entries()){
+    const dy=.013*i,dz=.009*i;
+    const pipe=path.map(([t,d,z])=>[t+.035*i,d+dy,z-dz]);
+    segment(pipe,color,i===1?'#bd9b73':'#95b3a5',i===2?.0053:.0088);
+    if(pixels>28)for(const t of [.09,.39,.69])band(t+.035*i,t>.5?.117+dy:.026+dy,t<.2?.148-dz:.125-dz,.0062);
+  }
+  for(let i=0;i<3;i++){
+    const cable=[[-.12,.035,.060],[.16,.045,.080+i*.006],[.47,.082,.070+i*.004],[.56,.096,.073+i*.003],[.79,.126,.055],[1.09,.126,.057]];
+    segment(cable,i===1?'#857967':'#52686b','#717f79',.0016);
+  }
+  if(pixels>48){
+    // Separate strands emerge from the torn jacket, with only their upper ends attached.
+    const tip=wallDir>0?.16:.84,z=.082;
+    segment([[tip-.20*wallDir,.012,.066],[tip,.010,z]],'#69747a','#a4a79a',.007);
+    for(let i=0;i<3;i++)
+      segment([[tip,.010,z+.0015*i],[tip+.024*wallDir,.009,z+.004*i],[tip+(.038+.009*i)*wallDir,.005,z+.018+.008*i]],
+        i===1?'#a78e68':'#839195','#84948e',.00145);
   }
 }
+// Angular reveals turn from the fractured strata into the horizontal tunnel. A
+// cross-section seen edge-on closes naturally as this collar covers the chamber.
+function rockReveal(c,bay){
+  const {rim,throat,pixels}=bay;
+  poly(c,rim,'#13232e');
+  for(let i=0;i<rim.length;i++){
+    const j=(i+1)%rim.length,p=rim[i],q=rim[j],r=throat[j],s=throat[i];
+    if(signedArea([p,q,r,s])<=.02)continue;
+    const rise=q[1]-p[1],run=q[0]-p[0];
+    const colors=run>Math.abs(rise)?['#26353d','#1b2b35','#35454b']:
+      run< -Math.abs(rise)?['#394c53','#273942','#4b5c5e']:['#30424d','#24353e','#405158'];
+    poly(c,[p,q,r,s],colors[0]);
+    const tip=tween(p,r,.43+.13*Math.sin(i+bay.i));
+    poly(c,[q,r,tip],colors[1]);
+    if(pixels<36)continue;
+    const x=tween(p,s,.18),y=tween(q,r,.25),m=tween(x,y,.58);
+    line(c,[x,m,tween(m,r,.21)],colors[2],clamp(bay.hy*.00115,.52,1.9));
+    if(i%3===0)poly(c,[tween(p,s,.06),tween(p,q,.32),tween(p,s,.24)],colors[2]);
+  }
+}
+function clipRoom(c,bay){
+  clipFace(c,bay.rim);
+  clipFace(c,bay.throat);
+}
 function runoff(c,bay,time,movingCamera=false){
-  const {at,waterEnd,hy,pixels,phase}=bay,[center,half]=spillDimensions(bay);
+  const {at,waterEnd,hy,pixels,phase,lip}=bay,[center,half]=spillDimensions(bay);
   const head=.086,t=time/1000+phase*6;
   // Gravity accelerates the stream. The horizontal velocity falls off, so the
   // sheet bends over its lip before the water hangs free below the rock.
   function drop(u,y){
     const gust=y*(.029*Math.sin(9*y-t*1.1+u*3)+.020*Math.sin(17*y-t*.7-u*4));
-    return at(center+half*(u*(1+.17*y)+gust),-.023-.021*(1-Math.exp(-7*y))-.003*y*Math.sin(8*y-t+u),head+(waterEnd-head)*y);
+    return at(center+half*(u*(1+.17*y)+gust),lip-.021*(1-Math.exp(-7*y))-.003*y*Math.sin(8*y-t+u),head+(waterEnd-head)*y);
   }
   const l=drop(0,0),bottom=drop(0,1);
   const water=gradient(c,l[0],l[1],l[0],bottom[1],[[0,'rgba(151,220,223,.93)'],[.11,'rgba(66,152,170,.82)'],[.56,'rgba(87,161,182,.63)'],[.83,'rgba(136,206,210,.32)'],[.97,'rgba(139,210,217,.07)'],[1,'rgba(148,217,225,0)']]);
@@ -326,7 +425,7 @@ function runoff(c,bay,time,movingCamera=false){
   if(pixels>24&&!movingCamera){
     // Ripples travel down the feed trough, visibly turning over the leading edge.
     for(let i=0;i<4;i++){
-      const progress=frac(t*.51+phase+i*.25),d=mix(.026,-.023,progress);
+      const progress=frac(t*.51+phase+i*.25),d=mix(.026,lip,progress);
       const u=center+half*(i%2?.13:-.64);line(c,[at(u,d,.084),at(u+half*.5,d-.001,.0845)],'#99d8d5',clamp(hy*.001,.55,2.2));
     }
     if(pixels>50){
@@ -378,102 +477,100 @@ function crew(c,bay,time){
     }
   }
 }
-function livePaint(c,layout,time){
-  for(const bay of layout.visible){
-    if(bay.spill)runoff(c,bay,time);
-    else crew(c,bay,time);
+function paintActivity(c,bay,time,moving=false){
+  if(bay.spill){
+    runoff(c,bay,time,moving);
+  }else if(!bay.conduitOnly&&bay.pixels>(moving?70:44)){
+    c.save();clipRoom(c,bay);crew(c,bay,time);c.restore();
   }
 }
+function livePaint(c,layout,time){
+  for(const bay of layout.visible)paintActivity(c,bay,time);
+}
 
-// Distant cutaways share three cached elevations, painted in three distinct world planes.
-// A single facade never replaces a room while orbiting. The reveal and floor between
-// the outer opening and the back wall still change shape with camera yaw and pitch.
+// Distant rooms keep three independent image planes. Textures are built once
+// per cavern; their anchor and orientation still follow that cavern in an orbit.
 const planeTextures=new WeakMap();
 const planeInset={rear:.111,middle:.052,front:.001};
-function getPlane(side,model,layer){
-  let cache=planeTextures.get(side);if(!cache){cache=new Map();planeTextures.set(side,cache);}
+function getPlane(bay,layer){
+  const item=bay.model;
+  let cache=planeTextures.get(item);if(!cache){cache=new Map();planeTextures.set(item,cache);}
   if(cache.has(layer))return cache.get(layer);
-  const W=Math.round(side.length*620),H=124,top=.018,bottom=.218;
+  const {a,b,i}=item,w=b-a,top=.010,bottom=.215;
+  const W=Math.max(50,Math.round(w*550)),H=118;
   const image=typeof OffscreenCanvas==='function'?new OffscreenCanvas(W,H):document.createElement('canvas');
   image.width=W;image.height=H;
   const c=image.getContext('2d');if(!c)return null;
-  const ux=W/side.length,hy=H/(bottom-top),inset=planeInset[layer];
-  for(const item of side.bays){
-    const {a,b,i}=item,w=b-a,wallTop=.028+.004*(i%3),floorZ=.151+item.phase*.013;
-    const bay={...item,hy,ux,uy:0,pixels:w*ux,face:1,lowDetail:true,sideLength:side.length,unit:model.unit,
-      at:(u,d,h)=>[u*ux,(h-top-.12*(d-inset))*hy]};
-    if(layer==='rear'){
-      const tex=sectorTexture(bay,'wall');if(tex)textureFace(c,bay,a+.0035,b-.0035,inset,wallTop,floorZ,tex);
-      // Small repeated frames read as a passage even at overview resolution.
-      passage(c,bay,{a:a+.0035,b:b-.0035,top:wallTop,bottom:floorZ,back:inset},true);
-    }else if(layer==='middle'){
-      const l=a+w*(i%2?.16:.025),r=Math.min(b-.004,l+w*.75),tex=sectorTexture(bay,'equipment');
-      if(tex)textureFace(c,bay,l,r,inset,wallTop+.012,floorZ-.002,tex);
-    }else{
-      truss(c,bay);
-      const pier=mix(a,b,i%2?.30:.68),end=i%2?a:b;
-      floor(c,bay,Math.min(pier,end),Math.max(pier,end),.043,.009,.113,.004);
-      line(c,[bay.at(pier,.009,.103),bay.at(end,.009,.103)],'#b9ab81',1.2);
-    }
-    paintUtilityLayer(c,bay,layer);
+  const ux=W/w,hy=H/(bottom-top),inset=planeInset[layer];
+  const flat={...item,hy,ux,uy:0,pixels:W,face:1,lowDetail:true,sideLength:b+.2,
+    at:(u,d,h)=>[(u-a)*ux,(h-top-.12*(d-inset))*hy]};
+  const wallTop=.028+.004*(i%3),floorZ=.151+item.phase*.013;
+  if(layer==='rear'){
+    const tex=sectorTexture(flat,'wall');if(tex)textureFace(c,flat,a+.0035,b-.0035,inset,wallTop,floorZ,tex);
+    passage(c,flat,{a:a+.0035,b:b-.0035,top:wallTop,bottom:floorZ,back:inset},true);
+  }else if(layer==='middle'){
+    const l=a+w*(i%2?.16:.025),r=Math.min(b-.004,l+w*.75),tex=sectorTexture(flat,'equipment');
+    if(tex)textureFace(c,flat,l,r,inset,wallTop+.012,floorZ-.002,tex);
+  }else{
+    truss(c,flat);
+    const pier=mix(a,b,i%2?.30:.68),end=i%2?a:b;
+    floor(c,flat,Math.min(pier,end),Math.max(pier,end),.043,.009,.113,.004);
+    line(c,[flat.at(pier,.009,.103),flat.at(end,.009,.103)],'#b9ab81',1.2);
   }
+  paintUtilityLayer(c,flat,layer);
   cache.set(layer,image);return image;
 }
-function pathPoints(c,points){c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);c.closePath();}
-function distantSide(c,side,model,bays){
-  const ref=bays[0];
+function distantChamber(c,bay){
+  const {a,b,i,at,phase}=bay,top=.028+.004*(i%3),bottom=.151+phase*.013;
   function plane(layer){
-    const image=getPlane(side,model,layer);if(!image)return;
-    const origin=ref.at(0,planeInset[layer],.018),w=side.length;
-    c.save();c.transform(w*ref.ux,w*ref.uy,0,.2*ref.hy,...origin);c.drawImage(image,0,0,1,1);c.restore();
+    const image=getPlane(bay,layer);
+    if(image)textureFace(c,bay,a,b,planeInset[layer],.010,.215,image);
   }
-  c.save();c.beginPath();
-  for(const bay of bays){
-    const top=.028+.004*(bay.i%3),bottom=.151+bay.phase*.013;
-    pathPoints(c,aperture(bay,bay.a+.0035,bay.b-.0035,.002,top,bottom));
-  }
-  c.fillStyle='#182d37';c.fill();c.clip();plane('rear');
-  for(const bay of bays){
-    const a=bay.a+.0035,b=bay.b-.0035,top=.028+.004*(bay.i%3),bottom=.151+bay.phase*.013,{at}=bay;
-    poly(c,[at(a,.002,bottom),at(a,.111,bottom),at(b,.111,bottom),at(b,.002,bottom)],'#3c525a');
-    const u=at(a,.111,top)[0]>at(a,.002,top)[0]?a:b;
-    poly(c,[at(u,.002,top),at(u,.111,top),at(u,.111,bottom),at(u,.002,bottom)],'#2e454f');
-    const x=mix(a,b,.48);line(c,[at(x,.002,bottom),at(x,.111,bottom)],'#617479',.65);
-  }
+  c.save();
+  const opening=aperture(bay,a+.0035,b-.0035,.002,top,bottom);
+  clipFace(c,opening);poly(c,opening,'#182d37');plane('rear');
+  poly(c,[at(a,.002,bottom),at(a,.111,bottom),at(b,.111,bottom),at(b,.002,bottom)],'#3c525a');
+  const u=at(a,.111,top)[0]>at(a,.002,top)[0]?a:b;
+  poly(c,[at(u,.002,top),at(u,.111,top),at(u,.111,bottom),at(u,.002,bottom)],'#2e454f');
   plane('middle');c.restore();plane('front');
-  for(const bay of bays)if(bay.spill)spillway(c,bay);
 }
-function architecturePaint(c,layout,s,moving=false){
-  const model=plan(s),groups=new Map();
+function architecturePaint(c,layout,moving=false){
   for(const bay of layout.visible){
-    if(bay.face<.105||bay.pixels<7)continue;
-    const list=groups.get(bay.side)||[];list.push(bay);groups.set(bay.side,list);
-  }
-  for(const [side,bays] of groups){
-    if(bays[0].pixels<86){distantSide(c,model.sides[side],model,bays);continue;}
-    staticPaint(c,{visible:bays},moving);
+    if(bay.pixels<4)continue;
+    c.save();clipFace(c,bay.rim);
+    rockReveal(c,bay);
+    c.save();clipFace(c,bay.throat);
+    if(bay.conduitOnly){
+      conduitSlice(c,bay);
+    }else if(bay.pixels<83){
+      distantChamber(c,bay);
+    }else{
+      bay.lowDetail=moving;
+      interiorSection(c,bay,moving);
+      truss(c,bay);
+      paintUtilityLayer(c,bay,'front');
+    }
+    c.restore();c.restore();
+    // The outlet is a physical flume from the machinery face out to the break.
+    if(bay.spill){c.save();clipFace(c,bay.rim);spillway(c,bay);c.restore();}
   }
 }
-
-// The same portals clip the three depth planes at rest and during a camera gesture.
 export function paintOrbitUndercity(ctx,system,cam,elapsedMs=0){
   const layout=projectLayout(system,cam);ctx.save();
-  architecturePaint(ctx,layout,system,true);
-  for(const bay of layout.visible){
-    if(bay.spill)runoff(ctx,bay,elapsedMs,true);else if(bay.pixels>84)crew(ctx,bay,elapsedMs);
-  }
+  architecturePaint(ctx,layout,true);
+  for(const bay of layout.visible)paintActivity(ctx,bay,elapsedMs,true);
   ctx.restore();
 }
 export function undercityInspection(system,view='undercity'){
-  const {sides,unit}=plan(system),side=sides[2],waterIndex=Math.floor(side.bays.length*.54);
-  const views={
-    'inner-halls':{index:waterIndex-2,u:.88,d:.049,z:.088,angle:.38,pitch:.375,width:.34,height:.19},
-    'utility-junction':{index:waterIndex+1,u:.52,d:.048,z:.132,angle:-.39,pitch:.42,width:.32,height:.194},
-    undercity:{index:waterIndex,u:.5,d:-.012,z:.18,angle:-.25,pitch:.49,width:.66,height:.385}
+  const {sides,unit}=plan(system),side=sides[2];
+  const poses={
+    'inner-halls':{index:0,u:.54,d:.021,z:.101,angle:.24,pitch:.25,width:.32,height:.175},
+    'utility-junction':{index:3,u:.50,d:.015,z:.133,angle:-.25,pitch:.255,width:.31,height:.177},
+    undercity:{index:2,u:.50,d:-.045,z:.164,angle:-.21,pitch:.34,width:.55,height:.33}
   };
-  const pose=views[view]||views.undercity,bay=side.bays[clamp(pose.index,0,side.bays.length-1)];
-  const [x,y,z]=side.point(mix(bay.a,bay.b,pose.u),pose.d,pose.z);
-  return {x,y,z,angle:pose.angle,pitch:pose.pitch,width:pose.width*unit,height:pose.height*unit};
+  const pose=poses[view]||poses.undercity,bay=side[pose.index]||sides[1].at(-1);
+  const [x,y,z]=bay.point(mix(bay.a,bay.b,pose.u),pose.d,pose.z);
+  return {x,y,z,angle:pose.angle+(bay.side===1?Math.PI/2:0),pitch:pose.pitch,width:pose.width*unit,height:pose.height*unit};
 }
 
 export function mountUndercity(hull,system,cam,{elapsedMs,paused,reducedMotion,fastView}){
@@ -490,8 +587,8 @@ export function mountUndercity(hull,system,cam,{elapsedMs,paused,reducedMotion,f
     const c=el.getContext('2d');if(!c)return null;c.setTransform(ratio,0,0,ratio,-x*ratio,-y*ratio);return c;
   }
   const base=canvasLayer();if(!base){host.remove();return null;}
-  architecturePaint(base,layout,system,fastView);
-  const animate=!fastView&&!paused&&!reducedMotion&&layout.visible.some(b=>b.spill||b.pixels>44);
+  architecturePaint(base,layout,fastView);
+  const animate=!fastView&&!paused&&!reducedMotion&&layout.visible.some(b=>b.spill||!b.conduitOnly&&b.pixels>44);
   if(!animate){livePaint(base,layout,elapsedMs);return null;}
   const live=canvasLayer();if(!live){livePaint(base,layout,elapsedMs);return null;}
   let last=-1;

@@ -1,7 +1,8 @@
-import {painter,material as M,color as C,cutPlan,ovalPlan} from './neoseoul-geometry.js?v=sky1';
+import {painter,material as M,color as C,cutPlan,ovalPlan} from './neoseoul-geometry.js?v=cutaway1';
+import {drawAccessPerimeter} from './neoseoul/access-perimeter.js?v=cutaway1';
 import {ANALYTICS_ID,ANALYTICS_HEIGHT,drawElectronicBrain} from './neoseoul/electronic-brain.js?v=life3';
 import {MONITORING_ID,MONITORING_HEIGHT,drawMonitoringHub} from './neoseoul/monitor-hub.js?v=life3';
-import {drawSdrSpire} from './neoseoul/sdr-spire.js?v=depth1';
+import {drawSdrSpire} from './neoseoul/sdr-spire.js?v=cutaway1';
 import {drawNsudComplex,NSUD_ID,NSUD_HEIGHT} from './neoseoul/nsud-complex.js?v=island1';
 
 import {neighborhoodProfile} from './neoseoul/city-places.js?v=infra1';
@@ -12,7 +13,7 @@ import {drawRespondentMarket} from './neoseoul/respondent-market.js?v=depth1';
 import {drawProcessingWorks} from './neoseoul/processing-works.js?v=streets1';
 import {drawHouseholds,drawFamilyRegistry} from './neoseoul/family-districts.js?v=depth1';
 import {drawMobileTower,drawPaperClipboard} from './neoseoul/channel-landmarks.js?v=streets1';
-import {drawServiceCentre} from './neoseoul/service-centres.js?v=depth1';
+import {drawServiceCentre} from './neoseoul/service-centres.js?v=cutaway1';
 import {recordProfile,drawRecords} from './neoseoul/records-complex.js?v=modules1';
 import {ADDRESS_ID,ADDRESS_HEIGHT,DATA_SWITCH_ID,DATA_SWITCH_HEIGHT,addressDistrictFootprint,drawAddressDistrict,drawDataSwitch} from './neoseoul/network-models.js?v=modules1';
 
@@ -461,6 +462,7 @@ export function drawBuilding(group,n,profile,camera){
   if(kind==='electronic-brain')p.brainRequest=camera.brainRequest;
   group.setAttribute('data-building',kind);
   switch(kind){
+    case 'access-perimeter':drawAccessPerimeter(p,n);break;
     case 'catalogue':case 'schedule':drawRecords(p,n,kind,camera.selected);break;
     case 'address-district':drawAddressDistrict(p,top);break;
     case 'data-switch':drawDataSwitch(p,top);break;
