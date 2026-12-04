@@ -1,3 +1,4 @@
+import {mountUndercity} from './undercity.js?v=under1';
 // The upper rim is the four surveyed corners of the system, at the same elevation
 // as its buildings. All of the sculpted material is below, and inside, that rim.
 const NS='http://www.w3.org/2000/svg';
@@ -207,8 +208,8 @@ function makeDeck(parent,s,cam,id,still,quiet,fast){
 export function drawSystemIsland(parent,system,cam,{elapsedMs=0,paused=false,reducedMotion=false,fastView=false,quiet=false}={}){
   if(!system||!(system.w>0&&system.h>0)||!cam||!(cam.k>0))return dormant;
   const mesh=islandHull(system),screen=p=>cam.project(p,p[2]);
-  const top=mesh.corners.map(screen),below=mesh.corners.map(p=>cam.project(p,-mesh.unit*.34));
-  if(!visibleBox([...top,...below],cam.w,cam.h)){
+  const top=mesh.corners.map(screen),below=mesh.corners.map(p=>cam.project(p,-mesh.unit*.49));
+  if(!visibleBox([...top,...below],cam.w,cam.h,mesh.unit*cam.k*.06+3)){
     // Keep a light, world-anchored grid for an island entering the viewport during a drag.
     return makeDeck(parent,system,cam,'system-island-'+(++sequence),{time:elapsedMs,frozen:true},quiet,true);
   }
@@ -250,6 +251,9 @@ export function drawSystemIsland(parent,system,cam,{elapsedMs=0,paused=false,red
   ]){
     if(segments[name])add(hull,'path',{d:segments[name],fill:'none',stroke:color,'stroke-opacity':alpha,'stroke-width':width});
   }
-  if(!deckOnScreen(top,cam.w,cam.h))return makeDeck(root,system,cam,id,{time:elapsedMs,frozen:true},quiet,true);
-  return makeDeck(root,system,cam,id,{time:elapsedMs,frozen:paused||reducedMotion},quiet,fastView);
+  const under=mountUndercity(hull,system,cam,{elapsedMs,paused,reducedMotion,fastView});
+  const deckVisible=deckOnScreen(top,cam.w,cam.h);
+  const deck=makeDeck(root,system,cam,id,{time:elapsedMs,frozen:paused||reducedMotion||!deckVisible},quiet,fastView||!deckVisible);
+  if(!under)return deck;
+  return {moving:true,tick(time){under.tick(time);if(deck.moving)deck.tick(time);}};
 }

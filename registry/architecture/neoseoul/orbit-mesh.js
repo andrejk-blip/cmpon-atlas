@@ -82,7 +82,7 @@ const known=new WeakMap();
 export function buildingMesh(part,draw,elapsedMs=0){
   const {n,owner,profile,style,selected}=part;
   const kind=profile?.[0]||'box';
-  const phase=kind==='address-district'?Math.floor(elapsedMs/355):kind==='electronic-brain'?brainReading(elapsedMs,part.brainRequest):'';
+  const phase=kind==='address-district'?Math.floor(elapsedMs/355):kind==='electronic-brain'?brainReading(elapsedMs,part.brainRequest):kind==='navigation-globe'?Math.floor(elapsedMs/1400):'';
   const key=kind+(selected?'*':'')+(part.version||'')+phase;
   const cached=known.get(owner);if(cached&&cached.key===key)return cached.mesh;
   const mesh=geometry(n);

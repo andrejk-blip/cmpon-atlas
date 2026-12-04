@@ -6,7 +6,18 @@ export const FAMILY_CELLS='MjGOwNdFPr1vsU2m5obp-8';
 export const MOBILE_DEVICE='d18SSjL6e1AbpBjwYEWA-21';
 export const PAPER='d18SSjL6e1AbpBjwYEWA-20';
 
+export const CARTOGRAPHY='lQNlCDyUNvxN0_5wOm4k-1';
+export const MATCHING='MjGOwNdFPr1vsU2m5obp-4';
+export const POPULATION='MjGOwNdFPr1vsU2m5obp-13';
+export const AGRICULTURAL_POPULATION='TZLa1VwMtRhD4TXfVJar-137';
+export const APPROVALS='TZLa1VwMtRhD4TXfVJar-71';
+
 const places=new Map([
+  [CARTOGRAPHY,['navigation-globe',54,'Модуль картографической основы']],
+  [MATCHING,['address-matching',32,'Модуль сопоставления адресов']],
+  [POPULATION,['population-sets',42,'Генеральная и выборочные совокупности']],
+  [AGRICULTURAL_POPULATION,['agricultural-population',30,'Генеральная совокупность ВСХП']],
+  [APPROVALS,['approval-court',46,'ОЮЗД']],
   [MARKET_ACTOR,['respondent-market',29,'Респондент']],
   [MARKET_RECORD,['respondent-market',29,'Респондент (запись СДР)']],
   [HOUSEHOLDS,['household-estate',50,'Реестр домохозяйств (Д/Х)']],
@@ -29,6 +40,11 @@ export function neighborhoodProfile(n){
   if(/^бумага$/i.test(title))return ['paper-clipboard',48];
 }
 const appearances={
+  'navigation-globe':'глобус навигация карта картоснова рельеф',
+  'address-matching':'сопоставление сравнение кубиков адресный фонд совокупности',
+  'population-sets':'ГС выборка базовый массив ТВМН песчинки кубики',
+  'agricultural-population':'ГС ВСХП генеральная совокупность сельскохозяйственной переписи',
+  'approval-court':'суд согласование депеши документы электронная подпись',
   'respondent-market':'рынок базар торговые ряды',
   'household-estate':'жилой микрорайон квартиры семьи',
   'family-registry':'ЗАГС дворец бракосочетания свадьба',
@@ -44,6 +60,10 @@ export function appearanceTerms(n){
 }
 
 export function cityFootprint(n){
+  if(n.id===CARTOGRAPHY){
+    // Use the free strip between the survey register and the north edge of the open district.
+    return {...n,x:n.x-11,y:n.y-10,w:120,h:47};
+  }
   if(n.id!==MARKET_ACTOR)return n;
   // Expand around the actor's original anchor, in the free strip above the access channels.
   const w=Math.max(110,n.w),h=Math.max(72,n.h);
@@ -52,6 +72,11 @@ export function cityFootprint(n){
 
 // A close-up moves the camera to the working part of each building.
 export const streetViews={
+  'navigation-globe':{label:'К навигационному глобусу',u:.52,v:.50,z:21,angle:-.36,pitch:.59,width:135,height:80},
+  'address-matching':{label:'К столу сопоставления',u:.53,v:.54,z:13,angle:-.23,pitch:.78,width:77,height:49},
+  'population-sets':{label:'Посмотреть отбор кубиков',u:.56,v:.51,z:14,angle:-.26,pitch:.90,width:95,height:66},
+  'agricultural-population':{label:'Рассмотреть совокупность ВСХП',u:.52,v:.51,z:12,angle:-.19,pitch:.81,width:83,height:47},
+  'approval-court':{label:'К залу согласования',u:.50,v:.58,z:13,angle:-.61,pitch:.71,width:85,height:59},
   'respondent-market':{label:'К торговым рядам',u:.50,v:.58,z:9,angle:-.38,pitch:.68,width:82,height:57},
   'factory':{label:'К конвейеру',u:.51,v:.73,z:10,angle:-.19,pitch:.71,width:73,height:47},
   'household-estate':{label:'К окнам квартир',u:.48,v:.73,z:22,angle:-.27,pitch:.48,width:62,height:52},

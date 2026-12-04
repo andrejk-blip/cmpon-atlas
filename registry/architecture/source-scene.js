@@ -5,20 +5,23 @@ import {createMonitoringActivity} from './neoseoul/monitor-expeditions.js?v=life
 import {createSdrSkyport,sdrSkyportInspection} from './neoseoul/sdr-skyport.js?v=port1';
 import {mountSpireLife} from './neoseoul/spire-life.js?v=spirelife1';
 import {attachCityInput} from './neoseoul/city-input.js?v=orbit1';
-import {OrbitView} from './neoseoul/orbit-view.js?v=life3';
+import {OrbitView} from './neoseoul/orbit-view.js?v=infra1';
+import {createMaintenanceCrews} from './neoseoul/maintenance-crews.js?v=infra1';
+import {undercityInspection} from './neoseoul/undercity.js?v=infra1';
+export {mountCityVisits} from './neoseoul/city-visits.js?v=infra1';
 import {createStreetLife} from './neoseoul/street-life.js?v=life3';
 import {createAirTraffic} from './neoseoul/air-traffic.js?v=port1';
 import {createAerialFigures} from './neoseoul/aerial-figures.js?v=orbit1';
-import {drawSystemIsland} from './neoseoul/system-island.js?v=orbit1';
+import {drawSystemIsland} from './neoseoul/system-island.js?v=infra1';
 import {NSUD_ID} from './neoseoul/nsud-complex.js?v=island1';
 import {createNsudActivity} from './neoseoul/nsud-aviation.js?v=orbit1';
 import {createNightLights,reactionDuration} from './neoseoul/illumination.js?v=sky1';
 import {createTransit} from './neoseoul/transit.js?v=life1';
-import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from './city-buildings.js?v=streets1';
+import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from './city-buildings.js?v=infra1';
 import {recordProfile,recordVisualVersion} from './neoseoul/records-complex.js?v=modules1';
 import {ADDRESS_ID,DATA_SWITCH_ID,mountNetworkModels} from './neoseoul/network-models.js?v=modules1';
 import {characterFor,drawCharacter} from './neoseoul/characters.js?v=life3';
-import {MARKET_ACTOR,cityName,cityFootprint,streetViews} from './neoseoul/city-places.js?v=streets1';
+import {MARKET_ACTOR,cityName,cityFootprint,streetViews} from './neoseoul/city-places.js?v=infra1';
 import {MAIN,bounds,flatPlate,nativePlate,placeName} from './source-book.js?v=modules1';
 
 const NS='http://www.w3.org/2000/svg';
@@ -181,6 +184,7 @@ export class SourceScene{
     this.street=city?createStreetLife(sheet):null;this.air=city?createAirTraffic(sheet):null;
     this.figures=city?createAerialFigures(sheet):null;this.showcase=city?createNsudActivity(sheet):null;
     this.patrol=city?createMonitoringActivity(sheet):null;
+    this.crews=city?createMaintenanceCrews(sheet):null;
     this.skyport=city?createSdrSkyport():null;
     this.brainRequest=null;this.motionLayers=[];this.activation=null;
     this.sheet=sheet;this.plate=null;this.focusRect=null;this.origin=[0,0];this.zoom=1;this.angle=initialAngle;this.pitch=initialPitch;
@@ -314,7 +318,7 @@ export class SourceScene{
     const center=[cam.w/2,cam.h/2];
     this.orbit(amount,0,cam.unproject(center),center);
   }
-  stopFlight(){this.flight=null;this.inspectingFlyer=false;}
+  stopFlight(){this.flight=null;this.inspectingFlyer=false;this.visitKind='';}
   finishFlight(){
     if(!this.flight)return;
     const {end}=this.flight;this.applyPose(end);this.flight=null;this.fastView=false;this.invalidate();
@@ -369,12 +373,17 @@ export class SourceScene{
     this.focusRect={x:world[0]-width/2,y:world[1]-height/2,w:width,h:height,projected:true};
     this.zoom=1;this.origin=[0,0];this.invalidate();
   }
+  focusStreetDetail(node){
+    const look=node&&streetViews[buildingProfile(node)?.[0]];
+    if(!look)return;
+    const lot=cityFootprint(node);
+    this.focusDetail({...look,x:lot.x+lot.w*look.u,y:lot.y+lot.h*look.v});
+  }
   performAction(node,action){
     if(!this.actionsFor(node).some(item=>item[0]===action))return;
     let status='';
     if(action==='street-detail'){
-      const look=streetViews[buildingProfile(node)[0]],lot=cityFootprint(node);
-      this.transition(()=>this.focusDetail({...look,x:lot.x+lot.w*look.u,y:lot.y+lot.h*look.v}),350);
+      this.transition(()=>this.focusStreetDetail(node),350);
     }else if(action==='print'){
       status='Число на ленте — '+this.printNumber();
       this.transition(()=>{this.angle=-.15;this.pitch=.77;this.focus(node);},330);
@@ -400,6 +409,22 @@ export class SourceScene{
       this.transition(()=>this.focusDetail(pose),350);
     }
     this.invalidate();this.reveal();return status;
+  }
+  inspectVisit(kind,animated=true){
+    if(this.view!=='city'||!this.sheet?.main||this.sheet.oct||!this.cameraGeometry())return false;
+    let pose;
+    if(kind==='undercity')pose=undercityInspection(this.sheet.system);
+    else if(kind==='cargo'||kind==='repair')pose=this.crews?.inspect(kind,this.elapsedMs);
+    if(!pose)return false;
+    this.stopFlight();
+    const aim=()=>{
+      this.inspectingFlyer=true;
+      this.visitKind=kind;
+      this.focusDetail(pose);
+    };
+    if(animated)this.transition(aim,360);else aim();
+    this.reveal();
+    return true;
   }
   inspectAirTaxi(){this.inspectFlyer(this.air);}
   inspectAerialFigure(){this.inspectFlyer(this.figures);}
@@ -458,11 +483,12 @@ export class SourceScene{
     const figures=nightCity?create('g',{...decor,'data-city-sky':'figures'}):null;
     const surveyFlights=nightCity?create('g',{...decor,'data-city-sky':'survey'}):null;
     const roofTraffic=nightCity?create('g',{...decor,'data-city-sky':'roof'}):null;
+    const crews=nightCity?create('g',{...decor,'data-city-ground':'maintenance'}):null;
     const departures=nightCity?create('g',{...decor,'data-city-sky':'departures'}):null;
     root.append(grid,ground,shadows);
     if(reflections)root.append(reflections);
     root.append(pavement,links,buildings,crowd);
-    if(nightCity)root.append(surveyFlights,roofTraffic,airspace,figures,departures);
+    if(nightCity)root.append(crews,surveyFlights,roofTraffic,airspace,figures,departures);
     root.append(traffic,labels);
     const photo=flat&&this.plate&&!this.plate.fallback&&this.flowMode==='all'&&!this.state.filtered;
     if(photo){
@@ -810,6 +836,8 @@ export class SourceScene{
       const skyOptions={w,h,co,si,sy:cam.sy,sz:cam.sz,occluders,shadowHost:shadows,
         elapsedMs:this.elapsedMs,reducedMotion:this.reducedMotion,paused:this.paused,fastView:this.fastView,
         flowSelected:!!activePath,filtered:quiet&&!activePath};
+      const crewVisit=this.inspectingFlyer&&['cargo','repair'].includes(this.visitKind);
+      this.crews?.mount(crews,cam,crewVisit?{...skyOptions,filtered:false,flowSelected:false}:skyOptions);
       this.air?.mount(airspace,project,k,skyOptions);
       this.figures?.mount(figures,project,k,skyOptions);
       this.showcase?.mount(departures,buildings,cam,skyOptions);
@@ -818,7 +846,7 @@ export class SourceScene{
       const facade=mountSpireLife(buildings,this.elapsedMs,skyOptions);
       const brain=mountBrainActivity(buildings,this.elapsedMs,{...skyOptions,request:this.brainRequest});
       const network=mountNetworkModels(buildings,this.elapsedMs,skyOptions);
-      this.motionLayers=[this.air,this.figures,this.showcase,this.skyport,this.patrol,island,lighting,facade,brain,network].filter(Boolean);
+      this.motionLayers=[this.air,this.figures,this.showcase,this.skyport,this.patrol,this.crews,island,lighting,facade,brain,network].filter(Boolean);
       lighting.tick(this.elapsedMs);
     }
     if(streetMotion.length){
@@ -836,6 +864,6 @@ export class SourceScene{
     svg.replaceChildren(root);this.renderRoot=root;
     this.orbitView.bind(flat?null:{from:cam,root,buildings,grid,labelLayer:labels,route:links,sheet,nightCity,
       parts:orbitParts,draw:drawBuilding,roles:orbitRoles,labels:orbitLabels,decoration,clock:()=>this.elapsedMs,
-      terrain:[grid,ground,shadows,reflections,pavement,crowd].filter(Boolean),shadows,traffic,fleets:[this.air,this.figures,this.showcase,this.skyport,this.patrol]});
+      terrain:[grid,ground,shadows,reflections,pavement,crowd].filter(Boolean),shadows,traffic,fleets:[this.air,this.figures,this.showcase,this.skyport,this.patrol,this.crews]});
   }
 }

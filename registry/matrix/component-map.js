@@ -60,7 +60,7 @@ function matrixMapSource(){
     matrixMap.loading=(async()=>{
       const [book,graphics,controls,records,,catalogue]=await Promise.all([
         import(new URL('architecture/source-book.js?v=modules1',registry)),
-        import(new URL('architecture/source-scene.js?v=streets1',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),
+        import(new URL('architecture/source-scene.js?v=infra1',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),
         import(new URL('architecture/neoseoul/records-inspector.js?v=modules1',registry)),matrixLoadMx(),
         architectureCatalogue || fetch(new URL('architecture/model.json',registry)).then(r=>{if(!r.ok)throw Error('Недоступен каталог компонентов');return r.json();})
       ]);
@@ -68,7 +68,7 @@ function matrixMapSource(){
       const diagram=Array.from(xml.querySelectorAll('diagram')).find(page=>page.getAttribute('id')===book.MAIN);
       if(!diagram)throw Error('В книге отсутствует компонентный лист');
       matrixMap.sheet=book.readSheet(diagram,book.MAIN,catalogue);
-      matrixMap.mountCityActions=graphics.mountCityActions;matrixMap.source=book;matrixMap.controls=controls;matrixMap.records=records;
+      matrixMap.mountCityActions=graphics.mountCityActions;matrixMap.mountCityVisits=graphics.mountCityVisits;matrixMap.source=book;matrixMap.controls=controls;matrixMap.records=records;
       matrixMap.catalogue=new Map(catalogue.nodes.map(n=>[n.id,n]));
       return graphics.SourceScene;
     })().catch(error=>{matrixMap.loading=null;throw error;});
@@ -268,6 +268,7 @@ async function mountMatrixMap(p){
   const scene=matrixMap.scene;
   viewport.querySelector('.map-loading').remove();
   viewport.prepend(matrixMap.svg);
+  matrixMap.mountCityVisits(viewport,kind=>scene.inspectVisit(kind));
   matrixMap.svg.setAttribute('aria-label','3D-город · '+sheet.title);
   const recorded=matrixMap.cameras.get(key);
   const region=sheet.frames.find(n=>n.id===p.zone);

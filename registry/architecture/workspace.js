@@ -1,9 +1,9 @@
-import {cityName,appearanceTerms} from './neoseoul/city-places.js?v=streets1';
+import {cityName,appearanceTerms} from './neoseoul/city-places.js?v=infra1';
 import {writeCityTip,bindCityScreen,updateMotionControl} from './neoseoul/view-controls.js?v=life1';
 import {$,el,act,anchor,dot,icons,types,normalize,takeDialog,selectOptions,fetchJSON} from './common.js?v=city5';
 import {MAIN,OCT,readSheet,diagrams,placeName,bindOccurrence,terminals,edgeDirection} from './source-book.js?v=modules1';
-import {SourceScene,mountCityActions,maxCityZoom} from './source-scene.js?v=streets1';
-import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=streets1';
+import {SourceScene,mountCityActions,mountCityVisits,maxCityZoom} from './source-scene.js?v=infra1';
+import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=infra1';
 import {mountRecordInspector} from './neoseoul/records-inspector.js?v=modules1';
 import {DATA_SWITCH_ID} from './neoseoul/network-models.js?v=modules1';
 import {showSources} from './sources.js?v=modules1';
@@ -89,6 +89,10 @@ async function readHash(){
   scene.flowMode=['none','focus'].includes(p.get('flows'))?p.get('flows'):'all';
   if(p.get('focus')==='1'&&(currentPlace()||currentEdge()))scene.focus(currentPlace()||currentEdge(),view);
   sync(false);
+  if(view==='city'&&useKey===MAIN){
+    if(p.has('visit'))scene.inspectVisit(p.get('visit'),false);
+    else if(p.get('detail')==='1'&&currentPlace())scene.focusStreetDetail(currentPlace());
+  }
 }
 function writeHash(){
   if(!sheet)return;
@@ -108,6 +112,7 @@ function sync(write=true){
   $('city-mode').setAttribute('aria-pressed',String(view==='city'));$('plan-mode').setAttribute('aria-pressed',String(view==='plan'));$('scene').classList.toggle('flat',view==='plan');
   $('orbit-tools').hidden=view==='plan';$('building-key').hidden=view==='plan'||!linked;$('city-motion').hidden=view==='plan';updateMotionControl($('city-motion'),scene);
   $('source-scene').setAttribute('aria-label',(view==='city'?'3D-город':'Инженерная схема')+' · '+sheet.title);
+  $('city-visit-picker').hidden=view!=='city'||!linked;
   $('map-meta').textContent=sheet.oct?'09.10.2026':'11.11.2026';
   $('sheet').value=sheet.key;$('group-filter').value=area;$('role-filter').value=roleId;$('type-filter').value=type;$('flow-mode').value=scene.flowMode;
   $('group-filter').parentElement.hidden=!linked;$('role-filter').parentElement.hidden=!linked;
@@ -324,7 +329,7 @@ function listItems(q){
     const {place:p,item:n}=hit,title=normalize((p&&displayName(p))||n?.short);
     const alias=p?.id===DATA_SWITCH_ID?'адбд':'';
     const rank=title===query||alias===query?0:title.startsWith(query)?1:terms.every(t=>title.includes(t))?2:3;
-    const hay=normalize([title,alias,view==='city'?appearanceTerms(p):'',p?.path,n?.id,n?.short,n?.title,n?.description,...(n?.requirements||[]).map(x=>'ФТ '+x)].join(' '));
+    const hay=normalize([title,p?.label,alias,view==='city'?appearanceTerms(p):'',p?.path,n?.id,n?.short,n?.title,n?.description,...(n?.requirements||[]).map(x=>'ФТ '+x)].join(' '));
     return {hit,rank,matches:terms.every(t=>hay.includes(t))};
   }).filter(x=>x.matches).sort((a,b)=>a.rank-b.rank).map(x=>x.hit);
 }
@@ -351,6 +356,14 @@ function applyModel(next,isDraft,target){
   if(target&&sheet)choose(target);else if(sheet)sync(false);
 }
 function wire(){
+  const visitPicker=mountCityVisits($('scene'),kind=>{
+    if(!scene.inspectVisit(kind))return;
+    const params=new URLSearchParams(location.hash.slice(1));
+    params.set('visit',kind);
+    history.replaceState(null,'','#'+params);
+    updateMatrixReturn();
+  });
+  visitPicker.id='city-visit-picker';
   $('city-mode').onclick=()=>setView('city');$('plan-mode').onclick=()=>setView('plan');
   $('sheet').onchange=async e=>{if(!await loadSheet(e.target.value))return;cell='';selected='';area='';roleId='';routeId='';type='';tab='summary';scene.flowMode='all';hideSearch();sync();};
   $('filters').onclick=()=>{const open=$('filterbar').hidden;if(open&&sheet.key===MAIN)refreshRoles();$('filterbar').hidden=!open;$('filters').setAttribute('aria-expanded',String(open));};

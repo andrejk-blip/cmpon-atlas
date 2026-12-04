@@ -1,0 +1,22 @@
+const visits=[
+  ['cargo','Доставка кубиков'],
+  ['repair','Ремонт оборудования'],
+  ['undercity','Спуститься под остров']
+];
+
+export function mountCityVisits(host,visit){
+  const picker=document.createElement('select');
+  picker.className='city-visits';
+  picker.setAttribute('aria-label','Жизнь города');
+  const prompt=new Option('Жизнь города','',true,true);
+  prompt.disabled=true;
+  picker.add(prompt);
+  for(const [id,title] of visits)picker.add(new Option(title,id));
+  picker.addEventListener('change',()=>{
+    const choice=picker.value;
+    picker.selectedIndex=0;
+    visit(choice);
+  });
+  host.append(picker);
+  return picker;
+}

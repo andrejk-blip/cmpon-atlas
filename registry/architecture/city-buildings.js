@@ -4,7 +4,10 @@ import {MONITORING_ID,MONITORING_HEIGHT,drawMonitoringHub} from './neoseoul/moni
 import {drawSdrSpire} from './neoseoul/sdr-spire.js?v=life3';
 import {drawNsudComplex,NSUD_ID,NSUD_HEIGHT} from './neoseoul/nsud-complex.js?v=island1';
 
-import {neighborhoodProfile} from './neoseoul/city-places.js?v=streets1';
+import {neighborhoodProfile} from './neoseoul/city-places.js?v=infra1';
+import {drawNavigationGlobe} from './neoseoul/navigation-globe.js?v=infra1';
+import {drawAddressMatching,drawPopulationSets} from './neoseoul/population-cubes.js?v=infra1';
+import {drawApprovalCourt} from './neoseoul/approval-court.js?v=infra1';
 import {drawRespondentMarket} from './neoseoul/respondent-market.js?v=streets1';
 import {drawProcessingWorks} from './neoseoul/processing-works.js?v=streets1';
 import {drawHouseholds,drawFamilyRegistry} from './neoseoul/family-districts.js?v=streets1';
@@ -465,6 +468,10 @@ export function drawBuilding(group,n,profile,camera){
     case 'observation-hub':drawMonitoringHub(p,top);break;
     case 'showcase':drawNsudComplex(p,top);break;
     case 'station':station(p,top);break;
+    case 'navigation-globe':drawNavigationGlobe(p,top,n);break;
+    case 'address-matching':drawAddressMatching(p,top,n);break;
+    case 'population-sets':case 'agricultural-population':drawPopulationSets(p,top,n);break;
+    case 'approval-court':drawApprovalCourt(p,top,n);break;
     case 'factory':drawProcessingWorks(p,top,n);break;
     case 'respondent-market':drawRespondentMarket(p,top,n);break;
     case 'household-estate':drawHouseholds(p,top,n);break;

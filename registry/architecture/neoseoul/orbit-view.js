@@ -1,6 +1,7 @@
-import {buildingMesh} from './orbit-mesh.js?v=life3';
+import {buildingMesh} from './orbit-mesh.js?v=infra1';
 import {orbitSurface} from './orbit-surface.js?v=life3';
-import {islandHull} from './system-island.js?v=orbit1';
+import {islandHull} from './system-island.js?v=infra1';
+import {paintOrbitUndercity} from './undercity.js?v=infra1';
 const ns='http://www.w3.org/2000/svg';
 const group=()=>document.createElementNS(ns,'g');
 // Translation of a horizontal world plane relative to the reference camera.
@@ -13,7 +14,7 @@ function plane(from,to,z=0){
 function prepareHull(system){
   const mesh=islandHull(system),host=document.createElementNS(ns,'foreignObject'),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
   if(!ctx)return null;host.setAttribute('pointer-events','none');host.setAttribute('aria-hidden','true');canvas.style.cssText='display:block;width:100%;height:100%';host.append(canvas);
-  return {host,paint(cam){const scale=Math.min(1.4,devicePixelRatio||1),width=Math.ceil(cam.w*scale),height=Math.ceil(cam.h*scale);
+  return {host,paint(cam,elapsedMs){const scale=Math.min(1.4,devicePixelRatio||1),width=Math.ceil(cam.w*scale),height=Math.ceil(cam.h*scale);
     if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;host.setAttribute('width',cam.w);host.setAttribute('height',cam.h);}
     ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,cam.w,cam.h);
     const screen=p=>cam.project(p,p[2]);function outline(points){ctx.moveTo(...points[0]);for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);ctx.closePath();}
@@ -23,6 +24,7 @@ function prepareHull(system){
     faces.sort((a,b)=>a.depth-b.depth);ctx.lineWidth=.5;for(const f of faces){ctx.beginPath();outline(f.pts);ctx.fillStyle=ctx.strokeStyle=f.color;ctx.fill();ctx.stroke();}
     const facing=[-cam.co,cam.si,cam.co,-cam.si];for(const g of mesh.girders){if(facing[g.side]<.08)continue;for(const [pts,color] of [[g.seam,'#487987'],[g.slit,g.amber?'#dfa779':'#78a8ae']]){
         ctx.beginPath();ctx.moveTo(...screen(pts[0]));ctx.lineTo(...screen(pts[1]));ctx.strokeStyle=color;ctx.stroke();}}
+    paintOrbitUndercity(ctx,system,cam,elapsedMs);
     ctx.restore();}};
 }
 function covers(parts,cam){
@@ -68,7 +70,7 @@ export class OrbitView{
       if(!this.surface)return false;
       let changed=false;
       for(const part of l.parts){
-        if(!['address-district','electronic-brain'].includes(part.profile?.[0]))continue;
+        if(!['address-district','electronic-brain','navigation-globe'].includes(part.profile?.[0]))continue;
         const mesh=buildingMesh(part,l.draw,l.clock());
         if(mesh!==part.mesh){part.mesh=mesh;changed=true;}
       }
@@ -85,7 +87,7 @@ export class OrbitView{
     if(!this.surface.paint(to))return false;
     const m=plane(l.from,to);for(const layer of l.terrain)layer.setAttribute('transform',m);
     l.route.setAttribute('transform',plane(l.from,to,1.5));
-    if(this.hull&&l.nightCity)this.hull.paint(to);
+    if(this.hull&&l.nightCity)this.hull.paint(to,l.clock());
     l.traffic.setAttribute('transform',plane(l.from,to,1.5));
     if(l.nightCity){const occluders=covers(l.parts,to);for(const fleet of l.fleets)fleet?.reproject(to,occluders,l.clock());}
     const occupied=[];
