@@ -1,5 +1,6 @@
 // The Draw.io occurrence is the unit of placement. A catalogue ID can describe several occurrences.
 export const MAIN='URK8NZP98JunaqSbsnvq';
+export const MAIN_TITLE='Компонентная схема ЦМПОН';
 export const OCT='october';
 const base=new URL('./',import.meta.url).href;
 // Draw.io sometimes stores the caption beside its frame. Resolve it in the current edition.
@@ -36,6 +37,8 @@ export async function diagrams(edition='nov'){
       if(!response.ok)throw Error('Не удалось загрузить исходный Draw.io');
       const xml=new DOMParser().parseFromString(await response.text(),'application/xml');
       if(xml.querySelector('parsererror'))throw Error('Нарушена структура исходной книги');
+      // Name the active sheet in the working book and its exports. Source downloads retain their edition.
+      if(edition!==OCT)xml.querySelector('diagram[id="'+MAIN+'"]')?.setAttribute('name',MAIN_TITLE);
       return xml;
     }).catch(e=>{diagramCache.delete(edition);throw e;});
     diagramCache.set(edition,p);

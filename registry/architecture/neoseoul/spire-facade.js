@@ -1,3 +1,4 @@
+import {drawCityPerson} from './people-geometry.js?v=depth1';
 import {between,child,closed,fmt,path} from './spire-life.js?v=spirelife1';
 
 const cold='#92c6ce',amber='#ffce8b';
@@ -15,8 +16,8 @@ function frame(at,u0,u1,v0,v1,w,h){
   return 'matrix('+[ (x[0]-o[0])/w,(x[1]-o[1])/w,(y[0]-o[0])/h,(y[1]-o[1])/h,...o ].map(n=>n.toFixed(5)).join(' ')+')';
 }
 
-function occupiedRoom(p,life,at,level,edge,columnStart,columnEnd){
-  const phase=level*1.831+edge*.419,layout=(level+Math.floor(edge/4))%3;
+function occupiedRoom(p,life,wall,at,level,edge,columnStart,columnEnd){
+  const layout=(level+Math.floor(edge/4))%3;
   const y=.16+(level%3)*.10,h=.32;
   const room=p.element('g',{'data-spire-office':'','pointer-events':'none',
     transform:frame(at,columnStart,columnEnd,y,y+h,54,-16)});
@@ -43,64 +44,52 @@ function occupiedRoom(p,life,at,level,edge,columnStart,columnEnd){
     child(room,'path',{d:'M6 -7.5v-2.3m1.3 2.3v-2.6m2.8 2.6v-2m4.7 2 .3-2.6m1.4 2.6v-2.2m3 2.2v-2.4m21.7 2.4v-2.5m2.1 2.5v-2.3m2.5 2.3v-2.1M7 -3.5v-2.2m2.1 2.2v-2.3m6.3 2.3v-2.1m2.3 2.1v-2.2',stroke:'#bdba9e','stroke-width':.9});
     child(room,'path',{d:'M39 -12.1h8M8 -12.1h9',stroke:'#e9e9c9','stroke-width':.68});
   }
-  // A seated reader has a profile, bent knees and an arm reaching across the desk.
-  if(layout!==2)child(room,'path',{d:'M15.9 -8.5a1.55 1.55 0 1 0 3.1 0a1.55 1.55 0 1 0 -3.1 0M16 -6.4q1.6-.7 2.4.4l1.2 3.2 2.3.8-.2 2h-1.1l-.2-1.3-3.2-.3-1.4-2.2-2.6.4v-1.1l2.2-.7Z',fill:'#3c5357',transform:layout===1?'translate(-7.3 -.5)':'translate(0 0)'});
-  const walker=child(room,'g',{'data-spire-office-person':''});
-  child(walker,'circle',{cx:0,cy:-8.5,r:1.55,fill:'#2b4551'});
-  child(walker,'path',{d:'M-.9 -6.9Q.2 -7.4 1.1 -6.8L2 -3.7l1.4 1.1-.6.7L1 -3.2 .9 -1l.7 1h-1l-1.1-1.6L-.9 0H-2l.6-2.7.2-1.6-1.4 1.8-.7-.5 1.5-2.9Z',fill:'#2d4b55'});
-  life.figure(ms=>{
-    const gait=(ms/2100+phase),x=31+Math.sin(gait)*8.8;
-    const face=Math.cos(gait)>=0?1:-1;
-    walker.setAttribute('transform','translate('+fmt(x)+' '+fmt(-.18*Math.abs(Math.sin(ms/207+phase)))+') scale('+face+' 1)');
-  });
-  child(room,'path',{d:'M1 -15.5h7.5L4 -.5H.5Zm33.5 0h3L32.8 -.5h-3Z',fill:'#c8f1ec',opacity:.17});
-  child(room,'path',{d:'M0 -16H54V0H0ZM15 -15.8V-.15M30.5 -15.8V-.15M44 -15.8V-.15',
+  officePeople(p,life,wall,level,layout,y,columnStart,columnEnd);
+  const glassFrame=p.element('g',{'pointer-events':'none',transform:frame(at,columnStart,columnEnd,y,y+h,54,-16)});
+  child(glassFrame,'path',{d:'M1 -15.5h7.5L4 -.5H.5Zm33.5 0h3L32.8 -.5h-3Z',fill:'#c8f1ec',opacity:.17});
+  child(glassFrame,'path',{d:'M0 -16H54V0H0ZM15 -15.8V-.15M30.5 -15.8V-.15M44 -15.8V-.15',
     fill:'none',stroke:'#426279','stroke-width':.78});
-  child(room,'path',{d:'M0 -.6H54',stroke:'#e2ebdb','stroke-width':.65});
+  child(glassFrame,'path',{d:'M0 -.6H54',stroke:'#e2ebdb','stroke-width':.65});
 }
 
-function meshCradle(p,face,level){
-  const at=face.local,phase=(p.elapsedMs||0)/9000+level*.9;
-  const v=.15+(.5+.5*Math.sin(phase))*.46;
-  const l=.34,r=.65;
-  p.strokes([[at(l,1),at(l,v)],[at(r,1),at(r,v)]],'#899b9d');
-  p.face([at(l-.035,v-.045),at(r+.035,v-.045),at(r+.035,v+.055),at(l-.035,v+.055)],'#c89252');
-  p.strokes([[at(l-.035,v+.1),at(r+.035,v+.1)],[at(.43,v),at(.43,v+.15)],[at(.58,v),at(.58,v+.13)]],'#f4ce92');
+function wallPoint(w,u,v,out=0){
+  const a=w.local(u,v);return [a[0]+out*w.normal[0]/w.ground.w,a[1]+out*w.normal[1]/w.ground.h,a[2]];
 }
-
-function cradle(p,life,at,level,wall){
-  const twist=level*.93+wall.edge*.281;
-  const left=at(.68,.967),right=at(.32,.967);
-  const xScale=Math.min(p.k*1.15,Math.max(.35,wall.span*.34/11));
-  const vertical=Math.max(.31,Math.min(p.k*1.12,xScale*1.4));
-  const assembly=p.element('g',{'data-spire-washer':'','pointer-events':'none'});
-  child(assembly,'path',{d:path([left,right]),fill:'none',stroke:'#c2d1cd','stroke-width':Math.max(.55,p.pen)});
-  const cables=child(assembly,'path',{fill:'none',stroke:'#e1d6b2','stroke-width':Math.max(.41,Math.min(1.05,.32*p.k)),'stroke-opacity':.88});
-  const cab=child(assembly,'g',{'data-spire-cradle':''});
-  child(cab,'path',{d:'M-5.1 -1.7L4.9 -1.7 5.3 .5 4.6 1.15H-4.9L-5.45 .5Z',fill:'#84634d',stroke:'#273d4c','stroke-width':.35});
-  child(cab,'path',{d:'M-5.1 -.6H5.05V.45H-5.1Z',fill:'#ffbf69'});
-  child(cab,'path',{d:'M-4.4 -.59l1.4 1M-2.4 -.59l1.4 1M2 -.59l1.4 1',stroke:'#835d4c','stroke-width':.4});
-  const arms=[];
-  for(const [x,coat] of [[-2.15,'#58c5c6'],[1.9,'#e2945b']]){
-    const worker=child(cab,'g',{transform:'translate('+x+' 0)'});
-    child(worker,'path',{d:'M-.72 -5.8q.6-.59 1.32-.1l.5 2.6-.15 1.46H.22l-.2-1.35-.31 1.35h-.78l.02-1.65Z',fill:coat,stroke:'#354c57','stroke-width':.22});
-    child(worker,'circle',{cx:0,cy:-6.45,r:.71,fill:'#d9af8a'});
-    child(worker,'path',{d:'M-.88 -6.53q.13-1.05.91-1.05.67 0 .76.92l.31.22H-.92Z',fill:'#ffdf9a'});
-    child(worker,'path',{d:'M-.52 -5.28l.96 1.36M.48 -5.32l-.91 1.4',stroke:'#f7d282','stroke-width':.28});
-    const arm=child(worker,'g');
-    child(arm,'path',{d:'M.25 -5.12l.92.48 1-1.4M1.95 -6.08l.48-.94m-.4-.26.89.46',fill:'none',stroke:'#c7d9d3','stroke-width':.36,'stroke-linecap':'round'});
-    arms.push(arm);
-  }
-  child(cab,'path',{d:'M-5.05 -.47V-2.95H5V-.47M-1.42 -2.95v2.48M2.47 -2.95v2.48',fill:'none',stroke:'#d5d8bb','stroke-width':.39});
-  life.figure(ms=>{
-    // Platform hangs level from two fixed davits. Only the rope endpoints move.
-    const v=.15+(.5+.5*Math.sin(ms/8950+twist))*.47;
-    const center=at(.5,v),hw=xScale*4.82;
-    const xy=[center[0],center[1]],l=[xy[0]-hw,xy[1]-vertical*2.75],r=[xy[0]+hw,xy[1]-vertical*2.75];
-    cab.setAttribute('transform','translate('+xy.map(fmt).join(' ')+') scale('+fmt(xScale)+' '+fmt(vertical)+')');
-    cables.setAttribute('d',path([left,l])+path([right,r]));
-    for(let i=0;i<arms.length;i++)arms[i].setAttribute('transform','rotate('+fmt(Math.sin(ms/(470+i*120)+i+twist)*15)+' .25 -5.12)');
-  });
+function officePeople(p,life,wall,level,layout,v,l,r){
+  const h=Math.min((wall.z1-wall.z0)*.20,wall.length*.135),yaw=Math.atan2(wall.normal[0],wall.normal[1]);
+  const at=t=>wallPoint(wall,l+(r-l)*t,v+.023,h*.16),phase=level*1.83+wall.edge*.42;
+  if(layout!==2)drawCityPerson(p,wall.ground,at(layout===1?.18:.32),{height:h,seed:level*31,coat:'#546e76',trousers:'#3a4750',
+    skin:'#c89975',yaw:yaw+.38,pose:'sit',accessory:'tablet',maxDetail:p.orbitMesh?0:2});
+  const state=ms=>{const t=ms/2100+phase;return {at:at(.60+Math.sin(t)*.155),yaw:yaw+(Math.cos(t)>=0?1:-1)*1.12,phase:ms/218+phase};};
+  const f=state(p.elapsedMs||0),actor=drawCityPerson(p,wall.ground,f.at,{height:h,seed:level+wall.edge*5,coat:'#476579',skin:'#bd997d',pose:'walk',yaw:f.yaw,phase:f.phase,maxDetail:p.orbitMesh?0:2});
+  if(!life||p.orbitMesh)return;
+  actor.root?.setAttribute('data-spire-office-person','');
+  life.figure(ms=>{const f=state(ms);actor.update(f.at,{yaw:f.yaw,phase:f.phase});});
+}
+function cradle(p,life,wall,level){
+  const {ground}=wall,twist=level*.93+wall.edge*.281;
+  const h=Math.min(3.1,wall.length*.31,(wall.z1-wall.z0)*.25),out=h*.28;
+  const pos=ms=>.15+(.5+.5*Math.sin(ms/8950+twist))*.47;
+  const yaw=Math.atan2(-wall.normal[0],-wall.normal[1]);
+  const locations=(v,u,height,dist=out)=>{const a=wallPoint(wall,u,v,dist);return [a[0],a[1],a[2]+height];};
+  const front=out+h*.29,rear=out-h*.2,span=[.29,.71];
+  const board=v=>[locations(v,span[0],0,rear),locations(v,span[1],0,rear),locations(v,span[1],0,front),locations(v,span[0],0,front)];
+  const stripe=v=>[locations(v,span[0],0,front),locations(v,span[1],0,front),locations(v,span[1],-h*.21,front),locations(v,span[0],-h*.21,front)];
+  const lines=v=>[...span.map(u=>[locations(.966,u,0),locations(v,u,h*.48)]),
+    [locations(v,span[0],0,front),locations(v,span[0],h*.45,front),locations(v,span[1],h*.45,front),locations(v,span[1],0,front)]];
+  const v=pos(p.elapsedMs||0),cables=p.orbitMesh?null:p.element('path',{'data-spire-washer':'',fill:'none',stroke:'#c6d6c6','stroke-width':p.pen*.72,'pointer-events':'none'}),
+    platform=p.orbitMesh?null:p.element('polygon',{'data-spire-cradle':'',fill:'#b3956b',stroke:'#5a5862','stroke-width':p.pen*.48}),
+    edge=p.orbitMesh?null:p.element('polygon',{fill:'#efb46f','pointer-events':'none'});
+  const crew=[.393,.604].map((u,i)=>drawCityPerson(p,ground,locations(v,u,.03),{height:h,seed:wall.edge*7+i,coat:i?'#d18453':'#4aa3ab',
+    skin:i?'#cfa382':'#a47d61',hairStyle:'cap',accent:'#ffd67d',yaw,pose:'work',accessory:'tool',phase:twist+i,maxDetail:p.orbitMesh?1:3}));
+  if(p.orbitMesh){p.face(board(v),'#b3956b');p.face(stripe(v),'#efb46f');p.strokes(lines(v),'#c6d6c6',.8);return;}
+  const tick=ms=>{
+    const v=pos(ms);crew.forEach((actor,i)=>actor.update(locations(v,i?.604:.393,.03),{phase:ms/(470+i*120)+twist+i}));
+    platform.setAttribute('points',board(v).map(pt=>p.point(pt).map(fmt).join(',')).join(' '));
+    edge.setAttribute('points',stripe(v).map(pt=>p.point(pt).map(fmt).join(',')).join(' '));
+    cables.setAttribute('d',lines(v).map(s=>path(s.map(p.point))).join(''));
+  };
+  life.figure(tick);
 }
 
 function meshFacade(p,wall,level){
@@ -124,7 +113,9 @@ function meshFacade(p,wall,level){
   }
   p.strokes(bands,'#40697a');
   p.strokes([[at(.06,.03),at(.06,.97)]],'#add1d2');
-  if(serviceBays.has(level+'/'+wall.edge))meshCradle(p,wall,level);
+  if(serviceBays.has(level+'/'+wall.edge))cradle(p,null,wall,level);
+  const roomFace=wall.edge%6===0||wall.edge%6===4;
+  if(roomFace&&(level+Math.floor(wall.edge/6))%3===0)officePeople(p,null,wall,level,(level+Math.floor(wall.edge/4))%3,.16+(level%3)*.10,.13,.86);
 }
 
 export function drawSpireFacade(p,life,wall,rank,level){
@@ -177,11 +168,11 @@ export function drawSpireFacade(p,life,wall,rank,level){
   }
   const roomFace=wall.edge%6===0||wall.edge%6===4;
   const occupied=roomFace&&((level+Math.floor(edge/6))%3===0||(level===3&&edge===12));
-  if(p.detail===2&&occupied&&span>=12&&height>=9)occupiedRoom(p,life,at,level,edge,.13,.86);
+  if(p.detail===2&&occupied&&span>=12&&height>=9)occupiedRoom(p,life,wall,at,level,edge,.13,.86);
   if(rank===0&&[1,5,8,11].includes(level)){
     const deck=[at(.045,.805),at(.962,.805)];
     hLine(p,[deck],'#253d4a',2.45,.95);
     hLine(p,[deck],amber,1.14,.86,{'data-neo-lamp':'spire','data-neo-tier':Math.floor(level/4)});
   }
-  if(p.detail===2&&serviceBays.has(level+'/'+edge)&&span>8&&height>7)cradle(p,life,at,level,wall);
+  if(p.detail===2&&serviceBays.has(level+'/'+edge)&&span>8&&height>7)cradle(p,life,wall,level);
 }

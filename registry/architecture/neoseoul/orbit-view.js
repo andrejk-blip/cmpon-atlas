@@ -1,7 +1,7 @@
 import {buildingMesh} from './orbit-mesh.js?v=infra1';
 import {orbitSurface} from './orbit-surface.js?v=life3';
-import {islandHull} from './system-island.js?v=infra1';
-import {paintOrbitUndercity} from './undercity.js?v=infra1';
+import {islandHull} from './system-island.js?v=depth1';
+import {paintOrbitUndercity} from './undercity.js?v=depth1';
 const ns='http://www.w3.org/2000/svg';
 const group=()=>document.createElementNS(ns,'g');
 // Translation of a horizontal world plane relative to the reference camera.
@@ -60,7 +60,6 @@ export class OrbitView{
     };
     layout.ready=0;this.job=setTimeout(prepare,0);
     for(const label of layout.labels){label.world=worldAt(from,label.anchor,label.z);}
-    for(const role of layout.roles){role.world=worldAt(from,role.anchor,0);}
   }
   close(){clearTimeout(this.job);this.active=false;this.surface?.host.remove();this.hull?.host.remove();}
   frame(to){const l=this.layout;if(!l)return false;
@@ -79,7 +78,11 @@ export class OrbitView{
       l.root.removeAttribute('transform');l.buildings.style.display='none';l.buildings.before(this.surface.host);
       if(this.hull&&l.nightCity){l.grid.before(this.hull.host);const skirt=l.grid.querySelector('[data-island-underside]');if(skirt)skirt.style.display='none';}
       if(l.nightCity){const movingShadows=group();l.shadows.after(movingShadows);for(const shadow of l.shadows.querySelectorAll('[data-city-scenery$="shadows"]'))movingShadows.append(shadow);}
-      const actorLayer=group();l.buildings.after(actorLayer);for(const role of l.roles){const copy=role.element.cloneNode(true);if(!copy.childElementCount)role.materialize?.(copy);actorLayer.append(copy);role.copy=copy;}
+      const actorLayer=group();l.buildings.after(actorLayer);
+      for(const role of l.roles){
+        role.copy=role.element.cloneNode(!role.mount);
+        actorLayer.append(role.copy);
+      }
       const keep=new Set(l.labels.flatMap(v=>v.leader?[v.node,v.leader]:[v.node]));
       for(const child of l.labelLayer.children)if(!keep.has(child))child.style.display='none';
       this.active=true;
@@ -96,7 +99,18 @@ export class OrbitView{
       label.node.style.display=hide?'none':'';if(label.leader)label.leader.style.display=hide?'none':'';if(hide)continue;
       occupied.push(bb);const shift='translate('+dx+' '+dy+')';label.node.setAttribute('transform',shift);label.leader?.setAttribute('transform',shift);
     }
-    for(const role of l.roles){const at=to.project(role.world),scale=to.k/l.from.k;role.copy.setAttribute('transform','translate('+at.join(' ')+') scale('+scale+') translate('+(-role.anchor[0])+' '+(-role.anchor[1])+')');}
+    for(const role of l.roles){
+      const at=to.project(role.world,role.world[2]);
+      if(role.mount){
+        const size=role.height*to.k;
+        const visible=at[0]+size*.46>=0&&at[0]-size*.46<=to.w&&at[1]+size*.24>=0&&at[1]-size<=to.h;
+        role.copy.style.display=visible?'':'none';
+        if(visible){role.figure||=role.mount(role.copy);role.figure.update(to);}
+      }else{
+        const scale=to.k/l.from.k;
+        role.copy.setAttribute('transform','translate('+at.join(' ')+') scale('+scale+') translate('+(-role.anchor[0])+' '+(-role.anchor[1])+')');
+      }
+    }
     if(l.decoration){const d=l.decoration,at=to.project(d.world,d.z);d.element.setAttribute('transform','translate('+(at[0]-d.at[0])+' '+(at[1]-d.at[1])+')');}
     return true;
   }

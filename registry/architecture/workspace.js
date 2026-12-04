@@ -1,13 +1,13 @@
 import {cityName,appearanceTerms} from './neoseoul/city-places.js?v=infra1';
 import {writeCityTip,bindCityScreen,updateMotionControl} from './neoseoul/view-controls.js?v=life1';
 import {$,el,act,anchor,dot,icons,types,normalize,takeDialog,selectOptions,fetchJSON} from './common.js?v=city5';
-import {MAIN,OCT,readSheet,diagrams,placeName,bindOccurrence,terminals,edgeDirection} from './source-book.js?v=modules1';
-import {SourceScene,mountCityActions,mountCityVisits,maxCityZoom} from './source-scene.js?v=infra1';
-import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=infra1';
+import {MAIN,MAIN_TITLE,OCT,readSheet,diagrams,placeName,bindOccurrence,terminals,edgeDirection} from './source-book.js?v=depth1';
+import {SourceScene,mountCityActions,mountCityVisits,maxCityZoom} from './source-scene.js?v=depth1';
+import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=depth1';
 import {mountRecordInspector} from './neoseoul/records-inspector.js?v=modules1';
 import {DATA_SWITCH_ID} from './neoseoul/network-models.js?v=modules1';
-import {showSources} from './sources.js?v=modules1';
-import {editor,localCopy,validateModel} from './editor.js?v=source4';
+import {showSources} from './sources.js?v=depth1';
+import {editor,localCopy,validateModel} from './editor.js?v=depth1';
 import {matrixURL,matrixPage,matrixDestination,currentProfiles,scenarioList} from './role-source.js?v=matrix1';
 const tabTitles={summary:'Обзор',flows:'Потоки',roles:'Роли',requirements:'Требования'};
 const traceLabels={exact:'Текст совпадает',source:'Указан источник ДТ',fragment:'Совпадает фрагмент',candidate:'Возможное соответствие'};
@@ -19,7 +19,7 @@ const cache=new Map();
 const scene=new SourceScene($('source-scene'),{pick:pickCell,tip:showTip,clear:clearSelection,motion:()=>updateMotionControl($('city-motion'),scene),camera:({percent})=>{
   $('zoom-value').textContent=percent+'%';$('zoom-in').disabled=percent>=maxCityZoom*100;$('zoom-out').disabled=percent<=45;
 }});
-const keyName=id=>sheets?.find(v=>v.id===id)?.title||'Компонентная схема ЦМПОН ОЕ';
+const keyName=id=>sheets?.find(v=>v.id===id)?.title||MAIN_TITLE;
 const catalogueNode=()=>byId?.get(selected);
 const currentPlace=()=>sheet?.byId.get(cell);
 const currentEdge=()=>sheet?.edges.find(e=>e.id===cell);
@@ -389,7 +389,7 @@ function report(err){$('status').replaceChildren(el('span','Не удалось 
 async function start(){
   icons();
   try{
-    [original,permissions,sheets]=await Promise.all([fetchJSON('./architecture/model.json?v=2'),fetchJSON('./architecture/permissions.json'),fetchJSON('./architecture/sheets.json')]);validateModel(original);
+    [original,permissions,sheets]=await Promise.all([fetchJSON('./architecture/model.json?v=2'),fetchJSON('./architecture/permissions.json'),fetchJSON('./architecture/sheets.json?v=depth1')]);validateModel(original);
     const stored=localCopy();applyModel(stored||original,!!stored);
     selectOptions($('sheet'),[[MAIN,keyName(MAIN)],...sheets.filter(s=>s.id!==MAIN).map(s=>[s.id,s.title]),[OCT,'Компонентная схема · 9 октября']]);
     selectOptions($('role-filter'),permissions.roles.map(r=>[r.id,r.title+' · '+r.level]),'Все роли');wire();

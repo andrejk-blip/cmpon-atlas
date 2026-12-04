@@ -1,3 +1,4 @@
+import {drawCityPerson} from './people-geometry.js?v=depth1';
 // The respondent's parcel is a covered night market. The central pedestrian lane
 // stays open all the way from the tiled entrance to the two rows of counters.
 import {material as M, cutPlan} from '../neoseoul-geometry.js?v=sky1';
@@ -25,7 +26,6 @@ const stalls = [
 ];
 const tau = Math.PI * 2;
 const base = 4;
-const ns = 'http://www.w3.org/2000/svg';
 
 function roof(p,x0,x1,y0,y1,z,color,edge,glow) {
   // A folded awning: a dark valance, striped canvas and contrasting sewn seams.
@@ -329,46 +329,21 @@ function coveredGallery(p,y) {
   p.strokes([[[.382,y,23.1],[.382,y+.088,23.1]],[[.618,y,23.1],[.618,y+.088,23.1]]],'#f4d893',1.1);
 }
 
-function pedestrian(p,x,y,coat,seed,range,updates,role='shopper') {
-  const height=4.5+(seed%4)*.36;
-  const stride=range>0,hair=['#352d39','#40313b','#654942'][seed%3];
+function pedestrian(p,n,x,y,coat,seed,range,updates,role='shopper') {
   const skin=['#edbc8e','#d6a180','#edc8a9','#b88262'][seed%4];
-  if(p.orbitMesh){
-    const half=.009;
-    p.face([[x-half,y,base+.6],[x+half,y,base+.6],[x+half*.7,y,base+height*.68],[x-half*.7,y,base+height*.68]],coat);
-    p.face([[x-.006,y,base+height*.69],[x+.006,y,base+height*.69],[x+.007,y,base+height*.94],[x-.006,y,base+height*.94]],skin);
-    return;
-  }
-  const person=p.element('g',{'pointer-events':'none','aria-hidden':'true'});
-  const add=(name,attrs)=>{
-    const el=document.createElementNS(ns,name);
-    for(const [key,val] of Object.entries(attrs))el.setAttribute(key,val);
-    person.append(el);return el;
+  const served=role==='vendor'||role==='chef',height=4.5+(seed%4)*.36;
+  const props={height,seed,skin,coat,hair:['#352d39','#40313b','#654942'][seed%3],
+    hairStyle:role==='chef'?'chef':role==='porter'?'cap':seed%3===0?'bun':'short',garment:served?'apron':undefined,
+    accent:role==='chef'?'#f2dfb6':served?'#846254':'#e6bf85',
+    accessory:role==='porter'?'parcel':role==='browser'||(!served&&seed%3===0)?'bag':undefined};
+  const frame=ms=>{
+    const phase=ms/(1350+seed*59)+seed*1.72,swing=Math.sin(phase*.42);
+    const u=range?.5-.5*Math.cos(phase*.42):0;
+    return {at:[x,y+range*u,base+.16],yaw:range?(swing<0?Math.PI:0):(x<.5?1:-1)*Math.PI*.5,
+      pose:range?'walk':served?'work':'carry',phase:range?phase*3.1:phase*.85};
   };
-  add('path',{d:'M-.70,-1.8 L-.67,0 M.46,-1.8 L.74,0',stroke:'#273643','stroke-width':'.73','stroke-linecap':'round'});
-  add('path',{d:'M-.63,-3.47 Q0,-3.94 .64,-3.41 L.97,-1.34 Q0,-.96 -.93,-1.30 Z',fill:coat,stroke:'#3d4047','stroke-width':'.15'});
-  add('circle',{cx:'0',cy:'-4.22',r:'.78',fill:skin});
-  add('path',{d:seed%2?'M-.78,-4.18 Q-.86,-5.24 .14,-5.04 Q.93,-5.02 .70,-4.05 L.4,-4.52 Q-.12,-4.77 -.78,-4.18Z':'M-.81,-4.41 Q-.53,-5.35 .49,-4.95 L.85,-4.45 L.76,-4.14 L.28,-4.57 L-.70,-4.15Z',fill:hair});
-  if(role==='chef')add('path',{d:'M-.84,-4.5 L-.85,-5.35 Q-1.08,-5.84 -.55,-5.89 Q-.28,-6.27 .09,-5.98 Q.73,-6.07 .91,-5.59 L.71,-4.55Z',fill:'#f2dec0'});
-  if(role==='vendor'||role==='chef')add('path',{d:'M-.37,-3.36 L.31,-3.36 L.35,-2.8 L.68,-1.47 L-.66,-1.47 L-.38,-2.82Z',fill:role==='chef'?'#e7d7ac':'#7a615a'});
-  if(role==='porter'){
-    add('path',{d:'M-.4,-3.85 L1.31,-3.99 L2.15,-3.45 L.42,-3.28Z',fill:'#e5b282'});
-    add('path',{d:'M.42,-3.28 L2.15,-3.45 L2.19,-1.8 L.44,-1.63Z',fill:'#b98353'});
-    add('path',{d:'M-.4,-3.85 L.42,-3.28 L.44,-1.63 L-.28,-2.19Z',fill:'#916747'});
-  }
-  if(role==='browser')add('ellipse',{cx:-1.17,cy:-1.38,rx:.75,ry:.62,fill:'#b9845f',stroke:'#e8bd7c','stroke-width':'.19'});
-  const arm=add('path',{d:role==='browser'?'M.49,-3 L1.24,-3.01 L2.03,-3.39':'M.49,-3 L1.15,-2.36 L1.77,-2.47',stroke:skin,'stroke-width':'.49','stroke-linecap':'round',fill:'none'});
-  if(stride&&role!=='porter'&&seed%3===0)add('path',{d:'M.84,-2.02 L1.9,-2.02 L2.04,-.85 L.86,-.8Z',fill:'#e5bd75'});
-  const origin=p.point([x,y,base+.16]),end=p.point([x,y+range,base+.16]);
-  const size=Math.max(.27,p.k)*(height/5.15);
-  const place=(ms)=>{
-    const phase=ms/(1350+seed*59)+seed*1.72,swing=Math.sin(phase);
-    const t=stride?.5-.5*Math.cos(phase*.42):0;
-    const px=origin[0]+(end[0]-origin[0])*t,py=origin[1]+(end[1]-origin[1])*t-(stride?.18*Math.abs(Math.sin(phase*2.7))*size:0);
-    person.setAttribute('transform','translate('+px.toFixed(2)+' '+py.toFixed(2)+') scale('+((role==='browser'||role==='vendor'&&seed%2)?-size:size).toFixed(3)+' '+size.toFixed(3)+')');
-    arm.setAttribute('transform','rotate('+((stride?17:28)*swing).toFixed(1)+' .49 -3)');
-  };
-  if(stride||role==='browser'||seed%3===0)updates.push(place);else place(0);
+  const a=frame(p.elapsedMs||0),actor=drawCityPerson(p,n,a.at,{...props,yaw:a.yaw,pose:a.pose,phase:a.phase});
+  if(!p.orbitMesh&&p.detail&&(range||served||role==='browser'))updates.push(ms=>{const a=frame(ms);actor.update(a.at,{yaw:a.yaw,pose:a.pose,phase:a.phase});});
 }
 
 function steam(p,updates) {
@@ -419,10 +394,10 @@ export function drawRespondentMarket(p,top,n) {
       for(let j=0;j<bays;j++){
         const sx=x+.048+j*.149,sy=y+.129;
         const role=vendorPairs[index][j]==='kitchen'?'chef':'vendor';
-        add(sx,sy,()=>pedestrian(p,sx,sy,j?'#8ebfbd':stalls[index].cord,2+index+j,0,updates,role));
+        add(sx,sy,()=>pedestrian(p,n,sx,sy,j?'#8ebfbd':stalls[index].cord,2+index+j,0,updates,role));
         if(p.detail===2&&((index+j)%2===0||index<2)){
           const bx=sx+.038,by=y+.229;
-          add(bx,by,()=>pedestrian(p,bx,by,j?'#d4a778':'#85bac1',15+index+j,0,updates,'browser'));
+          add(bx,by,()=>pedestrian(p,n,bx,by,j?'#d4a778':'#85bac1',15+index+j,0,updates,'browser'));
         }
       }
     }
@@ -433,8 +408,8 @@ export function drawRespondentMarket(p,top,n) {
   if(p.detail){
     add(.508,.901,()=>tradingCart(p,.508,.901,'buns'));
     if(p.detail===2){
-      add(.50,.828,()=>pedestrian(p,.50,.828,'#ead2a9',25,0,updates,'chef'));
-      add(.588,.923,()=>pedestrian(p,.588,.923,'#be859a',31,0,updates,'browser'));
+      add(.50,.828,()=>pedestrian(p,n,.50,.828,'#ead2a9',25,0,updates,'chef'));
+      add(.588,.923,()=>pedestrian(p,n,.588,.923,'#be859a',31,0,updates,'browser'));
       add(.491,.303,()=>tradingCart(p,.491,.303,'tea'));
     }
     add(.322,.447,()=>silkParasol(p,.322,.447,10.26,['#edbd7d','#cb7560','#efd5a2']));
@@ -449,7 +424,7 @@ export function drawRespondentMarket(p,top,n) {
   for(let i=0;i<count;i++){
     const lane=i%3,x=.441+lane*.056,y=.217+((i*37)%70)*.0093;
     const range=.069+(i%3)*.035;
-    add(x,y+range*.5,()=>pedestrian(p,x,y,coats[i%coats.length],i+8,range,updates,i===4?'porter':'shopper'));
+    add(x,y+range*.5,()=>pedestrian(p,n,x,y,coats[i%coats.length],i+8,range,updates,i===4?'porter':'shopper'));
   }
   if(p.detail===2)add(.745,.400,()=>steam(p,updates));
   p.layer(layers);

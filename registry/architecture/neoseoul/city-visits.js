@@ -1,7 +1,10 @@
 const visits=[
+  ['pedestrians','Пешеходы'],
   ['cargo','Доставка кубиков'],
   ['repair','Ремонт оборудования'],
-  ['undercity','Спуститься под остров']
+  ['undercity','Спуститься под остров'],
+  ['inner-halls','Внутренние залы'],
+  ['utility-junction','Узел коммуникаций']
 ];
 
 export function mountCityVisits(host,visit){

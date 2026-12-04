@@ -1,3 +1,4 @@
+import {drawCityPerson} from './people-geometry.js?v=depth1';
 import {material as M, cutPlan} from '../neoseoul-geometry.js?v=sky1';
 
 // A roof lantern, open atrium and continuous glass curtain make the counter hall visible from above.
@@ -16,47 +17,22 @@ function serviceType(n){
   return 'public';
 }
 
-// All moving details use the city's elapsed clock. Translate world distances through the active camera.
-function visitor(p,x,y,z,look,action,updates){
-  const {coat,skin,hair,seated}=look, height=look.height||(seated?7.3:9.2), skirt=look.skirt;
-  const u=Math.min(.022,Math.max(.011,look.width||.017));
-  if(p.orbitMesh){
-    const shoe=['#344658','#2c3948','#212a39','#354352'];
-    const cloth=[coat,coat,coat,coat],face=[skin,skin,skin,skin];
-    for(const dx of [-u*.46,u*.46]){
-      const knee=seated?.03:0;
-      p.box(x+dx-u*.21,y+knee-.012,x+dx+u*.21,y+knee+.012,z,z+height*.43,shoe);
-      if(seated)p.box(x+dx-u*.24,y-.009,x+dx+u*.24,y+knee+.01,z+height*.32,z+height*.45,shoe);
-    }
-    p.box(x-u,y-.017,x+u,y+.017,z+height*.39,z+height*.77,cloth);
-    p.box(x-u*.65,y-.012,x+u*.65,y+.012,z+height*.77,z+height,face);
-    return;
-  }
-  const [cx,base]=p.point([x,y,z]),[,head]=p.point([x,y,z+height]);
-  const h=Math.max(2.1,base-head),w=h*.32, hu=h*.105;
-  // The cut of the coat, the head and the trousers stay readable at a few projected pixels.
-  const at=(a,b)=>(cx+a*w).toFixed(2)+','+(base-b*h).toFixed(2);
-  const shape=(d,fill)=>p.element('path',{d,fill,'pointer-events':'none'});
-  const shoes=seated?shape('M'+at(-.32,.46)+'L'+at(.36,.46)+' '+at(.69,.33)+' '+at(.63,.035)+' '+at(.89,.01)+' '+at(.87,-.015)+' '+at(.38,-.015)+' '+at(.38,.25)+' '+at(.01,.29)+' '+at(.10,.055)+' '+at(.32,.02)+' '+at(.26,-.005)+' '+at(-.19,.01)+' '+at(-.40,.33)+'Z','#30404d'):shape('M'+at(-.33,.46)+'L'+at(.3,.46)+' '+at(.36,.03)+' '+at(.56,.015)+' '+at(.52,-.005)+' '+at(.10,-.005)+' '+at(-.015,.32)+' '+at(-.17,.015)+' '+at(-.56,.012)+' '+at(-.45,.055)+'Z','#30404d');
-  const body=shape('M'+at(-.43,.72)+'Q'+at(0,.84)+' '+at(.38,.72)+'L'+at(.53,.46)+' '+at(.36,.41)+' '+at(.20,.61)+' '+at(skirt?.47:.35,.34)+' '+at(skirt?-.48:-.32,.34)+' '+at(-.23,.56)+' '+at(-.38,.42)+' '+at(-.52,.47)+'Z',coat);
-  const face=p.element('circle',{cx,cy:base-h*.885,r:hu,fill:skin,'pointer-events':'none'});
-  const cap=shape('M'+at(-.34,.88)+'Q'+at(-.37,1.04)+' '+at(.02,1.015)+'Q'+at(.34,1.01)+' '+at(.32,.91)+'L'+at(-.13,.94)+'Z',hair);
-  const parts=[shoes,body,face,cap];
-  if(seated&&p.detail){
-    parts.push(shape('M'+at(-.06,.53)+'L'+at(.32,.52)+' '+at(.72,.60)+' '+at(.39,.66)+'Z','#f4e3bf'));
-  }
-  if(p.detail===2&&look.bag){
-    parts.push(shape('M'+at(.30,.58)+'L'+at(.52,.49)+' '+at(.60,.28)+' '+at(.29,.27)+' '+at(.22,.47)+'Z',look.bag));
-  }
-  if(!action||!p.detail)return;
-  const end=p.point([x+action.dx,y+action.dy,z]),dx=end[0]-cx,dy=end[1]-base;
-  updates.push(ms=>{
+// Everyone occupies the same physical height in the hall throughout a camera move.
+function visitor(p,n,x,y,z,look,action,updates){
+  const seed=Math.round(x*703+y*443),origin=[x,y,z];
+  const yaw=action?Math.atan2(action.dx*n.w,action.dy*n.h):look.seated?.18:(y<.36?.10:Math.PI-.17);
+  const pose=look.seated?'sit':action?'walk':y<.36?'work':'stand';
+  const style={height:look.height||9.2,seed,yaw,pose,coat:look.coat,skin:look.skin,hair:look.hair,
+    hairStyle:look.skirt?'bun':seed%3?'short':'bob',trousers:'#344351',accent:'#e3c9a4',
+    accessory:look.seated?'tablet':look.bag?'bag':y<.36?'badge':undefined};
+  const state=ms=>{
     const t=((ms/action.period+(action.phase||0))%1+1)%1;
-    const v=t<.43?t/.43:t<.60?1:t<.92?1-(t-.60)/.32:0;
-    const s=v*v*(3-2*v),step=(v>0&&v<1)?Math.abs(Math.sin(v*Math.PI*5))*h*.027:0;
-    const transform='translate('+(dx*s).toFixed(2)+' '+(dy*s-step).toFixed(2)+')';
-    for(const part of parts)part.setAttribute('transform',transform);
-  });
+    const v=t<.43?t/.43:t<.60?1:t<.92?1-(t-.60)/.32:0,s=v*v*(3-2*v);
+    return {at:[x+action.dx*s,y+action.dy*s,z],yaw:yaw+(t>=.60?Math.PI:0),pose:v>0&&v<1?'walk':'stand',phase:s*Math.PI*5};
+  };
+  const first=action?state(p.elapsedMs||0):null;
+  const actor=drawCityPerson(p,n,first?.at||origin,first?{...style,yaw:first.yaw,pose:first.pose,phase:first.phase}:style);
+  if(action&&p.detail&&!p.orbitMesh)updates.push(ms=>{const frame=state(ms);actor.update(frame.at,{yaw:frame.yaw,phase:frame.phase,pose:frame.pose});});
 }
 const people=[
   {coat:'#285e6c',skin:'#e6ab83',hair:'#342c35'},
@@ -220,7 +196,7 @@ export function drawServiceCentre(p,top,n){
   const updates=[],furnish=[];
   for(const w of walls)if(w[2]<0)wall(w);
   const staffXs=scheme.stations===3?[.204,.50,.796]:[.30,.70];
-  const guest=(x,y,look,action=null)=>furnish.push([x,y,()=>visitor(p,x,y,floor,look,action,updates)]);
+  const guest=(x,y,look,action=null)=>furnish.push([x,y,()=>visitor(p,n,x,y,floor,look,action,updates)]);
   for(const [i,x] of staffXs.entries()){
     guest(x,.249,{...people[0],skin:i%2?'#a16b50':'#e6b18c',height:9.5});
     furnish.push([x,.369,()=>desk(p,x,.369,scheme)]);

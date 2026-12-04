@@ -1,3 +1,4 @@
+import {drawCityPerson} from './people-geometry.js?v=depth1';
 import {cutPlan, material as M, ovalPlan} from '../neoseoul-geometry.js?v=sky1';
 
 const homeStone = ['#7a8d91', '#536c70', '#394c59', '#93acac'];
@@ -34,10 +35,11 @@ function batch(p) {
   };
 }
 
-function apartmentFacade(p, side, floors, bays, top, block, offset) {
+function apartmentFacade(p, n, side, floors, bays, top, block, offset) {
   // Keep the rooms on their own wall after a turn; a small physical offset prevents depth flicker.
   const [x0,y0,x1,y1,nx,ny] = side;
-  const wall = batch(p);
+  const wall = batch(p),residents=[];
+  const span=Math.hypot((x1-x0)*n.w,(y1-y0)*n.h);
   const at = (u,z,layer) => [
     x0 + (x1-x0)*u + nx*(.0007 + layer*.00024),
     y0 + (y1-y0)*u + ny*(.0007 + layer*.00024), z
@@ -80,35 +82,34 @@ function apartmentFacade(p, side, floors, bays, top, block, offset) {
         // The curtain varies between flats. Leave the centre unobstructed.
         shape(3,room%2?'#b97774':'#829c96',[[.95,0],[1,0],[1,1],[.84,1],[.93,.62]]);
       }
-      const members = p.detail===2 ? 2 + (room%3) : 2;
+      const members=2+room%3;
       for(let j=0;j<members;j++){
         const seated=(scene===1||scene===3)&&j===0;
-        const u=.18 + j*(.64/(members-1)) + (room%2)*.027;
+        const u=.18+j*(.64/(members-1))+(room%2)*.027;
         const size=j===0?.85:j===1&&room%4!==0?.76:.48+(room+j)%3*.07;
-        const feet=seated?.15:.06;
-        const h=size*(seated?.66:1);
-        const w=(j>1?.095:.12) * (members===4?.85:1);
-        const col=clothes[(room+j*2)%clothes.length];
-        // At map scale each lit window still contains a pair of solid silhouettes.
-        shape(4,col,[[u-w,feet],[u+w,feet],[u+w*.8,feet+h*.53],
-          [u+w*.48,feet+h*.68],[u-w*.48,feet+h*.68],[u-w*.8,feet+h*.53]]);
-        const head = skin[(block+floor+j*3)%skin.length];
-        shape(5,p.detail===0?col:head,[[u-w*.49,feet+h*.70],[u+w*.4,feet+h*.70],
-          [u+w*.56,feet+h*.84],[u+w*.33,feet+h*.94],[u-w*.33,feet+h*.94],[u-w*.55,feet+h*.84]]);
-        if(p.detail===2){
-          shape(6,'#4b3b40',[[u-w*.57,feet+h*.84],[u-w*.55,feet+h*.93],
-            [u-w*.23,feet+h*.99],[u+w*.38,feet+h*.96],[u+w*.52,feet+h*.88],[u,feet+h*.9]]);
-          if(j===0&&scene===1) shape(7,'#eee0b3',[[u+w*.4,feet+h*.34],[u+w*1.35,feet+h*.42],
-            [u+w*1.5,feet+h*.54],[u+w*.6,feet+h*.48]]);
-        }
+        const h=Math.min(height*size,span*width/(members+.18)*2.75);
+        const feet=at(start+u*width,sill+height*.09,3);
+        // A shallow loggia puts real bodies between the room's back wall and its projecting sill.
+        feet[0]+=nx*h*.17/n.w;feet[1]+=ny*h*.17/n.h;
+        const options={height:h,seed:room*11+j,yaw:Math.atan2(nx,ny)+(j%2?.47:-.42),coat:clothes[(room+j*2)%clothes.length],
+          skin:skin[(block+floor+j*3)%skin.length],hairStyle:j===0&&room%3===0?'bun':j%3===0?'bob':'short',
+          age:size<.7?'child':undefined,pose:seated?'sit':j===1&&room%5===0?'wave':'stand',accessory:seated?'tablet':undefined,
+          maxDetail:p.orbitMesh?0:Math.min(2,p.detail)};
+        residents.push([feet,options]);
+      }
+      if(p.detail>0){
+        const a=at(start-width*.035,sill-height*.015,3),b=at(start+width*1.04,sill-height*.015,3);
+        const ledge=height*.24;
+        wall.add(8,'#a8b2a1',[a,b,[b[0]+nx*ledge/n.w,b[1]+ny*ledge/n.h,b[2]],[a[0]+nx*ledge/n.w,a[1]+ny*ledge/n.h,a[2]]]);
       }
       if(p.detail>0) rect(8,'#718883',-.03,-.095,1.04,-.01);
     }
   }
   wall.finish();
+  for(const [feet,options] of residents)drawCityPerson(p,n,feet,options);
 }
 
-function residence(p, block) {
+function residence(p, n, block) {
   const {x,y,w,d,h,floors,bays,id}=block;
   const stonework=id===1?clay:homeStone;
   p.box(x-.006,y-.008,x+w+.006,y+d+.008,4,6.1,M.zinc);
@@ -119,7 +120,7 @@ function residence(p, block) {
   ];
   sides.forEach(([a,b,c,e,nx,ny,count],index)=>{
     if (nx*p.si+ny*p.co>.00001)
-      apartmentFacade(p,[a,b,c,e,nx,ny],floors,count,h,id,index);
+      apartmentFacade(p,n,[a,b,c,e,nx,ny],floors,count,h,id,index);
   });
   p.box(x-.006,y-.009,x+w+.006,y+d+.009,h,h+1.2,stonework,{strip:id===1?'#e7b590':'#9ccbba'});
   const plantX=x+w*.18, plantY=y+d*.22;
@@ -139,26 +140,13 @@ function residence(p, block) {
   }
 }
 
-// Street figures use world-scale heights and viewer-facing torsos. The feet stay planted on the parcel.
-function person(p,n,x,y,z,height,coat,options={}) {
+function person(p,n,x,y,z,height,coat,options={}){
   const {dress=false,child=false,facing=1,skinTone='#dba582',bouquet=false}=options;
-  const width=height*(child?.19:.16);
-  const at=(u,v)=>[x+p.co*width*u/n.w, y-p.si*width*u/n.h, z+height*v];
-  const poly=(paint,points)=>p.face(points.map(([u,v])=>at(u,v)),paint);
-  if(!dress){
-    poly('#384553',[[-.71,.03],[-.18,.03],[.01,.38],[.22,.03],[.72,.03],[.66,.47],[-.65,.47]]);
-  }
-  poly(coat,dress?[[-1.85,.04],[1.87,.04],[.58,.58],[.87,.68],[.5,.75],[-.54,.75],[-.85,.67],[-.55,.57]]:
-    [[-.8,.36],[.8,.36],[.66,.60],[.88,.52],[1.09,.55],[.79,.71],[.38,.75],[-.43,.75],[-.77,.67]]);
-  poly(skinTone,[[-.55,.78],[-.54,.90],[-.24,.975],[.32,.975],[.57,.91],[.54,.79],[.14,.742],[-.23,.75]]);
-  poly('#493c43',[[-.55,.83],[-.61,.91],[-.28,.99],[.29,.99],[.59,.93],[.57,.88],[.12,.91]]);
-  if (bouquet) {
-    poly('#6a9478',[[.46,.44],[1.42,.61],[1.65,.60],[.65,.42]]);
-    poly('#ed9aab',[[1.13,.63],[1.39,.69],[1.79,.68],[2.12,.64],[1.96,.57],[1.51,.56]]);
-  }
-  if(p.detail===2&&!child&&!dress){
-    poly('#e2d4b8',[[.15*facing,.72],[.53*facing,.7],[.38*facing,.59]]);
-  }
+  const seed=Math.round(x*997+y*431);
+  return drawCityPerson(p,n,[x,y,z],{height,seed,coat,skin:skinTone,age:child?'child':undefined,
+    yaw:facing*(bouquet||facing<0?Math.PI*.48:Math.PI*.28),hairStyle:dress?'bun':seed%3?'short':'bob',
+    garment:dress?'dress':undefined,accessory:bouquet?'bouquet':options.push?'badge':undefined,
+    pose:bouquet||options.push?'carry':child?'wave':'stand',accent:dress?'#d5a89f':'#9fcbba'});
 }
 
 function tree(p,n,x,y,base,h=8,flowering=false) {
@@ -185,7 +173,7 @@ export function drawHouseholds(p,top,n) {
     {x:.568,y:.13,w:.35,d:.31,h:top*.77,floors:5,bays:3,id:1},
     {x:.12,y:.53,w:.32,d:.21,h:top*.51,floors:3,bays:3,id:2}
   ];
-  const items=blocks.map(b=>[b.x+b.w/2,b.y+b.d/2,()=>residence(p,b)]);
+  const items=blocks.map(b=>[b.x+b.w/2,b.y+b.d/2,()=>residence(p,n,b)]);
   for(const [x,y,h] of [[.11,.84,7],[.49,.77,7.8],[.88,.82,8.5],[.50,.43,7.2]]){
     items.push([x,y,()=>tree(p,n,x,y,4.4,h)]);
   }
@@ -264,7 +252,7 @@ function stroller(p,n,x,y,z,offset){
     '#a1beb7');
   p.face([at(.02,-.48,2.4),at(.18,-.48,3.22),at(.18,.48,3.22),at(.02,.48,2.4)],'#bad4c7');
   p.face([at(.18,-.48,3.22),at(.45,-.48,3.04),at(.45,.48,3.04),at(.18,.48,3.22)],'#80a99e');
-  person(p,n,x-offset/n.w,y,z,5.75,'#657c87',{facing:1});
+  person(p,n,x-offset/n.w,y,z,5.75,'#657c87',{facing:1,push:true});
 }
 
 function petals(p,n,x,y,z) {

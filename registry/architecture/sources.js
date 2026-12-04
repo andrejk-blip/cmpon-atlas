@@ -2,11 +2,11 @@ import {attachSheetView} from './sheetview.js?v=modules1';
 import {$,el,act,anchor,takeDialog,fetchJSON,saveFile,selectOptions} from './common.js';
 const directory='./architecture/';
 let sheetsPromise;
-import {diagrams,MAIN,readSheet} from './source-book.js?v=modules1';
+import {diagrams,MAIN,readSheet} from './source-book.js?v=depth1';
 function downloadLink(label,file){const a=anchor(label,directory+file,'as-button');a.download=file;return a;}
 const engineeringFile='20261202_Компонентная_схема_ЦМПОН_АК_V2.drawio';
 async function downloadEngineering(){
-  const [{modelToDrawio},model]=await Promise.all([import('./drawio-export.js?v=source4'),fetchJSON(directory+'model.json?v=2')]);
+  const [{modelToDrawio},model]=await Promise.all([import('./drawio-export.js?v=depth1'),fetchJSON(directory+'model.json?v=2')]);
   saveFile(engineeringFile,await modelToDrawio(model),'application/xml');
 }
 async function exportProjection(){
@@ -36,10 +36,10 @@ function cellText(cell){
 }
 function sheetArchive(body,initial,focusCell){
   const hold=el('div','Загружаются листы…');body.append(hold);
-  if(!sheetsPromise)sheetsPromise=fetchJSON(directory+'sheets.json').catch(e=>{sheetsPromise=null;throw e;});
+  if(!sheetsPromise)sheetsPromise=fetchJSON(directory+'sheets.json?v=depth1').catch(e=>{sheetsPromise=null;throw e;});
   Promise.all([sheetsPromise,diagrams()]).then(([sheets,xml])=>{
     if(!hold.isConnected)return;hold.replaceChildren();
-    const select=el('select',null,'sheet-select');select.setAttribute('aria-label','Лист исходной книги');selectOptions(select,sheets.map(s=>[s.id,s.title]));select.value=initial||sheets[8].id;
+    const select=el('select',null,'sheet-select');select.setAttribute('aria-label','Лист исходной книги');selectOptions(select,sheets.map(s=>[s.id,s.title]));select.value=initial||MAIN;
     const container=el('div');hold.append(select,container);
     function show(){
       const entry=sheets.find(s=>s.id===select.value),d=[...xml.getElementsByTagName('diagram')].find(x=>x.id===entry.id||x.getAttribute('id')===entry.id);
@@ -52,7 +52,7 @@ function sheetArchive(body,initial,focusCell){
         saveFile('20261111_'+entry.title.replace(/[^\p{L}\p{N}-]+/gu,'_')+'.drawio',new XMLSerializer().serializeToString(doc),'application/xml');
       }),downloadLink('Скачать книгу · 10 листов','architecture-2026-11-11.drawio'));container.append(actions);
       attachSheetView(container,d,focusCell);
-      if(entry.id===sheets[8].id)container.append(anchor('Открыть исходный вид в PDF',directory+'architecture-2026-11-11.pdf','as-button'));
+      if(entry.id===MAIN)container.append(anchor('Открыть исходный вид в PDF',directory+'architecture-2026-11-11.pdf','as-button'));
       const labels=[...new Set(v.filter(c=>c.getAttribute('parent')==='1').map(cellText).filter(t=>t.length>2))];
       const section=el('details');section.append(el('summary','Обозначения на листе · '+labels.length));const list=el('ul');for(const name of labels)list.append(el('li',name));section.append(list);container.append(section);
     }

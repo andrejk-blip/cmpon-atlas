@@ -1,5 +1,6 @@
 // Street scenery in the November edition. Walks are local to one source enclosure.
 // They are never selectable and have no relationship to data flows or role permissions.
+import {createCityPerson} from './people-geometry.js?v=depth1';
 import {drawStreetProp,fixtureSize} from './street-props.js?v=sky1';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -16,15 +17,17 @@ const sidewalks = [
   {from:['agencies','e',.4], to:['togs','e',.64], street:'e', cast:['public-user-a'], furniture:'bench'},
   {from:['publish','n',.72], to:['portal','w',.61], street:'corner', cast:['respondent'], furniture:'lamp'}
 ];
+// Keep the cast recognisable by the clothes and hair in their original city portraits.
 const outfits = {
-  'respondent':    {pants:'#5b99a1', shoe:'#c4f6ed', accent:'#72f3e7'},
-  'field-worker':   {pants:'#454154', shoe:'#c49778', accent:'#ffab63'},
-  'osi-consumer':    {pants:'#50749a', shoe:'#e1bc7c', accent:'#ffd56f'},
-  'agency-user':{pants:'#535d74', shoe:'#beb9ae', accent:'#a2c6e7'},
-  'public-user-a':{pants:'#773c4c', shoe:'#deb99c', accent:'#e9a1b4'},
-  'public-user-b':  {pants:'#4e657d', shoe:'#c4d2da', accent:'#c5e7ee'},
-  'respondent-user':{pants:'#817258', shoe:'#c6b78f', accent:'#c4d398'}
+  'respondent': {coat:'#35abb0',trousers:'#267c86',shoes:'#eee8d7',hair:'#222e38',skin:'#e6bca2',hairStyle:'bob',accessory:'scarf',accent:'#dedaca'},
+  'field-worker': {coat:'#353b42',trousers:'#4e463e',shoes:'#594c41',hair:'#292b29',skin:'#b98264',hairStyle:'short',accessory:'scarf',accent:'#a45933'},
+  'osi-consumer': {coat:'#c39a43',trousers:'#455771',shoes:'#946d48',hair:'#413029',skin:'#ba886a',hairStyle:'bob',accessory:'bag',accent:'#8d6644'},
+  'agency-user': {coat:'#575a66',trousers:'#413f46',shoes:'#38333a',hair:'#777675',skin:'#a47d60',hairStyle:'short',accessory:'tablet',accent:'#80b9ca'},
+  'public-user-a': {coat:'#884252',trousers:'#6c3943',shoes:'#53403c',hair:'#704c38',skin:'#e5bba0',hairStyle:'short',accessory:'tablet',accent:'#d2ad78'},
+  'public-user-b': {coat:'#d9cdb6',trousers:'#494d5c',shoes:'#73665a',hair:'#342e39',skin:'#90674e',hairStyle:'bun',accessory:'scarf',accent:'#eee4d4'},
+  'respondent-user': {coat:'#8a7952',trousers:'#73523f',shoes:'#705036',hair:'#b4aa96',skin:'#d3a68a',hairStyle:'short',accessory:'bag',accent:'#845a3b'}
 };
+const pedestrianHeight=13.4;
 const clamp = (n, low, high) => Math.min(high, Math.max(low,n));
 const lerp = (a,b,t) => a+(b-a)*t;
 const mix = (a,b,t) => [lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
@@ -118,59 +121,44 @@ function journey(person,time) {
 }
 
 function makeWalker(cast,route,slot) {
-  const outfit=outfits[cast];
   const element=document.createElementNS(NS,'g');
   element.setAttribute('data-pedestrian',cast);
-  const shadow=add(element,'ellipse',{cx:0,cy:.06,rx:3.85,ry:.92,fill:'#071020',opacity:.68});
-  const body=add(element,'g');
-  const legs=add(body,'g',{'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'});
-  const limbs=[0,1].map((_,i)=>({
-    trouser:add(legs,'path',{stroke:i?outfit.pants:'#344559','stroke-width':1.26}),
-    boot:add(legs,'path',{stroke:i?outfit.shoe:'#9daea9','stroke-width':.85})
-  }));
-  const shoulders=add(body,'g');
-  // Use the original costume and face; just the lower legs are articulated.
-  const portrait=add(shoulders,'svg',{x:-4.8,y:-15.95,width:9.6,height:12.48,viewBox:'0 0 144 187.2',overflow:'hidden'});
-  add(portrait,'image',{href:new URL('./actors/'+cast+'.webp',import.meta.url).href,width:144,height:240});
-  // A small garment or accessory edge stays visible at overview scale.
-  add(shoulders,'path',{d:'M-1.6 -11.2l.78 -.38',fill:'none',stroke:outfit.accent,'stroke-width':.64,'stroke-linecap':'round',opacity:.9});
+  const shadow=add(element,'ellipse',{fill:'#071020',opacity:.68});
+  const seed=route.index*5+slot;
+  const height=pedestrianHeight*(.97+(seed%7)*.01);
+  const model=createCityPerson(element,{...outfits[cast],height,seed});
   const speed=16.5+((route.index*3+slot*5)%8),trip=route.length/speed+.86,rest=1.6+(route.index%4)*.43;
-  return {element,shadow,body,limbs,shoulders,route,slot,trip,rest,step:11.2+(route.index%3)*1.1,
-    offset:((route.index*.181+slot*.49+.159)%1)*2*(trip+rest),facing:1};
+  return {element,shadow,model,height,route,slot,trip,rest,step:11.2+(route.index%3)*1.1,
+    offset:((route.index*.181+slot*.49+.159)%1)*2*(trip+rest),yaw:null};
 }
 
 function drawWalker(person,world,time,dt,fixed) {
-  const {project,w,h,co,si}=world,at=journey(person,time);
-  const [x,y]=project(at.position),size=world.size;
-  if(x < -size || y < -size || x > w+size || y > h+size) {person.element.setAttribute('display','none');return;}
+  const {project,w,h,co,si,k}=world,at=journey(person,time);
+  const [x,y]=project(at.position),extent=person.height*k;
+  if(x < -extent || y < -extent || x > w+extent || y > h+extent) {person.element.setAttribute('display','none');return;}
   const depth=at.position[0]*si+at.position[1]*co;
-  const hips=y-size*.32;
+  const hips=project(at.position,person.height*.42)[1];
   let opacity=1;
   for(const front of person.route.occluders) {
     if(front.depth<=depth) continue;
     const b=front.box,cover=Math.min(x-b[0],b[2]-x,hips-b[1],b[3]-hips);
-    if(cover>0) opacity=Math.min(opacity,1-clamp(cover/(1+size*.095),0,1));
+    if(cover>0) opacity=Math.min(opacity,1-clamp(cover/(1+extent*.095),0,1));
   }
   if(opacity<.015) {person.element.setAttribute('display','none');return;}
   person.element.removeAttribute('display');
   person.element.setAttribute('opacity',opacity.toFixed(2));
-  person.element.setAttribute('transform','translate('+x.toFixed(2)+' '+y.toFixed(2)+') scale('+(size/16).toFixed(4)+')');
-  const dx=at.dx*co-at.dy*si, heading=Math.abs(dx)<.1?(person.facing<0?-1:1):Math.sign(dx);
-  const target=heading*Math.cos(at.turn*Math.PI);
-  person.facing=fixed?target:lerp(person.facing,target,Math.min(1,dt*11));
-  // A three-quarter view narrows briefly as the person turns, preserving a readable silhouette.
-  const face=Math.sign(person.facing||1)*(.68+.32*Math.abs(person.facing));
-  person.body.setAttribute('transform','scale('+face.toFixed(3)+' 1)');
-  const stride=at.stride,pace=fixed?0:at.pace;
-  for(let i=0;i<2;i++){
-    const phase=stride+i*Math.PI, swing=Math.sin(phase)*pace,lift=Math.max(0,Math.cos(phase))*pace;
-    const hip=i?.56:-.56,foot=hip+2.35*swing,knee=hip+swing*.95+lift*.47,ankle=-.33-lift*.98;
-    person.limbs[i].trouser.setAttribute('d','M'+hip+' -4.65Q'+knee.toFixed(2)+' -2.40 '+foot.toFixed(2)+' '+ankle.toFixed(2));
-    person.limbs[i].boot.setAttribute('d','M'+foot.toFixed(2)+' '+ankle.toFixed(2)+'l.82 .03');
+  const heading=Math.atan2(at.dx,at.dy)+Math.PI*at.turn;
+  if(person.yaw===null||fixed)person.yaw=heading;
+  else {
+    const difference=heading-person.yaw;
+    person.yaw+=Math.atan2(Math.sin(difference),Math.cos(difference))*Math.min(1,dt*11);
   }
-  const bob=(1-Math.cos(2*stride))*.18*pace;
-  person.shoulders.setAttribute('transform','translate(0 '+(-bob).toFixed(2)+') rotate('+(.9*Math.sin(stride)*pace).toFixed(2)+' 0 -7)');
-  person.shadow.setAttribute('rx',(3.7+.23*Math.cos(stride*2)*pace).toFixed(2));
+  const pace=fixed?0:at.pace;
+  person.shadow.setAttribute('cx',x.toFixed(2));
+  person.shadow.setAttribute('cy',y.toFixed(2));
+  person.shadow.setAttribute('rx',(extent*.205).toFixed(2));
+  person.shadow.setAttribute('ry',(extent*.205*world.sy).toFixed(2));
+  person.model.update(world,[...at.position,0],{yaw:person.yaw,phase:at.stride,pose:pace?'walk':'stand',pace});
 }
 
 function makeFurniture(route,travel,kind,variant) {
@@ -280,7 +268,7 @@ function projectFurniture(prop,world) {
 function nearbyOccluders(route,world,all) {
   const [x0,y0,x1,y1]=route.bounds;
   const xy=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(p=>world.project(p));
-  const pad=world.size, xs=xy.map(p=>p[0]),ys=xy.map(p=>p[1]);
+  const pad=pedestrianHeight*1.03*world.k, xs=xy.map(p=>p[0]),ys=xy.map(p=>p[1]);
   const box=[Math.min(...xs)-pad,Math.min(...ys)-pad,Math.max(...xs)+pad,Math.max(...ys)+pad];
   route.onScreen=box[2]>=0&&box[0]<=world.w&&box[3]>=0&&box[1]<=world.h;
   route.occluders=all.filter(o=>o.box[0]<box[2]&&o.box[2]>box[0]&&o.box[1]<box[3]&&o.box[3]>box[1]);
@@ -311,11 +299,11 @@ export function createStreetLife(sheet) {
     for(const prop of [near,far,extra].filter(Boolean)){street.append(prop.group);furniture.push(prop);}
   }
   let world=null,lastMs=null,elapsed=0,needMotion=false;
-  function paint(dt,fixed) {
+  function paint(dt) {
     for(const p of walkers){
       if(!p.route.onScreen||(world.quiet&&p.slot)){
         p.element.setAttribute('display','none');
-      }else drawWalker(p,world,elapsed,dt,fixed);
+      }else drawWalker(p,world,elapsed,dt,world.reducedMotion);
     }
   }
   function tick(timeMs) {
@@ -323,23 +311,40 @@ export function createStreetLife(sheet) {
     const dt=lastMs===null?0:clamp((timeMs-lastMs)/1000,0,.1);
     lastMs=timeMs;
     elapsed+=dt;
-    paint(dt,false);
+    paint(dt);
     return true;
+  }
+  function updateVisibility(blocked) {
+    for(const route of routes) nearbyOccluders(route,world,blocked);
+    const flowing=!world.reducedMotion&&walkers.some(p=>p.route.onScreen&&(!world.quiet||!p.slot));
+    if(flowing!==needMotion)lastMs=null;
+    needMotion=flowing;
+  }
+  function reproject(cam,occluders,timeMs) {
+    if(!world)return;
+    world={...world,...cam};
+    updateVisibility(occluders);
+    if(!tick(timeMs))paint(0);
   }
   function mount(groundGroup,peopleGroup,project,k,options={}) {
     if(!routes.length) return;
     if(street.parentNode!==groundGroup)groundGroup.append(street);
     if(crowd.parentNode!==peopleGroup)peopleGroup.append(crowd);
-    world={project,k,co:options.co??1,si:options.si??0,w:options.w??Infinity,h:options.h??Infinity,
-      size:clamp(k*11.4,6.8,20),quiet:!!(options.flowSelected||options.filtered)};
-    const blocked=options.occluders||[];
-    for(const route of routes) nearbyOccluders(route,world,blocked);
-    const flowing=!options.reducedMotion&&walkers.some(p=>p.route.onScreen&&(!world.quiet||!p.slot));
-    if(flowing!==needMotion) lastMs=null;
-    needMotion=flowing;
+    world={project,k,co:options.co??1,si:options.si??0,sy:options.sy??1,sz:options.sz??0,
+      w:options.w??Infinity,h:options.h??Infinity,reducedMotion:!!options.reducedMotion,
+      quiet:!!(options.flowSelected||options.filtered)};
+    updateVisibility(options.occluders||[]);
     crowd.setAttribute('opacity',world.quiet?'.52':'.97');
     for(const p of furniture) projectFurniture(p,world);
-    paint(0,!!options.reducedMotion);
+    paint(0);
   }
-  return {mount,tick,get needsMotion(){return needMotion;},get routeCount(){return routes.length;}};
+  function inspection() {
+    // The eastern pavement has an open sightline from outside the two office buildings.
+    const person=walkers.find(p=>p.route.layout.from[0]==='agencies')||walkers[0];
+    if(!person)return null;
+    const at=journey(person,elapsed);
+    const angle=Math.atan2(.82,at.dy>=0?.57:-.57);
+    return {x:at.position[0],y:at.position[1],z:person.height*.47,angle,pitch:.68,width:70,height:50};
+  }
+  return {mount,tick,reproject,inspection,get needsMotion(){return needMotion;},get routeCount(){return routes.length;}};
 }

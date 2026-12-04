@@ -1,7 +1,7 @@
 // The skyport is scenery on one setback of the SDR tower. All positions, including
 // the passenger threshold and the cab's landing gear, share this physical deck.
 import {material} from '../neoseoul-geometry.js?v=sky1';
-import {createRoofService,serviceAt} from './sdr-skyport-service.js?v=port1';
+import {createRoofService,serviceAt} from './sdr-skyport-service.js?v=depth1';
 import {roofCovers,makeRoofMask,maskRoofItem} from './sdr-skyport-cover.js?v=port1';
 
 const center=[.715,.686];

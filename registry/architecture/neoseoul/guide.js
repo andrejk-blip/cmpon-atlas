@@ -1,9 +1,9 @@
-import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from '../city-buildings.js?v=infra1';
+import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from '../city-buildings.js?v=depth1';
 import {NSUD_ID} from './nsud-complex.js?v=island1';
 import {ADDRESS_ID,DATA_SWITCH_ID} from './network-models.js?v=modules1';
 import {ANALYTICS_ID} from './electronic-brain.js?v=life3';
 import {MONITORING_ID} from './monitor-hub.js?v=life3';
-import {characterFor,roleIllustration} from './characters.js?v=life3';
+import {characterFor,roleIllustration} from './characters.js?v=depth1';
 
 import {MARKET_ACTOR,MARKET_RECORD,HOUSEHOLDS,FAMILY_CELLS,MOBILE_DEVICE,PAPER,CARTOGRAPHY,MATCHING,POPULATION,AGRICULTURAL_POPULATION,APPROVALS,cityFootprint,cityName} from './city-places.js?v=infra1';
 

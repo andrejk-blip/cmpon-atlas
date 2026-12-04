@@ -1,4 +1,4 @@
-import {diagrams,MAIN,bindingType} from './source-book.js';
+import {diagrams,MAIN,bindingType} from './source-book.js?v=depth1';
 
 // Geometry, occurrence IDs, edge terminals and their styles stay in the author's own book.
 export async function modelToDrawio(model) {

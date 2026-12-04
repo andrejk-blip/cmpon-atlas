@@ -2,27 +2,28 @@ export {mountCityActions} from './neoseoul/activity-controls.js?v=life3';
 import {ANALYTICS_ID,mountBrainActivity,printBrainNumber} from './neoseoul/electronic-brain.js?v=life3';
 import {MONITORING_ID} from './neoseoul/monitor-hub.js?v=life3';
 import {createMonitoringActivity} from './neoseoul/monitor-expeditions.js?v=life3';
-import {createSdrSkyport,sdrSkyportInspection} from './neoseoul/sdr-skyport.js?v=port1';
+import {createSdrSkyport,sdrSkyportInspection} from './neoseoul/sdr-skyport.js?v=depth1';
 import {mountSpireLife} from './neoseoul/spire-life.js?v=spirelife1';
-import {attachCityInput} from './neoseoul/city-input.js?v=orbit1';
-import {OrbitView} from './neoseoul/orbit-view.js?v=infra1';
+import {attachCityInput} from './neoseoul/city-input.js?v=depth1';
+import {OrbitView} from './neoseoul/orbit-view.js?v=depth1';
 import {createMaintenanceCrews} from './neoseoul/maintenance-crews.js?v=infra1';
-import {undercityInspection} from './neoseoul/undercity.js?v=infra1';
-export {mountCityVisits} from './neoseoul/city-visits.js?v=infra1';
-import {createStreetLife} from './neoseoul/street-life.js?v=life3';
+import {undercityInspection} from './neoseoul/undercity.js?v=depth1';
+export {mountCityVisits} from './neoseoul/city-visits.js?v=depth1';
+import {createStreetLife} from './neoseoul/street-life.js?v=depth1';
 import {createAirTraffic} from './neoseoul/air-traffic.js?v=port1';
 import {createAerialFigures} from './neoseoul/aerial-figures.js?v=orbit1';
-import {drawSystemIsland} from './neoseoul/system-island.js?v=infra1';
+import {drawSystemIsland} from './neoseoul/system-island.js?v=depth1';
 import {NSUD_ID} from './neoseoul/nsud-complex.js?v=island1';
 import {createNsudActivity} from './neoseoul/nsud-aviation.js?v=orbit1';
 import {createNightLights,reactionDuration} from './neoseoul/illumination.js?v=sky1';
 import {createTransit} from './neoseoul/transit.js?v=life1';
-import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from './city-buildings.js?v=infra1';
+import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from './city-buildings.js?v=depth1';
 import {recordProfile,recordVisualVersion} from './neoseoul/records-complex.js?v=modules1';
 import {ADDRESS_ID,DATA_SWITCH_ID,mountNetworkModels} from './neoseoul/network-models.js?v=modules1';
-import {characterFor,drawCharacter} from './neoseoul/characters.js?v=life3';
+import {characterFor} from './neoseoul/characters.js?v=depth1';
+import {mountRoleFigure} from './neoseoul/role-volume.js?v=depth1';
 import {MARKET_ACTOR,cityName,cityFootprint,streetViews} from './neoseoul/city-places.js?v=infra1';
-import {MAIN,bounds,flatPlate,nativePlate,placeName} from './source-book.js?v=modules1';
+import {MAIN,bounds,flatPlate,nativePlate,placeName} from './source-book.js?v=depth1';
 
 const NS='http://www.w3.org/2000/svg';
 const colors={system:'#61ebe5',channel:'#79c8e3',gateway:'#e8b078',secure:'#ba9ce8',open:'#7ccdb2',group:'#748da4'};
@@ -142,7 +143,7 @@ export class SourceScene{
     else if(this.cameraPending){this.cameraPending=false;this.presentCamera(time);}
     const moving=this.street?.needsMotion||this.transit.moving||this.motionLayers.some(layer=>layer.moving);
     if(running&&moving){
-      if(this.street?.needsMotion)this.street.tick(this.elapsedMs);
+      if(this.street?.needsMotion&&!(liveOrbit&&this.orbitView.active))this.street.tick(this.elapsedMs);
       if(this.transit.moving)this.transit.tick(this.elapsedMs);
       for(const layer of this.motionLayers)if(layer.moving&&!(liveOrbit&&this.orbitView.active&&layer.reproject))layer.tick(this.elapsedMs);
     }
@@ -284,7 +285,7 @@ export class SourceScene{
     const sy=flat?1:Math.sin(this.pitch),sz=flat?0:Math.cos(this.pitch);
     const cx=r.x+r.w/2,cy=r.y+r.h/2,ox=w/2+this.origin[0],oy=h/2+this.origin[1]+(flat?0:8);
     const project=([x,y],z=0)=>[ox+((x-cx)*co-(y-cy)*si)*k,oy+(((x-cx)*si+(y-cy)*co)*sy-z*sz)*k];
-    const unproject=([x,y])=>{const u=(x-ox)/k,v=(y-oy)/(sy*k);return [cx+u*co+v*si,cy-u*si+v*co];};
+    const unproject=([x,y],z=0)=>{const u=(x-ox)/k,v=((y-oy)/k+z*sz)/sy;return [cx+u*co+v*si,cy-u*si+v*co];};
     return {w,h,r,k,co,si,sy,sz,cx,cy,ox,oy,project,unproject,relative:k/fit(reference),percent:Math.round(k/fit(reference)*100)};
   }
   scale(factor,anchor){
@@ -309,14 +310,15 @@ export class SourceScene{
   orbit(amount,tilt,world,anchor){
     if(this.view!=='city')return;
     this.angle=Math.atan2(Math.sin(this.angle+amount),Math.cos(this.angle+amount));
-    this.pitch=caps(this.pitch+tilt,.47,1.30);
-    const after=this.cameraGeometry().project(world);
+    const depth=this.focusRect?.orbitZ||0;
+    this.pitch=caps(this.pitch+tilt,depth<0 ? .21 : .47,1.30);
+    const after=this.cameraGeometry().project(world,depth);
     this.origin[0]+=anchor[0]-after[0];this.origin[1]+=anchor[1]-after[1];this.cameraChanged();
   }
   turn(amount){
     const cam=this.cameraGeometry();if(!cam||!amount||this.view==='plan')return;
     const center=[cam.w/2,cam.h/2];
-    this.orbit(amount,0,cam.unproject(center),center);
+    this.orbit(amount,0,cam.unproject(center,this.focusRect?.orbitZ),center);
   }
   stopFlight(){this.flight=null;this.inspectingFlyer=false;this.visitKind='';}
   finishFlight(){
@@ -359,6 +361,7 @@ export class SourceScene{
     if(this.view!=='city'||!this.sheet?.main||this.sheet.oct)return [];
     const street=node&&streetViews[buildingProfile(node)?.[0]];
     if(street)return [['street-detail',street.label]];
+    if(characterFor(node))return [['street-detail','Рассмотреть персонажа']];
     switch(node?.id){
       case SDR_LANDMARK_ID:return [['street','К входу'],['facade','К фасаду'],['boarding','Посмотреть посадку']];
       case ANALYTICS_ID:return [['print','Получить число']];
@@ -366,18 +369,23 @@ export class SourceScene{
       default:return [];
     }
   }
-  focusDetail({x,y,z,angle,pitch,width,height}){
+  focusDetail({x,y,z,angle,pitch,width,height,orbitZ=Math.min(0,z)}){
     this.angle=angle;this.pitch=pitch;
     const cam=this.cameraGeometry();
     const world=cam.unproject(cam.project([x,y],z));
-    this.focusRect={x:world[0]-width/2,y:world[1]-height/2,w:width,h:height,projected:true};
+    this.focusRect={x:world[0]-width/2,y:world[1]-height/2,w:width,h:height,projected:true,orbitZ};
     this.zoom=1;this.origin=[0,0];this.invalidate();
   }
   focusStreetDetail(node){
     const look=node&&streetViews[buildingProfile(node)?.[0]];
-    if(!look)return;
-    const lot=cityFootprint(node);
-    this.focusDetail({...look,x:lot.x+lot.w*look.u,y:lot.y+lot.h*look.v});
+    if(look){
+      const lot=cityFootprint(node);
+      this.focusDetail({...look,x:lot.x+lot.w*look.u,y:lot.y+lot.h*look.v});
+    }else if(characterFor(node)){
+      const z=node.h*.47;
+      this.focusDetail({x:node.x+node.w/2,y:node.y+node.h/2,z,orbitZ:z,
+        angle:0,pitch:.49,width:node.h*1.38,height:node.h*1.1});
+    }
   }
   performAction(node,action){
     if(!this.actionsFor(node).some(item=>item[0]===action))return;
@@ -413,7 +421,8 @@ export class SourceScene{
   inspectVisit(kind,animated=true){
     if(this.view!=='city'||!this.sheet?.main||this.sheet.oct||!this.cameraGeometry())return false;
     let pose;
-    if(kind==='undercity')pose=undercityInspection(this.sheet.system);
+    if(['undercity','inner-halls','utility-junction'].includes(kind))pose=undercityInspection(this.sheet.system,kind);
+    else if(kind==='pedestrians')pose=this.street?.inspection();
     else if(kind==='cargo'||kind==='repair')pose=this.crews?.inspect(kind,this.elapsedMs);
     if(!pose)return false;
     this.stopFlight();
@@ -641,10 +650,14 @@ export class SourceScene{
       const portrait=!flat&&currentMain&&!profile&&characterFor(n);
       const feet=portrait?project(middle):null;
       const height=flat?0:profile?profile[1]:frameChild?4:n.kind==='actor'?18:n.kind==='store'?35:n.kind==='document'?5:Math.min(35,Math.max(9,Math.min(n.w*.22,n.h*.47)));
-      const figureSize=portrait?caps(n.h*k*.96,23,130):0;
+      const worldHeight=n.h*.96,figureSize=portrait?worldHeight*k:0;
+      const figure=portrait?{
+        element:g,world:[...middle,0],height:worldHeight,
+        mount:host=>mountRoleFigure(host,portrait,[...middle,0],worldHeight,isSel)
+      }:null;
       if(!flat){
-        if(portrait||n.kind==='actor'&&!profile)orbitRoles.push({element:g,anchor:project(middle),
-          materialize:portrait?copy=>drawCharacter(copy,portrait,feet,figureSize,isSel):null});
+        if(figure)orbitRoles.push(figure);
+        else if(n.kind==='actor'&&!profile)orbitRoles.push({element:g,world:[...middle,0],anchor:project(middle)});
         else orbitParts.push({n,owner:sheet.byId.get(n.id)||n,profile,dim,selected:isSel,version:recordVisualVersion(n),brainRequest:n.id===ANALYTICS_ID?this.brainRequest:null,style:{height,color:weight=>tone(col,weight)}});
         labelHeights.set(n.id,portrait?0:height);
       }
@@ -664,7 +677,7 @@ export class SourceScene{
       if(photo){polygon(g,foot,{fill:isSel?'#e8b05233':'transparent',stroke:isSel?'#b8581c':'none','stroke-width':2.3});}
       else if(portrait){
         const size=figureSize;
-        drawCharacter(g,portrait,feet,size,isSel);
+        figure.mount(g).update(cam);
         const box=[feet[0]-size*.22,feet[1]-size,feet[0]+size*.22,feet[1]+2];
         silhouettes.push(box);if(isSel)keepClear.push({id:n.id,box});
       }else if(profile){
@@ -672,12 +685,13 @@ export class SourceScene{
         drawn=renderBuilding(g,n,profile,col,isSel);
         lighting?.lightBuilding(g,n,profile,dim);
         if(n.id===MARKET_ACTOR){
-          const visitor=characterFor(n),at=project([n.x+n.w*.105,n.y+n.h*.89],4);
+          const visitor=characterFor(n);
           if(visitor){
             const cameo=create('g',{'pointer-events':'none','aria-hidden':'true'});
-            const size=caps(k*9.5,4,36);
-            drawCharacter(cameo,visitor,at,size,isSel);g.append(cameo);
-            orbitRoles.push({element:cameo,anchor:at});
+            const world=[n.x+n.w*.105,n.y+n.h*.89,4],height=9.5;
+            const mount=host=>mountRoleFigure(host,visitor,world,height,isSel);
+            g.append(cameo);mount(cameo).update(cam);
+            orbitRoles.push({element:cameo,world,height,mount});
           }
         }
       }
@@ -726,7 +740,7 @@ export class SourceScene{
         }
         labelCandidate(n,loc,isSel?1010:s,false,leader);
       }
-      if(isSel&&!photo&&!profile){polygon(g,foot,{fill:'none',stroke:'#ffdf9a','stroke-width':2.1});}
+      if(isSel&&!photo&&!profile&&!portrait){polygon(g,foot,{fill:'none',stroke:'#ffdf9a','stroke-width':2.1});}
       const role=this.state.roleMatch(n);
       if(role){const [x,y]=project(a[1],height+2);
         if(role==='operation')g.append(create('circle',{cx:x,cy:y,r:3.4,fill:'#ffe08c',stroke:'#343f53'}));
@@ -831,8 +845,8 @@ export class SourceScene{
     }
     this.motionLayers=[];
     if(nightCity){
-      this.street?.mount(pavement,crowd,project,k,{w,h,co,si,occluders,
-        reducedMotion:this.reducedMotion,flowSelected:!!activePath,filtered:this.state.filtered});
+      this.street?.mount(pavement,crowd,project,k,{w,h,co,si,sy:cam.sy,sz:cam.sz,occluders,
+        reducedMotion:this.reducedMotion,flowSelected:!!activePath&&this.visitKind!=='pedestrians',filtered:this.state.filtered&&this.visitKind!=='pedestrians'});
       const skyOptions={w,h,co,si,sy:cam.sy,sz:cam.sz,occluders,shadowHost:shadows,
         elapsedMs:this.elapsedMs,reducedMotion:this.reducedMotion,paused:this.paused,fastView:this.fastView,
         flowSelected:!!activePath,filtered:quiet&&!activePath};
@@ -864,6 +878,6 @@ export class SourceScene{
     svg.replaceChildren(root);this.renderRoot=root;
     this.orbitView.bind(flat?null:{from:cam,root,buildings,grid,labelLayer:labels,route:links,sheet,nightCity,
       parts:orbitParts,draw:drawBuilding,roles:orbitRoles,labels:orbitLabels,decoration,clock:()=>this.elapsedMs,
-      terrain:[grid,ground,shadows,reflections,pavement,crowd].filter(Boolean),shadows,traffic,fleets:[this.air,this.figures,this.showcase,this.skyport,this.patrol,this.crews]});
+      terrain:[grid,ground,shadows,reflections,pavement].filter(Boolean),shadows,traffic,fleets:[this.street,this.air,this.figures,this.showcase,this.skyport,this.patrol,this.crews]});
   }
 }

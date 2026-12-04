@@ -1,5 +1,5 @@
 import {material as M} from '../neoseoul-geometry.js?v=sky1';
-import {child,fmt} from './spire-life.js?v=spirelife1';
+import {drawCityPerson} from './people-geometry.js?v=depth1';
 
 const axis=[.5,.515],groundZ=4.57;
 const warm='#ffe1a3',steel='#9aadb2';
@@ -24,7 +24,7 @@ function court(p,n,i){
   const pt=(r,l,z=groundZ)=>[axis[0]+dx*r-dy*l,axis[1]+dy*r+dx*l,z];
   const rect=(r0,t0,r1,t1,z)=>[pt(r0,t0,z),pt(r1,t0,z),pt(r1,t1,z),pt(r0,t1,z)];
   const box=(r0,t0,r1,t1,z0,z1,material,style)=>p.solid(rect(r0,t0,r1,t1,0).map(([x,y])=>[x,y]),z0,z1,material,style);
-  return {pt,rect,box,width:n.w,height:n.h,depth:dx*n.w*p.si+dy*n.h*p.co};
+  return {pt,rect,box,n,width:n.w,height:n.h,depth:dx*n.w*p.si+dy*n.h*p.co};
 }
 
 function entrance(p,{pt,box}){
@@ -137,42 +137,25 @@ function streetLamp(p,{pt},r,l){
 }
 
 function walkers(p,life,c,i){
-  const {pt}=c;
-  const count=p.detail===2?5:3;
+  const {pt,n}=c,count=p.detail===2?5:3;
   for(let j=0;j<count;j++){
     const route=paths[(i+j)%paths.length],h=2.46+((i*3+j)%4)*.16;
-    const colors=clothes[(i*3+j)%clothes.length];
-    if(p.realtime){
-      const [r,t]=route[(j+1)%route.length],z=pavement(r);
-      p.line([pt(r,t,z),pt(r,t,z+h*.7)],colors[0]);
-      p.line([pt(r,t,z+h*.67),pt(r,t,z+h)],colors[2]);
-      continue;
-    }
-    const travel=route.map(([r,t])=>p.point(pt(r,t,pavement(r)+.05)));
-    const cumulative=[0];
-    // Time each leg from distances on the actual pavement instead of camera pixels.
-    for(let k=1;k<route.length;k++){const a=pt(...route[k-1]),b=pt(...route[k]);cumulative.push(cumulative.at(-1)+Math.hypot((b[0]-a[0])*c.width,(b[1]-a[1])*c.height));}
-    const total=cumulative.at(-1),start=i*.219+j*.205,period=10200+j*1193+i*721;
-    const s=Math.max(.31,Math.min(p.k*.39,4.2))*(h/2.7),walker=p.element('g',{'pointer-events':'none','data-spire-pedestrian':''});
-    child(walker,'ellipse',{cx:.25,cy:.12,rx:2.28,ry:.52,fill:'#243b4d',opacity:.43});
-    const legs=child(walker,'path',{fill:'none',stroke:'#324752','stroke-width':.62,'stroke-linecap':'round'});
-    child(walker,'path',{d:j%3===0?'M-.62 -4.98Q.25 -5.36 1.03 -4.77l.52 2.43-.37.76-2.36-.04.3-1.6Z':'M-.72 -4.9Q.2 -5.42.98 -4.76l.34 1.44.57 1.4-2.75.03.43-1.68Z',fill:colors[0],stroke:colors[1],'stroke-width':.21});
-    child(walker,'circle',{cx:.26,cy:-5.91,r:.94,fill:colors[2]});
-    child(walker,'path',{d:j%3===2?'M-.74 -5.95q-.22-1.6 1.22-1.41.97.1.96 1.26l-.48-.2-.28-.44-1.03.4-.14 1.1Z':'M-.67 -5.95q.02-1.44 1.33-1.21.89.24.71 1.22l-.52-.25-.9.03-.28.67Z',fill:colors[1]});
-    const arm=child(walker,'g');
-    child(arm,'path',{d:'M.42 -4.47l.06 1.39.62.51',stroke:colors[1],'stroke-width':.48,fill:'none','stroke-linecap':'round'});
-    if(j%2===0)child(arm,'path',{d:'M.62 -2.72h1.28v1.13H.58Z',fill:j%4?'#a16d54':'#445360','stroke-width':.18,stroke:'#253c47'});
-    life.figure(ms=>{
+    const [coat,trousers,skin]=clothes[(i*3+j)%clothes.length];
+    const travel=route.map(([r,t])=>pt(r,t,pavement(r)+.05)),distance=[0];
+    for(let k=1;k<travel.length;k++){const a=travel[k-1],b=travel[k];distance.push(distance.at(-1)+Math.hypot((b[0]-a[0])*n.w,(b[1]-a[1])*n.h));}
+    const total=distance.at(-1),start=i*.219+j*.205,period=10200+j*1193+i*721;
+    const stage=ms=>{
       const t=(ms/period+start)%1,u=t*total;
-      let leg=1;while(leg<cumulative.length-1&&cumulative[leg]<u)leg++;
-      const a=travel[leg-1],b=travel[leg],v=(u-cumulative[leg-1])/(cumulative[leg]-cumulative[leg-1]);
-      const x=a[0]+(b[0]-a[0])*v,y=a[1]+(b[1]-a[1])*v;
-      const cycle=ms/(182+j*11)+j*2,stride=Math.sin(cycle),face=b[0]>=a[0]?1:-1;
-      walker.setAttribute('transform','translate('+fmt(x)+' '+fmt(y-.14*s*Math.abs(stride))+') scale('+fmt(s*face)+' '+fmt(s)+')');
-      walker.setAttribute('opacity',fmt(Math.max(0,Math.min(1,t/.038,(1-t)/.048))));
-      legs.setAttribute('d','M-.25 -2.12L'+fmt(-.5+stride*.6)+' -1.08 '+fmt(stride*.98)+' 0M.56 -2.1L'+fmt(.47-stride*.46)+' -1.05 '+fmt(.44-stride*.94)+' 0');
-      arm.setAttribute('transform','rotate('+fmt(-stride*13)+' .42 -4.47)');
-    });
+      let leg=1;while(leg<distance.length-1&&distance[leg]<u)leg++;
+      const a=travel[leg-1],b=travel[leg],v=(u-distance[leg-1])/(distance[leg]-distance[leg-1]);
+      return {at:a.map((x,k)=>x+(b[k]-x)*v),yaw:Math.atan2((b[0]-a[0])*n.w,(b[1]-a[1])*n.h),
+        phase:ms/(182+j*11)+j*2,alpha:Math.max(0,Math.min(1,t/.038,(1-t)/.048))};
+    };
+    const f=stage(p.elapsedMs||0),actor=drawCityPerson(p,n,f.at,{height:h,seed:i*9+j,coat,trousers,skin,hairStyle:j%3===2?'bob':'short',
+      accessory:j%2===0?'bag':undefined,pose:'walk',phase:f.phase,yaw:f.yaw});
+    if(p.orbitMesh)continue;
+    actor.root?.setAttribute('data-spire-pedestrian','');
+    life.figure(ms=>{const f=stage(ms);actor.update(f.at,{phase:f.phase,yaw:f.yaw});actor.root?.setAttribute('opacity',f.alpha.toFixed(2));});
   }
 }
 

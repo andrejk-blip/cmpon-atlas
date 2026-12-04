@@ -1,10 +1,10 @@
 // The three buttressed wings step back in turn around a common shaft. All dimensions
 // below are local to the existing SDR occurrence and use the same camera as the city.
 import {material as M,cutPlan,ovalPlan} from '../neoseoul-geometry.js?v=sky1';
-import {drawSpireFacade} from './spire-facade.js?v=spirelife1';
-import {drawSpireCourts} from './spire-plaza.js?v=spirelife1';
+import {drawSpireFacade} from './spire-facade.js?v=depth1';
+import {drawSpireCourts} from './spire-plaza.js?v=depth1';
 import {spireClock} from './spire-life.js?v=spirelife1';
-import {drawSdrSkyport} from './sdr-skyport.js?v=port1';
+import {drawSdrSkyport} from './sdr-skyport.js?v=depth1';
 
 const axis=[.5,.515];
 const directions=Array.from({length:3},(_,i)=>{
@@ -117,7 +117,7 @@ function storeys(p,ground,paint,section,index,life){
       const a=mix(low[i],low[j],u),b=mix(high[i],high[j],u);
       return [...mix(a,b,v),z0+(z1-z0)*v];
     };
-    walls.push({edge:i,baseA,baseB,topA:topPt[i],topB:topPt[j],shade,local,z0,z1,length:Math.hypot(dx,dy),
+    walls.push({ground,normal:[dy/Math.max(.00001,Math.hypot(dx,dy)),-dx/Math.max(.00001,Math.hypot(dx,dy))],edge:i,baseA,baseB,topA:topPt[i],topB:topPt[j],shade,local,z0,z1,length:Math.hypot(dx,dy),
       depth:baseA[1]+baseB[1],span:baseA[0]-baseB[0]});
   }
   // The footprint is concave. Paint far walls first so the nearer wing masks its neighbour.

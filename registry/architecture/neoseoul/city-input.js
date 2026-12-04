@@ -1,4 +1,4 @@
-// Pointer gestures share one ground anchor from press to release, even outside the viewport.
+// Keep the point on the inspected level under the pointer throughout a rotation.
 export function attachCityInput(scene){
   const svg=scene.svg, pointers=new Map();
   let drag=null,lastTap=null,hoverId='',hoverPoint=null,tipTimer=0,tipOpen=false;
@@ -51,7 +51,7 @@ export function attachCityInput(scene){
     try{svg.setPointerCapture(e.pointerId);}catch{}
     if(pointers.size>1){if(drag)drag.moved=true;lastTap=null;return;}
     const orbit=e.button===2&&scene.view==='city';
-    drag={start:at,last:at,anchor:at,world:cam.unproject(at),cell:cellAt(target),
+    drag={start:at,last:at,anchor:at,world:cam.unproject(at,scene.focusRect?.orbitZ),cell:cellAt(target),
       moved:false,orbit,pick:e.button===0,locked:false,button:e.button};
     svg.dataset.gesture=orbit?'orbit':'pan';
     if(orbit)startLock();

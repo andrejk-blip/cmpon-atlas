@@ -1,8 +1,16 @@
+import {paintSectorWall,paintSectorEquipment} from './undercity-sectors.js?v=depth1';
+import {paintUtilityLayer} from './undercity-utilities.js?v=depth1';
+import {paintUndercityTechnician} from './undercity-workers.js?v=depth1';
 // Cross-sections are painted in the vertical planes of the surveyed perimeter.
 // Local coordinates are distances in units of the shorter side of the island.
 const NS='http://www.w3.org/2000/svg',HTML='http://www.w3.org/1999/xhtml';
 const models=new WeakMap(),textures=new Map();
-const styles=['server','pump','power','repair'];
+const floorPlans=[
+  ['repair','server','power','repair','pump','server','power','pump'],
+  ['power','repair','server','pump','repair','power','server','pump'],
+  ['power','repair','server','repair','power','pump','server','repair'],
+  ['pump','server','repair','power','server','repair','pump','power']
+];
 const tau=2*Math.PI;
 const mix=(a,b,t)=>a+(b-a)*t;
 const frac=x=>x-Math.floor(x);
@@ -22,7 +30,7 @@ function plan(s){
     for(let i=0;i<count;i++){
       const a=i/count*length+.006,b=(i+1)/count*length-.006;
       const spill=i===Math.floor(count*.54)||(count>=7&&i===(side%2?1:count-2));
-      bays.push({a,b,side,i,spill,style:styles[(i+side*2)%4],
+      bays.push({a,b,side,i,spill,style:floorPlans[side][i%8],
         phase:frac(i*.427+side*.319),waterEnd:.318+frac(i*.711+side*.37)*.092,
         suspended:i%4===1,cart:i%3===0});
     }
@@ -38,89 +46,17 @@ function line(c,points,color,width=1){
 function poly(c,points,color){c.beginPath();c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);c.closePath();c.fillStyle=color;c.fill();}
 function rect(c,x,y,w,h,fill){c.fillStyle=fill;c.fillRect(x,y,w,h);}
 function circle(c,x,y,r,fill){c.beginPath();c.arc(x,y,r,0,tau);c.fillStyle=fill;c.fill();}
-function pipe(c,points,tone,width){
-  c.lineJoin='round';c.lineCap='round';line(c,points,'#142d39',width+4);line(c,points,tone,width);
-  line(c,points.map(([x,y])=>[x,y-width*.22]),'#b9cbc2',Math.max(1,width*.12));
-}
-function specialist(c,x,y,color,cap,step=0){
-  // y is the boot line. The bright helmet remains distinct against a dark gallery.
-  const swing=Math.sin(step)*1.8;
-  line(c,[[x-1.6,y-6],[x-2.2+swing,y-3],[x-2.4+swing*1.6,y]],'#a8b7b2',1.8);
-  line(c,[[x+1,y-6],[x+2.1-swing,y-3],[x+2.8-swing*1.6,y]],'#758a96',1.8);
-  rect(c,x-2.5,y-11,4.7,5.7,color);rect(c,x-2.4,y-8.8,4.4,1,'#e1ddaa');
-  line(c,[[x+1.9,y-10],[x+3.3,y-7],[x+4.4,y-8.4+swing*.4]],'#d1a283',1.15);
-  circle(c,x,y-12.5,1.8,'#d7ad90');rect(c,x-2.1,y-15,4.25,2.2,cap);rect(c,x-2.4,y-13.6,5.1,.85,cap);
-}
-// Interiors are local illustrated elevations. Cache four reusable textures; projected
-// floor slabs, pipes, flumes, vehicle travel and runoff have their own world depth.
-function interior(kind){
-  if(textures.has(kind))return textures.get(kind);
-  const canvas=typeof OffscreenCanvas==='function'?new OffscreenCanvas(640,284):document.createElement('canvas');
-  canvas.width=640;canvas.height=284;
-  const c=canvas.getContext('2d');if(!c)return null;c.scale(2,2);
-  const W=320,H=142;
-  rect(c,0,0,W,H,'#192a38');rect(c,3,4,W-6,104,gradient(c,0,0,0,110,[[0,'#1c3441'],[.56,'#2b4248'],[1,'#152932']]));
-  for(const x of [18,94,171,248]){
-    rect(c,x,4,50,5,'#182a34');rect(c,x+4,7,43,1.6,'#a9c5b7');
-    const g=gradient(c,0,8,0,69,[[0,'rgba(163,220,204,.20)'],[1,'rgba(99,160,154,0)']]);
-    poly(c,[[x+5,9],[x+45,9],[x+62,72],[x-9,72]],g);
-  }
-  // The cutaway shows an equipment floor above the power and coolant trunk.
-  if(kind==='server'){
-    for(let i=0;i<9;i++){
-      const x=12+i*32,y=i%3===0?24:22;
-      rect(c,x+3,y-2,24,68,'#526364');rect(c,x,y,23,70,'#0e242e');rect(c,x+1,y+1,2.3,69,'#506c70');
-      for(let j=0;j<7;j++){
-        const Y=y+4+j*9;rect(c,x+4,Y,16,6.8,'#31434c');rect(c,x+5,Y+1,9,1.5,'#67838b');
-        rect(c,x+16,Y+2,1.7,1.7,(i+j)%4?'#75cfbd':'#d2ad71');
-      }
-    }
-    specialist(c,75,97,'#c38d51','#f0c77e');
-  }else if(kind==='pump'){
-    pipe(c,[[8,28],[45,28],[56,38],[270,38],[283,27],[312,27]],'#518b91',7);
-    for(let i=0;i<4;i++){
-      const x=47+i*76;rect(c,x-21,85,42,6,'#587178');
-      pipe(c,[[x-27,89],[x-27,71],[x-14,61],[x,61]],'#618d96',6);
-      circle(c,x,64,21,'#192c34');circle(c,x,64,18.3,'#77929a');circle(c,x,64,15.2,'#29414e');
-      for(let b=0;b<8;b++){
-        const a=b*tau/8;poly(c,[[x+3*Math.cos(a),64+3*Math.sin(a)],[x+13*Math.cos(a+.18),64+13*Math.sin(a+.18)],[x+9*Math.cos(a+.69),64+9*Math.sin(a+.69)]],'#91acaa');
-      }
-      circle(c,x,64,3.8,'#c7c1a8');rect(c,x+20,50,5,20,'#b99364');
-    }
-    specialist(c,89,96,'#bf8753','#efca83');
-  }else if(kind==='power'){
-    pipe(c,[[8,22],[72,22],[88,32],[297,32]],'#ac8a67',4.4);
-    for(let i=0;i<5;i++){
-      const x=16+i*59;rect(c,x,57,38,33,'#485a60');rect(c,x+3,60,32,28,'#273b48');
-      for(let j=0;j<6;j++)rect(c,x+5+j*4.6,61,1.7,25,'#739098');
-      for(const q of [9,20,30]){
-        rect(c,x+q,37,2,20,'#ada892');for(let j=0;j<4;j++)rect(c,x+q-2,39+j*4,6,1.6,'#bdbca2');
-        line(c,[[x+q+1,37],[x+q+1,34],[x+q+5,31]],'#cfb99a',.9);
-      }
-      rect(c,x+4,90,31,3,'#8e9287');
-    }
-    specialist(c,121,99,'#ad7556','#dcbf84');
-  }else{
-    for(let i=0;i<3;i++){
-      const x=16+i*100;
-      rect(c,x,33,49,39,'#1a3039');rect(c,x+3,35,43,30,'#466268');
-      for(let j=0;j<4;j++)line(c,[[x+6,44+j*5],[x+26+j,44+j*5]],j%2?'#7bafa7':'#6e8d92',1.05);
-      rect(c,x-1,74,55,4,'#a38d6e');rect(c,x+1,78,4,16,'#63757a');rect(c,x+45,78,4,16,'#63757a');
-      rect(c,x+61,53,24,39,'#6a7470');rect(c,x+64,56,18,24,'#354950');
-      for(let j=0;j<3;j++)rect(c,x+66,59+j*6,14,2,'#a4997b');
-    }
-    specialist(c,76,98,'#8dabb0','#f4bd6c');specialist(c,184,99,'#b4785b','#e2c481',1.4);
-  }
-  rect(c,0,100,W,6,'#718587');rect(c,0,103,W,4,'#465c65');
-  rect(c,0,107,W,35,'#192d37');
-  pipe(c,[[0,120],[58,120],[67,114],[128,114],[140,121],[320,121]],'#758d8c',5.7);
-  pipe(c,[[0,130],[170,130],[180,125],[232,125],[239,133],[320,133]],'#9c795f',4.8);
-  for(let i=0;i<15;i++){
-    const x=9+i*22;rect(c,x,117,2.1,7.2,'#344c55');rect(c,x+8,127,1.8,5.2,'#3f5055');
-  }
-  for(const x of [0,155,313]){rect(c,x,0,6,141,'#334951');rect(c,x,0,1.3,141,'#7c9090');}
-  for(const x of [6,240])line(c,[[x,103],[x+18,109],[x+26,109]],'#ccb371',1.1);
-  textures.set(kind,canvas);return canvas;
+function sectorTexture(bay,part){
+  const variant=(bay.i+bay.side*3)%4;
+  const key=`${bay.side}/${bay.i}/${bay.style}/${part}`;
+  if(textures.has(key))return textures.get(key);
+  const width=460,height=244;
+  const image=typeof OffscreenCanvas==='function'?new OffscreenCanvas(width,height):document.createElement('canvas');
+  image.width=width;image.height=height;
+  const ctx=image.getContext('2d');if(!ctx)return null;
+  const paint=part==='wall'?paintSectorWall:paintSectorEquipment;
+  ctx.save();paint(ctx,{role:bay.style,side:bay.side,index:bay.i,variant,width,height});ctx.restore();
+  textures.set(key,image);return image;
 }
 function projectLayout(s,cam){
   const model=plan(s),visible=[],bounds=[cam.w,cam.h,0,0];
@@ -135,13 +71,13 @@ function projectLayout(s,cam){
       const {a,b,spill,waterEnd}=bay;
       const lo=.018,hi=spill?waterEnd+.022:.224;
       const xrange=spill?-.055:-.012;
-      const corners=[at(a,xrange,lo),at(b,xrange,lo),at(a,.047,lo),at(b,.047,lo),at(a,xrange,hi),at(b,xrange,hi),at(a,.047,hi),at(b,.047,hi)];
+      const corners=[at(a,xrange,lo),at(b,xrange,lo),at(a,.173,lo),at(b,.173,lo),at(a,xrange,hi),at(b,xrange,hi),at(a,.173,hi),at(b,.173,hi)];
       const xs=corners.map(v=>v[0]),ys=corners.map(v=>v[1]);
       const box=[Math.min(...xs)-2,Math.min(...ys)-2,Math.max(...xs)+2,Math.max(...ys)+2];
       if(box[2]<0||box[0]>cam.w||box[3]<0||box[1]>cam.h)continue;
       for(let j=0;j<4;j++)bounds[j]=(j<2?Math.min:Math.max)(bounds[j],box[j]);
       const center=side.point((a+b)*.5,0,.1);
-      visible.push({...bay,at,ux,uy,hy,pixels:(b-a)*ux,face:facing[side.side],depth:center[0]*cam.si+center[1]*cam.co});
+      visible.push({...bay,at,ux,uy,hy,sideLength:side.length,unit:model.unit,depthU:uy*cam.sz/cam.sy,depthD:dy*cam.sz/cam.sy,depthUp:hy*cam.sy/cam.sz,pixels:(b-a)*ux,face:facing[side.side],depth:center[0]*cam.si+center[1]*cam.co});
     }
   }
   visible.sort((a,b)=>a.depth-b.depth);
@@ -149,33 +85,14 @@ function projectLayout(s,cam){
 }
 function textureFace(c,bay,a,b,inset,z0,z1,texture){
   const {at,ux,uy,hy}=bay,origin=at(a,inset,z0);
-  // A narrow service bay contains fewer racks, at the same physical scale as its neighbours.
-  const crop=Math.min(texture.width,texture.height*(b-a)/(z1-z0));
-  const sourceX=(texture.width-crop)*(.12+bay.phase*.76);
   c.save();c.transform((b-a)*ux,(b-a)*uy,0,(z1-z0)*hy,...origin);
-  c.drawImage(texture,sourceX,0,crop,texture.height,0,0,1,1);c.restore();
+  c.drawImage(texture,0,0,1,1);c.restore();
 }
 function floor(c,bay,a,b,back,front,z,h){
   const {at}=bay;
   poly(c,[at(a,back,z),at(b,back,z),at(b,front,z),at(a,front,z)],'#627b82');
   poly(c,[at(a,front,z),at(b,front,z),at(b,front,z+h),at(a,front,z+h)],'#384f5c');
   line(c,[at(a,front,z),at(b,front,z)],'#b0b4a1',clamp(h*bay.hy*.22,.45,1.8));
-}
-function gallery(c,bay,a,b,kind){
-  if(b-a<.014)return;
-  const {at,pixels,hy}=bay;
-  // Recessed back wall, illuminated rack room, open inspection walkway and apron.
-  poly(c,[at(a,.022,.035),at(b,.022,.035),at(b,.022,.148),at(a,.022,.148)],'#152e39');
-  const tex=interior(kind);if(tex)textureFace(c,bay,a+.003,b-.003,.016,.047,.146,tex);
-  floor(c,bay,a,b,.027,-.001,.115,.004);
-  floor(c,bay,a,b,.023,.001,.04,.004);
-  if(pixels<24)return;
-  const rail='#8eaaa8',posts=Math.max(2,Math.round((b-a)/.021));
-  for(let i=0;i<=posts;i++){
-    const u=mix(a,b,i/posts);
-    line(c,[at(u,-.001,.1045),at(u,-.001,.115)],rail,clamp(hy*.0008,.48,1.5));
-  }
-  line(c,[at(a,-.001,.1045),at(b,-.001,.1045)],'#beaa82',clamp(hy*.0008,.4,1.45));
 }
 function truss(c,bay){
   const {a,b,at,pixels,hy}=bay;
@@ -207,7 +124,7 @@ function spillDimensions(bay){
   return [center,half];
 }
 function spillway(c,bay){
-  const {at,a,b,hy}=bay,[center,half]=spillDimensions(bay),l=center-half,r=center+half;
+  const {at,hy}=bay,[center,half]=spillDimensions(bay),l=center-half,r=center+half;
   const portal=[at(l-.006,.029,.048),at(r+.006,.029,.048),at(r+.006,.029,.101),at(l-.006,.029,.101)];
   poly(c,portal,'#101f2a');
   // Spill controls and the covered upstream conduit connect to a real open trough.
@@ -221,13 +138,154 @@ function spillway(c,bay){
   poly(c,[at(l,.037,.083),at(r,.037,.083),at(r,-.023,.086),at(l,-.023,.086)],'#549ba8');
   floor(c,bay,l-.012,l-.003,.032,-.026,.079,.011);floor(c,bay,r+.003,r+.012,.032,-.026,.079,.011);
   const upper=[at(l-.007,.018,.048),at(r+.007,.018,.048)];line(c,upper,'#b1aa8d',clamp(hy*.003,.75,5));
-  gallery(c,bay,a,l-.013,'pump');gallery(c,bay,r+.013,b,'power');
+
 }
-function staticPaint(c,layout){
+function aperture(bay,a,b,d,top,bottom){
+  const {at}=bay;return [at(a,d,top),at(b,d,top),at(b,d,bottom),at(a,d,bottom)];
+}
+function clipFace(c,points){
+  c.beginPath();c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);c.closePath();c.clip();
+}
+// All portal corners, floor seams and slab edges stay in a common world space.
+// A line of sight can pass through several apertures. Each portal clips what is behind it.
+function roomShell(c,bay,a,b,front,back,top,bottom,small,low){
+  const {at,hy}=bay;
+  const frontRib=small?'#49636a':'#47616a',surface=small?'#203940':'#354c55';
+  const shade=small?'#21383f':'#2c424a';
+  const visibleJamb=at(a,back,top)[0]>at(a,front,top)[0]?a:b;
+  const wall=(u,d)=>at(u,d,bottom),upper=(u,d)=>at(u,d,top);
+  const m=(a+b)*.5,edge=wall(m,front),farFloor=wall(m,back);
+  const floorPaint=low?surface:gradient(c,...farFloor,...edge,[[0,small?'#152b36':'#253d49'],[.47,surface],[1,small?'#3c5a5d':'#4a6267']]);
+  poly(c,[wall(a,front),wall(a,back),wall(b,back),wall(b,front)],floorPaint);
+  const entrance=wall(visibleJamb,front),end=wall(visibleJamb,back);
+  const wallPaint=low?shade:gradient(c,...end,...entrance,[[0,'#1c303c'],[.46,shade],[1,'#405863']]);
+  poly(c,[upper(visibleJamb,front),upper(visibleJamb,back),wall(visibleJamb,back),wall(visibleJamb,front)],wallPaint);
+  const aft=[at(a,back,top),at(b,back,top)];line(c,aft,'#59707a',clamp(hy*.00135,.45,2));
+  const divisions=small?3:low?3:5;
+  for(let i=1;i<divisions;i++){
+    const u=mix(a,b,i/divisions);
+    line(c,[wall(u,back),wall(u,front)],frontRib,clamp(hy*.0009,.4,1.4));
+  }
+  if(!low&&!small)for(const t of [.22,.48,.74]){
+    const d=mix(front,back,t);
+    line(c,[wall(a,d),wall(b,d)],'#546b72',clamp(hy*.0008,.45,1.3));
+    line(c,[upper(visibleJamb,d),wall(visibleJamb,d)],'#516772',clamp(hy*.0019,.55,2.4));
+    line(c,[at(visibleJamb,d,top+.017),at(visibleJamb,mix(d,back,.18),top+.017)],'#c0d8c8',clamp(hy*.0015,.7,2.2));
+    const farD=Math.min(back,d+(back-front)*.13),sz=(bottom-top)*.15;
+    const plate=[at(visibleJamb,d,top+sz*2),at(visibleJamb,farD,top+sz*2),at(visibleJamb,farD,bottom-sz*1.5),at(visibleJamb,d,bottom-sz*1.5)];
+    poly(c,plate,'#2d434d');line(c,[plate[3],plate[0],plate[1]],'#6c8588',clamp(hy*.0008,.4,1.4));
+    for(let j=0;j<3;j++)line(c,[at(visibleJamb,d,top+sz*(2.5+j*.24)),at(visibleJamb,farD,top+sz*(2.5+j*.24))],'#718a8d',clamp(hy*.0007,.36,1.2));
+  }
+}
+// A side door opens into the next transverse utility corridor. Both reveals and
+// its ceiling lights are positioned along the cross-passage, perpendicular to the bay.
+function lateralDoor(c,bay,room){
+  const {a,b,top,bottom,back}=room,{at,hy}=bay;
+  const u=at(a,back,top)[0]>at(a,0,top)[0]?a:b,dir=u===a?-1:1;
+  const d0=back*.25,d1=back*.72,upper=top+.036,lower=bottom-.002;
+  const frame=(x,l=d0,r=d1,h=upper)=>[at(x,l,h),at(x,r,h),at(x,r,lower),at(x,l,lower)];
+  const outer=frame(u);c.save();clipFace(c,outer);poly(c,outer,'#132932');
+  const far=u+dir*.049,exit=frame(far,d0+.004,d1-.005,upper+.005);
+  poly(c,exit,'#697061');
+  const path=[at(u,d0,lower),at(far,d0,lower),at(far,d1,lower),at(u,d1,lower)];poly(c,path,'#4e6467');
+  for(const z of [.79,.47,.12]){
+    const x=mix(u,far,z),sill=frame(x,d0,d1,upper+.002);
+    line(c,[sill[3],sill[0],sill[1],sill[2]],'#6c827e',clamp(hy*.00135,.5,2));
+    line(c,[at(x,mix(d0,d1,.2),upper+.003),at(x,mix(d0,d1,.79),upper+.003)],'#d6c6a1',clamp(hy*.0017,.7,2.4));
+  }
+  c.restore();line(c,[outer[3],outer[0],outer[1],outer[2]],'#778c8a',clamp(hy*.00155,.56,2.2));
+}
+function passage(c,bay,room,low){
+  const {a,b,back,top,bottom}=room,{at,hy}=bay;
+  const width=b-a,left=a+width*(bay.i%2?.46:.265),right=left+width*.245;
+  const ceiling=top+.016,floorZ=bottom-.01,far=back+.041;
+  const opening=aperture(bay,left,right,back+.0004,ceiling,floorZ);
+  c.save();clipFace(c,opening);
+  // The farther doorway is offset. Its light and handrail are visible at different angles.
+  poly(c,opening,'#0e242e');
+  const shift=width*(bay.i%2?-.028:.038),rear=aperture(bay,left+shift,right+shift,far,ceiling+.002,floorZ);
+  poly(c,rear,'#26434e');
+  const doorLeft=left+shift+width*.062,doorRight=right+shift-width*.032;
+  poly(c,aperture(bay,doorLeft,doorRight,far-.001,ceiling+.015,floorZ),'#142f39');
+  line(c,[at(doorLeft,far-.002,floorZ),at(doorLeft,far-.002,ceiling+.015),at(doorRight,far-.002,ceiling+.015)],'#8eb2a5',clamp(hy*.0016,.6,2.3));
+  roomShell(c,bay,left,right,back,far,ceiling,floorZ,true,low);
+  for(const t of [.22,.55,.81]){
+    const d=mix(back,far,t);
+    line(c,[at(left,d,ceiling+.007),at(right,d,ceiling+.007)],'#99c9b9',clamp(hy*.0013,.65,2.7));
+    line(c,[at(left,d,floorZ-.002),at(right,d,floorZ-.002)],'#6b827f',clamp(hy*.0011,.48,2));
+  }
+  c.restore();line(c,[opening[3],opening[0],opening[1],opening[2]],'#738784',clamp(hy*.0021,.6,3));
+  line(c,[at(left+width*.027,back,ceiling+.002),at(right-width*.027,back,ceiling+.002)],'#cae1c4',clamp(hy*.0016,.7,2.4));
+}
+function bridge(c,bay,room,low){
+  const {at,hy}=bay,{a,b,back,mid,bottom}=room,w=b-a;
+  const x0=a+w*(bay.i%2?.13:.74),x1=x0+w*.11;
+  const rear=back-.007,front=mid-.009,z=bottom-.015;
+  floor(c,bay,x0,x1,rear,front,z,.0037);
+  const side=x1;
+  line(c,[at(side,front,z-.008),at(side,rear,z-.008)],'#b9aa81',clamp(hy*.0011,.55,1.7));
+  for(const t of low?[0,1]:[0,.33,.66,1]){
+    const d=mix(front,rear,t);line(c,[at(side,d,z),at(side,d,z-.008)],'#859797',clamp(hy*.00095,.45,1.35));
+  }
+}
+function interiorSection(c,bay,low=false){
+  const {at,hy}=bay;
+  const w=bay.b-bay.a,seed=bay.phase;
+  const a=bay.a+.0035,b=bay.b-.0035,top=.028+(.004*(bay.i%3)),bottom=.151+seed*.013;
+  const back=.091+.034*seed+(bay.style==='repair'?.012:0),mid=.040+seed*.022;
+  const front=.002,room={a,b,top,bottom,back,mid};
+  const opening=aperture(bay,a,b,front,top,bottom);
+  poly(c,opening,'#162c35');
+  c.save();clipFace(c,opening);
+  const wall=sectorTexture(bay,'wall');
+  if(wall)textureFace(c,bay,a,b,back,top,bottom,wall);
+  if(bay.pixels>32)passage(c,bay,room,low);
+  roomShell(c,bay,a,b,front,back,top,bottom,false,low);
+  if(bay.pixels>78)lateralDoor(c,bay,room);
+  paintUtilityLayer(c,bay,'rear');
+  const offset=bay.i%2?w*.16:w*.025,machineA=a+offset,machineB=Math.min(b-.004,machineA+w*.75);
+  floor(c,bay,machineA,machineB,mid+.019,mid-.005,bottom-.002,.004);
+  const equipment=sectorTexture(bay,'equipment');
+  if(equipment)textureFace(c,bay,machineA,machineB,mid,top+.012,bottom-.002,equipment);
+  if(bay.pixels>33)bridge(c,bay,room,low);
+  if(!low&&bay.pixels>94){
+    // A suspended cable tray runs crosswise through the room, below the structural ceiling.
+    const d=mid*.65,l=a+w*.20,r=b-w*.095,h=top+.016;
+    for(const u of [l,r])line(c,[at(u,d,top),at(u,d,h)],'#839493',clamp(hy*.00085,.55,1.4));
+    line(c,[at(l,d,h),at(r,d,h)],'#425a65',clamp(hy*.004,1.2,6));
+    for(const t of [.18,.62])line(c,[at(mix(l,r,t),d,h+.0017),at(mix(l,r,t+.18),d,h+.0017)],'#c0d6bd',clamp(hy*.0015,.68,2.5));
+  }
+  paintUtilityLayer(c,bay,'middle');
+  // A staggered inspection gallery leaves the centre open, with a return walkway into the interior.
+  const pier=bay.i%2?mix(a,b,.30):mix(a,b,.68),end=bay.i%2?a:b,z=.113;
+  floor(c,bay,Math.min(pier,end),Math.max(pier,end),.044,.009,z,.004);
+  if(!low&&bay.pixels>66){
+    for(const t of [.15,.45,.75]){
+      const u=mix(pier,end,t);
+      line(c,[at(u,.009,z+.004),at(u,.04,z+.013),at(u,.04,z)],'#566e74',clamp(hy*.002,.75,3.8));
+      line(c,[at(u,.009,z+.0032),at(mix(pier,end,t+.12),.009,z+.0032)],'#a5c9be',clamp(hy*.001,.55,1.6));
+    }
+  }
+  const posts=low?2:4;
+  for(let i=0;i<posts;i++){
+    const u=mix(pier,end,i/(posts-1));line(c,[at(u,.009,z),at(u,.009,z-.011)],'#83a09f',clamp(hy*.0009,.4,1.6));
+  }
+  line(c,[at(pier,.009,z-.011),at(end,.009,z-.011)],'#bda981',clamp(hy*.0013,.52,1.8));
+  c.restore();
+  // The outer piers and lintel occlude all farther equipment after a camera turn.
+  const nearJamb=at(a,back,top)[0]>at(a,front,top)[0]?a:b;
+  const inside=nearJamb===a?a+.003:b-.003;
+  poly(c,[at(nearJamb,front,top),at(inside,.013,top),at(inside,.013,bottom),at(nearJamb,front,bottom)],'#637780');
+  floor(c,bay,a,b,.012,-.003,top-.004,.005);
+  if(bay.spill)spillway(c,bay);
+}
+function staticPaint(c,layout,low=false){
   for(const bay of layout.visible){
-    if(bay.face<.12||bay.pixels<8)continue;
+    if(bay.face<.105||bay.pixels<7)continue;
+    bay.lowDetail=low;
+    interiorSection(c,bay,low);
     truss(c,bay);
-    if(bay.spill)spillway(c,bay);else gallery(c,bay,bay.a,bay.b,bay.style);
+    paintUtilityLayer(c,bay,'front');
   }
 }
 function runoff(c,bay,time,movingCamera=false){
@@ -299,14 +357,19 @@ function crew(c,bay,time){
     poly(c,[at(u-r,front,.17),at(u+r,front,.17),at(u+r,front,.18),at(u-r,front,.18)],'#bc8c5b');
     const lamp=at(u+r*.75,front,.175);circle(c,...lamp,clamp(hy*.00125,.58,2.4),'#f5ddb1');
   }
-  const u=a+w*(.15+.69*(.5+.5*Math.sin(t*.24+bay.phase*6))),foot=at(u,.002,.1145),scale=hy*.00083;
-  c.save();c.transform(scale*Math.max(.55,bay.face),scale*uy/Math.max(1,ux)*.32,0,scale,...foot);
-  specialist(c,0,0,bay.i%2?'#b97b4e':'#87a9ac','#f2ca78',t*3+bay.phase);c.restore();
+  const position=t*.24+bay.phase*6;
+  const u=a+w*((bay.i%2?.035:.709)+.25*(.5+.5*Math.sin(position)));
+  paintUndercityTechnician(c,bay,{u,d:.015,down:.112,phase:t*3+bay.phase,appearance:bay.i%3,forward:Math.cos(position)>0?1:-1,low:bay.lowDetail});
+  // The handrail is closer to the camera than the worker's boots and waist.
+  const railStart=mix(a,b,bay.i%2?.30:.68),railEnd=bay.i%2?a:b;
+  line(c,[at(railStart,.009,.102),at(railEnd,.009,.102)],'#bda981',clamp(hy*.0013,.52,1.8));
   if(bay.suspended&&pixels>85){
-    const station=at(mix(a,b,.49),-.002,.198),body=hy*.00091;
-    c.save();c.transform(body*bay.face,body*uy/Math.max(1,ux)*.32,0,body,...station);
-    specialist(c,0,0,'#a2b3ad','#f4be74',t*.36+bay.phase);rect(c,9,-3.3,8.5,3.4,'#af8056');
-    line(c,[[8,0],[6,-.5],[5,-2],[3,-7]],'#a8926e',.86);c.restore();
+    const position=mix(a,b,.49);
+    paintUndercityTechnician(c,bay,{u:position,d:.001,down:.198,phase:t*.62+bay.phase,appearance:2,stationary:true,low:bay.lowDetail});
+    const crate=position+.010;
+    poly(c,[at(crate,.004,.195),at(crate+.007,.004,.195),at(crate+.007,-.001,.195),at(crate,-.001,.195)],'#c49a6c');
+    poly(c,[at(crate,-.001,.195),at(crate+.007,-.001,.195),at(crate+.007,-.001,.198),at(crate,-.001,.198)],'#986c53');
+    line(c,[at(crate,.001,.198),at(position+.006,.001,.198),at(position+.003,.001,.193)],'#aa9678',clamp(hy*.00068,.48,1.6));
   }
   if(bay.style==='server'&&pixels>86){
     for(let i=0;i<4;i++){
@@ -322,54 +385,95 @@ function livePaint(c,layout,time){
   }
 }
 
-// A camera gesture reprojects complete elevations as cached textures. Only the falling
-// rivers and the few moving trolleys still require individual world projections.
-const facadeTiles=new Map();
-function orbitElevation(bay){
-  const key=bay.style+(bay.spill?'out':'in')+(bay.suspended?'deck':'');
-  if(facadeTiles.has(key))return facadeTiles.get(key);
-  const W=270,H=240,tex=typeof OffscreenCanvas==='function'?new OffscreenCanvas(W,H):document.createElement('canvas');
-  tex.width=W;tex.height=H;
-  const c=tex.getContext('2d');if(!c)return null;
-  const nominal=.2,low=.021,high=.215,ux=W/nominal,hy=H/(high-low);
-  const proxy={...bay,a:0,b:nominal,ux,uy:0,hy,pixels:W,face:1,at:(u,d,h)=>[u*ux,(h-low-.23*d)*hy]};
-  truss(c,proxy);if(bay.spill)spillway(c,proxy);else gallery(c,proxy,0,nominal,bay.style);
-  facadeTiles.set(key,tex);return tex;
-}
-const sideTextures=new WeakMap();
-function orbitSide(side){
-  if(sideTextures.has(side))return sideTextures.get(side);
-  const W=Math.round(side.length*1024),H=186;
-  const tex=typeof OffscreenCanvas==='function'?new OffscreenCanvas(W,H):document.createElement('canvas');
-  tex.width=W;tex.height=H;
-  const c=tex.getContext('2d');if(!c)return null;
-  for(const bay of side.bays){
-    const tile=orbitElevation(bay);if(tile)c.drawImage(tile,bay.a/side.length*W,0,(bay.b-bay.a)/side.length*W,H);
-  }
-  sideTextures.set(side,tex);return tex;
-}
-export function paintOrbitUndercity(ctx,system,cam,elapsedMs=0){
-  const layout=projectLayout(system,cam),model=plan(system),drawn=new Set();ctx.save();
-  for(const bay of layout.visible){
-    if(bay.face>.105&&bay.pixels>7&&!drawn.has(bay.side)){
-      drawn.add(bay.side);
-      const side=model.sides[bay.side],tex=orbitSide(side);
-      if(tex){
-        const origin=bay.at(0,.003,.021),w=side.length;
-        ctx.save();ctx.transform(w*bay.ux,w*bay.uy,0,.194*bay.hy,...origin);
-        ctx.drawImage(tex,0,0,1,1);ctx.restore();
-      }
+// Distant cutaways share three cached elevations, painted in three distinct world planes.
+// A single facade never replaces a room while orbiting. The reveal and floor between
+// the outer opening and the back wall still change shape with camera yaw and pitch.
+const planeTextures=new WeakMap();
+const planeInset={rear:.111,middle:.052,front:.001};
+function getPlane(side,model,layer){
+  let cache=planeTextures.get(side);if(!cache){cache=new Map();planeTextures.set(side,cache);}
+  if(cache.has(layer))return cache.get(layer);
+  const W=Math.round(side.length*620),H=124,top=.018,bottom=.218;
+  const image=typeof OffscreenCanvas==='function'?new OffscreenCanvas(W,H):document.createElement('canvas');
+  image.width=W;image.height=H;
+  const c=image.getContext('2d');if(!c)return null;
+  const ux=W/side.length,hy=H/(bottom-top),inset=planeInset[layer];
+  for(const item of side.bays){
+    const {a,b,i}=item,w=b-a,wallTop=.028+.004*(i%3),floorZ=.151+item.phase*.013;
+    const bay={...item,hy,ux,uy:0,pixels:w*ux,face:1,lowDetail:true,sideLength:side.length,unit:model.unit,
+      at:(u,d,h)=>[u*ux,(h-top-.12*(d-inset))*hy]};
+    if(layer==='rear'){
+      const tex=sectorTexture(bay,'wall');if(tex)textureFace(c,bay,a+.0035,b-.0035,inset,wallTop,floorZ,tex);
+      // Small repeated frames read as a passage even at overview resolution.
+      passage(c,bay,{a:a+.0035,b:b-.0035,top:wallTop,bottom:floorZ,back:inset},true);
+    }else if(layer==='middle'){
+      const l=a+w*(i%2?.16:.025),r=Math.min(b-.004,l+w*.75),tex=sectorTexture(bay,'equipment');
+      if(tex)textureFace(c,bay,l,r,inset,wallTop+.012,floorZ-.002,tex);
+    }else{
+      truss(c,bay);
+      const pier=mix(a,b,i%2?.30:.68),end=i%2?a:b;
+      floor(c,bay,Math.min(pier,end),Math.max(pier,end),.043,.009,.113,.004);
+      line(c,[bay.at(pier,.009,.103),bay.at(end,.009,.103)],'#b9ab81',1.2);
     }
+    paintUtilityLayer(c,bay,layer);
   }
+  cache.set(layer,image);return image;
+}
+function pathPoints(c,points){c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);c.closePath();}
+function distantSide(c,side,model,bays){
+  const ref=bays[0];
+  function plane(layer){
+    const image=getPlane(side,model,layer);if(!image)return;
+    const origin=ref.at(0,planeInset[layer],.018),w=side.length;
+    c.save();c.transform(w*ref.ux,w*ref.uy,0,.2*ref.hy,...origin);c.drawImage(image,0,0,1,1);c.restore();
+  }
+  c.save();c.beginPath();
+  for(const bay of bays){
+    const top=.028+.004*(bay.i%3),bottom=.151+bay.phase*.013;
+    pathPoints(c,aperture(bay,bay.a+.0035,bay.b-.0035,.002,top,bottom));
+  }
+  c.fillStyle='#182d37';c.fill();c.clip();plane('rear');
+  for(const bay of bays){
+    const a=bay.a+.0035,b=bay.b-.0035,top=.028+.004*(bay.i%3),bottom=.151+bay.phase*.013,{at}=bay;
+    poly(c,[at(a,.002,bottom),at(a,.111,bottom),at(b,.111,bottom),at(b,.002,bottom)],'#3c525a');
+    const u=at(a,.111,top)[0]>at(a,.002,top)[0]?a:b;
+    poly(c,[at(u,.002,top),at(u,.111,top),at(u,.111,bottom),at(u,.002,bottom)],'#2e454f');
+    const x=mix(a,b,.48);line(c,[at(x,.002,bottom),at(x,.111,bottom)],'#617479',.65);
+  }
+  plane('middle');c.restore();plane('front');
+  for(const bay of bays)if(bay.spill)spillway(c,bay);
+}
+function architecturePaint(c,layout,s,moving=false){
+  const model=plan(s),groups=new Map();
+  for(const bay of layout.visible){
+    if(bay.face<.105||bay.pixels<7)continue;
+    const list=groups.get(bay.side)||[];list.push(bay);groups.set(bay.side,list);
+  }
+  for(const [side,bays] of groups){
+    if(bays[0].pixels<86){distantSide(c,model.sides[side],model,bays);continue;}
+    staticPaint(c,{visible:bays},moving);
+  }
+}
+
+// The same portals clip the three depth planes at rest and during a camera gesture.
+export function paintOrbitUndercity(ctx,system,cam,elapsedMs=0){
+  const layout=projectLayout(system,cam);ctx.save();
+  architecturePaint(ctx,layout,system,true);
   for(const bay of layout.visible){
     if(bay.spill)runoff(ctx,bay,elapsedMs,true);else if(bay.pixels>84)crew(ctx,bay,elapsedMs);
   }
   ctx.restore();
 }
-export function undercityInspection(system){
-  const {sides,unit}=plan(system),side=sides[2],bay=side.bays[Math.floor(side.bays.length*.54)];
-  const [x,y,z]=side.point((bay.a+bay.b)*.5+.021,-.012,.184);
-  return {x,y,z,angle:-.155,pitch:.50,width:.57*unit,height:.36*unit};
+export function undercityInspection(system,view='undercity'){
+  const {sides,unit}=plan(system),side=sides[2],waterIndex=Math.floor(side.bays.length*.54);
+  const views={
+    'inner-halls':{index:waterIndex-2,u:.88,d:.049,z:.088,angle:.38,pitch:.375,width:.34,height:.19},
+    'utility-junction':{index:waterIndex+1,u:.52,d:.048,z:.132,angle:-.39,pitch:.42,width:.32,height:.194},
+    undercity:{index:waterIndex,u:.5,d:-.012,z:.18,angle:-.25,pitch:.49,width:.66,height:.385}
+  };
+  const pose=views[view]||views.undercity,bay=side.bays[clamp(pose.index,0,side.bays.length-1)];
+  const [x,y,z]=side.point(mix(bay.a,bay.b,pose.u),pose.d,pose.z);
+  return {x,y,z,angle:pose.angle,pitch:pose.pitch,width:pose.width*unit,height:pose.height*unit};
 }
 
 export function mountUndercity(hull,system,cam,{elapsedMs,paused,reducedMotion,fastView}){
@@ -386,7 +490,7 @@ export function mountUndercity(hull,system,cam,{elapsedMs,paused,reducedMotion,f
     const c=el.getContext('2d');if(!c)return null;c.setTransform(ratio,0,0,ratio,-x*ratio,-y*ratio);return c;
   }
   const base=canvasLayer();if(!base){host.remove();return null;}
-  staticPaint(base,layout);
+  architecturePaint(base,layout,system,fastView);
   const animate=!fastView&&!paused&&!reducedMotion&&layout.visible.some(b=>b.spill||b.pixels>44);
   if(!animate){livePaint(base,layout,elapsedMs);return null;}
   const live=canvasLayer();if(!live){livePaint(base,layout,elapsedMs);return null;}

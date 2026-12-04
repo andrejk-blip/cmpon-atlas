@@ -1,3 +1,4 @@
+import {drawCityPerson} from './people-geometry.js?v=depth1';
 import {cutPlan,material as M,ovalPlan} from '../neoseoul-geometry.js?v=sky1';
 
 const limestone=['#e1d7bc','#b8a993','#948b87','#c1b6a2'];
@@ -37,14 +38,18 @@ function sprite(p,origin,faces,lines,where,tasks,name){
   return elements;
 }
 function walker(p,n,origin,jacket,skin,bag,where,tasks,height=7.6){
-  const u=(x,h)=>[p.co*x/n.w,-p.si*x/n.h,h];
-  const outline=pts=>pts.map(([x,h])=>u(x*height,h*height));
-  const faces=[['#2f3445',outline([[-.12,.46],[.13,.46],[.12,.04],[.18,.025],[.18,0],[.025,0],[-.015,.30],[-.055,.035],[-.21,.025],[-.17,.07]])],
-    [jacket,outline([[-.14,.72],[-.04,.78],[.07,.77],[.18,.69],[.20,.47],[.14,.45],[.09,.60],[.12,.33],[-.14,.33],[-.09,.57],[-.17,.44],[-.22,.47]])],
-    [skin,outline([[-.10,.88],[-.08,.97],[0,1],[.086,.95],[.102,.88],[.056,.78],[-.05,.78]])],
-    ['#39313c',outline([[-.11,.88],[-.10,.97],[-.03,1.02],[.061,1],[.10,.95],[.08,.91],[-.04,.94]])]];
-  if(bag)faces.push(['#e3ce98',outline([[.09,.63],[.28,.58],[.25,.42],[.07,.46]])]);
-  sprite(p,origin,faces,[],where,tasks,'visitor');
+  const seed=Math.round(origin[0]*701+origin[1]*491);
+  function frame(t){
+    const at=where(t),before=where(Math.max(0,t-.003)),after=where(Math.min(1,t+.003));
+    const dx=(after[0]-before[0])*n.w,dy=(after[1]-before[1])*n.h;
+    const moving=Math.abs(dx)+Math.abs(dy)>.006;
+    return {at,yaw:moving?Math.atan2(dx,dy):Math.PI-.12,pose:moving?'walk':'carry',phase:t*92+seed};
+  }
+  const start=where?frame(cycle(p.elapsedMs||0)):null;
+  const actor=drawCityPerson(p,n,start?.at||origin,{height,seed,coat:jacket,skin,hairStyle:seed%4?'short':'bun',
+    trousers:'#3b4658',accessory:bag?'tablet':where?'bag':'badge',accent:'#d9bc8b',yaw:start?.yaw??(bag?Math.PI-.20:.26),pose:start?.pose||(bag?'carry':'work'),phase:start?.phase||0});
+  actor.root?.setAttribute('data-court-part','visitor');
+  if(where&&!p.orbitMesh)tasks.push(t=>{const state=frame(t);actor.update(state.at,{yaw:state.yaw,pose:state.pose,phase:state.phase});});
 }
 function column(p,x,y,eave){
   const r=.021;
