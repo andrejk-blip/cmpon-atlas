@@ -1,4 +1,4 @@
-import {buildingProfile,drawBuilding,SDR_LANDMARK_ID,SDR_LANDMARK_HEIGHT,landmarkFootprint} from '../city-buildings.js?v=life1';
+import {buildingProfile,drawBuilding,SDR_LANDMARK_ID,SDR_LANDMARK_HEIGHT,landmarkFootprint} from '../city-buildings.js?v=sky1';
 import {characterFor} from './characters.js?v=neoseoul1';
 
 const names = {

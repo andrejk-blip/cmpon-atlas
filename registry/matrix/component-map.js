@@ -3,7 +3,7 @@
 // The matrix adds role assignments to the same Draw.io occurrences used in the architecture workspace.
 const matrixMap = {
   loading:null, scene:null, svg:null, host:null, key:'', params:null,
-  sheet:null, source:null, catalogue:null, portrait:null, cameras:new Map()
+  sheet:null, source:null, catalogue:null, portrait:null, cameras:new Map(), focusKey:''
 };
 const matrixExternalBookmarks = {
   ern:['ern'], sur:['resources'], archive:['archives'],
@@ -60,7 +60,7 @@ function matrixMapSource(){
     matrixMap.loading=(async()=>{
       const [book,graphics,controls,,catalogue]=await Promise.all([
         import(new URL('architecture/source-book.js?v=city5',registry)),
-        import(new URL('architecture/source-scene.js?v=life1',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),matrixLoadMx(),
+        import(new URL('architecture/source-scene.js?v=sky1',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),matrixLoadMx(),
         architectureCatalogue || fetch(new URL('architecture/model.json',registry)).then(r=>{if(!r.ok)throw Error('Недоступен каталог компонентов');return r.json();})
       ]);
       const xml=await book.diagrams();
@@ -152,7 +152,7 @@ function matrixMapDetails(p,selected){
     const incident=sheet.edges.filter(e=>!e.annotation && (e.source===node.id||e.target===node.id));
     const allModulePlaces=module?matrixMapPlaces().filter(n=>matrixMapModule(n)===module):[];
     parts.push('<section class="city-relations">'+(allModulePlaces.length>1?'<h3>Вхождения компонента</h3><div class="chipset">'+allModulePlaces.map(n=>matrixCellLink(p,n.id,matrixObjectCaption(n))).join('')+'</div>':'')+
-      '<h3>Связи выбранного объекта · '+incident.length+'</h3>'+(incident.length?'<ul>'+incident.map(e=>'<li><a href="'+esc(matrixMapURL(p,{cell:e.id,component:'',external:''}))+'">'+esc(flowName(e))+'</a><small>'+esc(flowDetail(e))+'</small></li>').join('')+'</ul>':'<p class="small">К этому объекту на листе не закреплены стрелки.</p>')+'</section>');
+      '<h3>Связи выбранного объекта · '+incident.length+'</h3>'+(incident.length?'<ul>'+incident.map(e=>'<li><a data-focus-flow href="'+esc(matrixMapURL(p,{cell:e.id,component:'',external:''}))+'">'+esc(flowName(e))+'</a><small>'+esc(flowDetail(e))+'</small></li>').join('')+'</ul>':'<p class="small">К этому объекту на листе не закреплены стрелки.</p>')+'</section>');
   }
   return parts.join('');
 }
@@ -197,10 +197,12 @@ function matrixDrawAvatar(root,project){
   portrait.element.setAttribute('y',y-41);
   root.append(portrait.element);
 }
-function matrixSelectCell(id){
+function matrixSelectCell(id,focus=false){
   const p=matrixMap.params,n=matrixMap.sheet.byId.get(id);
   if(!p)return;
-  navigate(matrixMapURL(p,{cell:id,component:matrixMapModule(n),external:''}));
+  const key=matrixMapURL(p,{cell:id,component:matrixMapModule(n),external:''});
+  if(focus)matrixMap.focusKey=key;
+  navigate(key);
   matrixMap.svg.focus({preventScroll:true});
 }
 function matrixMapPortrait(node,p){
@@ -294,11 +296,15 @@ async function mountMatrixMap(p){
   const objects=document.getElementById('matrix-map-object');
   const items=matrixMapPlaces().filter(n=>n.label).sort((a,b)=>a.label.localeCompare(b.label,'ru'));
   objects.innerHTML=options([['','Выбрать объект'],...items.map(n=>[n.id,matrixObjectCaption(n)])],id);
-  objects.onchange=()=>{if(objects.value)matrixSelectCell(objects.value);else change({cell:'',component:'',external:''});};
+  objects.onchange=()=>{if(objects.value)matrixSelectCell(objects.value,true);else change({cell:'',component:'',external:''});};
   const zones=document.getElementById('matrix-map-zone');
   zones.innerHTML=options([['','Весь лист'],...sheet.frames.map(n=>[n.id,source.placeName(n)])],region?.id);
   zones.onchange=()=>change({zone:zones.value,area:'',cell:'',component:'',external:''});
   const panel=document.getElementById('city-inspector');panel.innerHTML=matrixMapDetails(p,selected);
+  panel.addEventListener('click',event=>{
+    const link=event.target.closest('a[data-focus-flow]');
+    if(link&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)matrixMap.focusKey=link.hash;
+  });
   for(const b of host.querySelectorAll('[data-camera]')){
     b.addEventListener('click',()=>{
       const op=b.dataset.camera;
@@ -307,7 +313,12 @@ async function mountMatrixMap(p){
     });
   }
   if(id){
-    const fit=document.createElement('button');fit.type='button';fit.textContent='Приблизить к выбору';fit.onclick=()=>scene.flyTo(node||edge);
+    const focusSelection=()=>{scene.flyTo(node||edge);scene.reveal();};
+    const fit=document.createElement('button');fit.type='button';fit.textContent='Приблизить к выбору';fit.onclick=focusSelection;
     host.querySelector('.city-controls:last-child').append(fit);
+    if(matrixMap.focusKey===key){matrixMap.focusKey='';focusSelection();}
+  }else if(!p.role&&!p.component&&!p.external){
+    const taxi=document.createElement('button');taxi.type='button';taxi.textContent='Рассмотреть аэротакси';
+    taxi.onclick=()=>scene.inspectAirTaxi();host.querySelector('.city-status').append(taxi);
   }
 }

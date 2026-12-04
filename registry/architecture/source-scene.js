@@ -1,7 +1,9 @@
-import {attachCityInput} from './neoseoul/city-input.js?v=life1';
-import {createStreetLife} from './neoseoul/street-life.js?v=life1';
+import {attachCityInput} from './neoseoul/city-input.js?v=sky1';
+import {createStreetLife} from './neoseoul/street-life.js?v=sky1';
+import {createAirTraffic} from './neoseoul/air-traffic.js?v=sky1';
+import {createNightLights,reactionDuration} from './neoseoul/illumination.js?v=sky1';
 import {createTransit} from './neoseoul/transit.js?v=life1';
-import {buildingProfile,drawBuilding,SDR_LANDMARK_ID,SDR_LANDMARK_HEIGHT,landmarkFootprint} from './city-buildings.js?v=life1';
+import {buildingProfile,drawBuilding,SDR_LANDMARK_ID,SDR_LANDMARK_HEIGHT,landmarkFootprint} from './city-buildings.js?v=sky1';
 import {characterFor,drawCharacter} from './neoseoul/characters.js?v=neoseoul1';
 import {bounds,flatPlate,nativePlate,placeName} from './source-book.js?v=city5';
 
@@ -39,6 +41,24 @@ function resolveColor(n){
 function footprint(n,margin=0){
   return [[n.x+margin,n.y+margin],[n.x+n.w-margin,n.y+margin],[n.x+n.w-margin,n.y+n.h-margin],[n.x+margin,n.y+n.h-margin]];
 }
+// Use the projected tower silhouette for flights passing behind its stepped crown.
+function convexOutline(points){
+  points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  function half(list){
+    const side=[];
+    for(const p of list){
+      while(side.length>1){
+        const a=side.at(-2),b=side.at(-1);
+        if((b[0]-a[0])*(p[1]-a[1])>(b[1]-a[1])*(p[0]-a[0]))break;
+        side.pop();
+      }
+      side.push(p);
+    }
+    side.pop();return side;
+  }
+  const lower=half(points);
+  return lower.concat(half(points.reverse()));
+}
 function splitLabel(s,width,max=6){
   const words=s.split(/\s+/),lines=[''];for(const w of words){const k=lines.length-1,old=lines[k];if(old&&old.length+1+w.length>width){lines.push(w);}else lines[k]=old?old+' '+w:w;}
   if(lines.length>max){lines.length=max;lines[max-1]=crop(lines[max-1],Math.max(3,width-1))+'…';}
@@ -57,7 +77,7 @@ export class SourceScene{
     new IntersectionObserver(([entry])=>{this.inView=entry.isIntersecting;this.visibilityChanged();}).observe(svg);
     this.reducedQuery.addEventListener('change',()=>{
       this.reducedMotion=this.reducedQuery.matches;if(this.reducedMotion)this.finishFlight();
-      this.invalidate();this.cb.motion?.();
+      this.resumeReaction();this.invalidate();this.cb.motion?.();
     });
     document.addEventListener('visibilitychange',()=>this.visibilityChanged());
   }
@@ -71,7 +91,7 @@ export class SourceScene{
   setPaused(on){
     this.paused=Boolean(on);this.lastFrame=null;
     try{localStorage.setItem('sut.city.paused',this.paused?'1':'0');}catch{}
-    this.invalidate();this.cb.motion?.();
+    this.resumeReaction();this.invalidate();this.cb.motion?.();
   }
   wake(){
     if(!this.frameHandle&&this.inView&&!document.hidden&&this.svg.isConnected)
@@ -83,11 +103,19 @@ export class SourceScene{
     const running=this.view==='city'&&!this.paused&&!this.reducedMotion;
     if(running&&this.lastFrame!==null)this.elapsedMs+=Math.min(80,Math.max(0,time-this.lastFrame));
     this.lastFrame=time;
+    const active=this.activation;
+    if(active&&!active.still&&this.elapsedMs-active.start>=active.duration)this.activation=null;
     if(this.flight)this.advanceFlight(time);
     if(this.dirty){this.dirty=false;this.cameraPending=false;this.draw();}
     else if(this.cameraPending){this.cameraPending=false;this.presentCamera(time);}
-    if(running){if(this.street?.needsMotion)this.street.tick(this.elapsedMs);if(this.transit.moving)this.transit.tick(this.elapsedMs);}
-    if(this.flight||this.dirty||this.cameraPending||running&&(this.street?.needsMotion||this.transit.moving))this.wake();
+    const moving=this.street?.needsMotion||this.transit.moving||this.air?.moving||this.lights?.moving;
+    if(running&&moving){
+      if(this.street?.needsMotion)this.street.tick(this.elapsedMs);
+      if(this.transit.moving)this.transit.tick(this.elapsedMs);
+      if(this.air?.moving)this.air.tick(this.elapsedMs);
+      if(this.lights?.moving)this.lights.tick(this.elapsedMs);
+    }
+    if(this.flight||this.dirty||this.cameraPending||running&&moving)this.wake();
     else this.lastFrame=null;
   }
   invalidate(){this.dirty=true;this.wake();}
@@ -122,45 +150,75 @@ export class SourceScene{
     this.lastPercent=cam.percent;this.cb.camera?.({percent:cam.percent,angle:this.angle});
   }
   async setSheet(sheet){
-    this.stopFlight();this.transit.clear();this.street=sheet.main&&!sheet.oct?createStreetLife(sheet):null;
+    this.stopFlight();this.transit.clear();
+    const city=sheet.main&&!sheet.oct;
+    this.street=city?createStreetLife(sheet):null;this.air=city?createAirTraffic(sheet):null;
+    this.lights=null;this.activation=null;
     this.sheet=sheet;this.plate=null;this.focusRect=null;this.origin=[0,0];this.zoom=1;this.angle=initialAngle;this.pitch=initialPitch;
     this.invalidate();
     if(sheet.main){const plate=await flatPlate(sheet);if(this.sheet===sheet&&plate){this.plate=plate;this.invalidate();}}
   }
-  setState(s){if(this.view!==s.view){this.stopFlight();this.lastFrame=null;}this.input.hideTip();this.state=s;this.view=s.view;this.pick=s.cell||'';this.invalidate();}
+  setState(s){
+    const changed=this.view!==s.view||this.pick!==(s.cell||'');
+    if(this.view!==s.view){this.stopFlight();this.lastFrame=null;}
+    this.input.hideTip();this.state=s;this.view=s.view;this.pick=s.cell||'';
+    if(changed)this.startReaction(this.pick);
+    this.invalidate();
+  }
+  startReaction(id){
+    this.activation=null;
+    if(!id||this.view!=='city'||!this.sheet?.main||this.sheet.oct)return;
+    const node=this.sheet.byId.get(id);
+    const kind=id===SDR_LANDMARK_ID?'spire':node&&buildingProfile(node)?.[0];
+    const duration=reactionDuration(kind);
+    if(duration)this.activation={id,start:this.elapsedMs,duration,still:this.paused||this.reducedMotion};
+  }
+  resumeReaction(){
+    if(this.activation?.still&&!this.paused&&!this.reducedMotion){
+      this.activation.start=this.elapsedMs;
+      this.activation.still=false;
+    }
+  }
+  pickCell(id){
+    // A repeat tap can replay the building even when its existing card stays open.
+    if(id===this.pick){this.startReaction(id);this.invalidate();}
+    this.cb.pick(id);
+  }
   reset(){this.stopFlight();this.focusRect=null;this.zoom=1;this.origin=[0,0];this.angle=initialAngle;this.pitch=initialPitch;this.invalidate();}
-  edgeFocus(edge){
+  projectedFocus(target){
     const co=Math.cos(this.angle),si=Math.sin(this.angle),sy=Math.sin(this.pitch),sz=Math.cos(this.pitch);
     const points=[];
     function add([x,y],z=0){points.push({x:x*co-y*si,y:(x*si+y*co)*sy-z*sz,w:0,h:0});}
-    for(const point of edge.pts)add(point);
+    const towerOnly=!target.pts;
+    for(const point of target.pts||[])add(point);
     // Include each physical terminal from pavement to roof at the current orbit angle.
     // An endpoint attached to a perimeter names a region, not a city-sized building.
-    for(const id of new Set([edge.source,edge.target])){
+    const terminals=towerOnly?[target.id]:new Set([target.source,target.target]);
+    for(const id of terminals){
       const n=this.sheet.byId.get(id);
       if(!n||n.caption)continue;
       const spire=n.id===SDR_LANDMARK_ID&&!this.sheet.oct;
       if(!spire&&!['node','store','actor','document'].includes(n.kind))continue;
       const ground=spire?landmarkFootprint(n):n;
       const top=spire?SDR_LANDMARK_HEIGHT:buildingProfile(n)?.[1]??(n.kind==='actor'?n.h:Math.min(35,n.h*.5));
-      for(const corner of footprint(ground)){add(corner);add(corner,top*1.12);}
+      for(const corner of footprint(ground)){add(corner);add(corner,spire?top*.22:top*1.12);}
+      if(spire)add([ground.x+ground.w*.502,ground.y+ground.h*.515],top);
     }
-    const box=bounds(points),minWidth=this.sheet.bounds.w*.13;
+    const box=bounds(points),minWidth=towerOnly?landmarkFootprint(target).w*1.6:this.sheet.bounds.w*.13;
     const u=box.x+box.w/2,v=(box.y+box.h/2)/sy;
-    const w=Math.max(box.w*1.12,minWidth),h=Math.max(box.h*1.15,minWidth*.52);
+    const w=Math.max(box.w*1.12,minWidth),h=Math.max(box.h*(towerOnly?1.23:1.15),minWidth*.52);
     return {x:u*co+v*si-w/2,y:-u*si+v*co-h/2,w,h,projected:true};
   }
   focus(n,view=this.view){
     this.stopFlight();
     if(!n){this.reset();return;}
-    if(n.pts&&!n.annotation&&view==='city'){
-      this.focusRect=this.edgeFocus(n);this.zoom=1;this.origin=[0,0];this.invalidate();return;
+    if(view==='city'&&(n.pts&&!n.annotation||n.id===SDR_LANDMARK_ID&&!this.sheet.oct)){
+      this.focusRect=this.projectedFocus(n);this.zoom=1;this.origin=[0,0];this.invalidate();return;
     }
     const r=n.pts?bounds(n.pts.map(([x,y])=>({x,y,w:0,h:0}))):n;
     const minSide=this.sheet.bounds.w*.13;
-    const tall=view==='city'&&n.id===SDR_LANDMARK_ID&&!this.sheet.oct;
-    const height=Math.max(r.h*(tall?1.95:1.18),minSide*.66),width=Math.max(r.w*1.16,minSide);
-    this.focusRect={x:r.x+r.w/2-width/2,y:r.y+r.h*(tall?.12:.5)-height/2,w:width,h:height};
+    const height=Math.max(r.h*1.18,minSide*.66),width=Math.max(r.w*1.16,minSide);
+    this.focusRect={x:r.x+r.w/2-width/2,y:r.y+r.h/2-height/2,w:width,h:height};
     this.zoom=1;this.origin=[0,0];this.invalidate();
   }
   cameraGeometry(){
@@ -237,6 +295,27 @@ export class SourceScene{
     this.fastView=true;this.cameraPending=true;
   }
   flyTo(n){this.transition(()=>this.focus(n),340);}
+  inspectAirTaxi(){
+    const camera=this.cameraGeometry(),cab=this.air?.inspectionPoint(this.paused||this.reducedMotion);
+    if(!camera||!cab||this.view!=='city')return;
+    const world=camera.unproject(camera.project([cab.x,cab.y],cab.z));
+    const k=Math.min(5.4,camera.k/camera.relative*27);
+    this.transition(()=>{
+      this.applyPose({world,k,angle:this.angle,pitch:this.pitch});
+      this.invalidate();
+    },320);
+    this.reveal();
+  }
+  reveal(){
+    const svg=this.svg;
+    requestAnimationFrame(()=>{
+      if(!svg.isConnected)return;
+      const rect=svg.getBoundingClientRect();
+      const visible=Math.min(innerHeight,rect.bottom)-Math.max(0,rect.top);
+      if(visible<Math.min(rect.height,innerHeight)*.75)
+        svg.scrollIntoView({block:'center',behavior:this.reducedMotion?'instant':'smooth'});
+    });
+  }
   stepCamera(op){
     const actions={fit:()=>this.reset(),left:()=>this.turn(-Math.PI/12),right:()=>this.turn(Math.PI/12),in:()=>this.scale(1.25),out:()=>this.scale(1/1.25)};
     if(actions[op])this.transition(actions[op],op==='fit'?280:155);
@@ -261,7 +340,16 @@ export class SourceScene{
     }
     const grid=create('g'),ground=create('g'),shadows=create('g',{'pointer-events':'none'}),links=create('g'),buildings=create('g'),labels=create('g');
     const pavement=create('g'),crowd=create('g'),traffic=create('g',{'pointer-events':'none','aria-hidden':'true'});
-    root.append(grid,ground,shadows,pavement,links,buildings,crowd,traffic,labels);
+    const currentMain=sheet.main&&!sheet.oct;
+    const nightCity=currentMain&&!flat;
+    const decor={'pointer-events':'none','aria-hidden':'true'};
+    const reflections=nightCity?create('g',{...decor,'data-city-light':'pavement'}):null;
+    const airspace=nightCity?create('g',{...decor,'data-city-sky':'taxis'}):null;
+    root.append(grid,ground,shadows);
+    if(reflections)root.append(reflections);
+    root.append(pavement,links,buildings,crowd);
+    if(airspace)root.append(airspace);
+    root.append(traffic,labels);
     const photo=flat&&this.plate&&!this.plate.fallback&&this.flowMode==='all'&&!this.state.filtered;
     if(photo){
       const b=this.plate,tl=project([b.x,b.y]);
@@ -302,14 +390,17 @@ export class SourceScene{
     }
     function renderBuilding(group,n,profile,col,selected){
       const box=[Infinity,Infinity,-Infinity,-Infinity];let tip;
+      const crown=profile[0]==='spire'?[]:null;
       const measured=(point,z)=>{
         const p=project(point,z);
+        if(crown)crown.push(p);
         if(p[1]<box[1]){box[1]=p[1];tip=p;}
         box[0]=Math.min(box[0],p[0]);box[2]=Math.max(box[2],p[0]);box[3]=Math.max(box[3],p[1]);
         return p;
       };
       drawBuilding(group,n,profile,{project:measured,k,si,co,tint:col,tone,selected,maxDetail});
-      silhouettes.push(box);occluders.push({box,depth:depth(n)});
+      silhouettes.push(box);
+      occluders.push({box,depth:depth(n),kind:profile[0],hull:crown?convexOutline(crown):undefined});
       if(selected||profile[0]==='spire')keepClear.push({id:n.id,box});
       return {box,tip};
     }
@@ -353,7 +444,10 @@ export class SourceScene{
         else flowCaptions.push({x,y,font,label,chosen,interest});
       }
     }
-    const currentMain=sheet.main&&!sheet.oct;
+    const lighting=this.lights=nightCity?createNightLights(defs,reflections,project,{
+      k,w,h,fastView:this.fastView,flowSelected:!!activePath,filtered:this.state.filtered,
+      request:this.activation,elapsedMs:this.elapsedMs,reducedMotion:this.reducedMotion,paused:this.paused
+    }):null;
     const owner=!flat&&currentMain&&sheet.byId.get(SDR_LANDMARK_ID);
     const landmark=owner?landmarkFootprint(owner):null;
     const visible=sheet.nodes.filter(n=>n.kind!=='frame'&&!n.caption);
@@ -369,6 +463,7 @@ export class SourceScene{
         if(!nearViewport(footprint(n).map(p=>project(p)),profile[1]*k*cam.sz))continue;
         lightAndShadow(n,profile,this.state.isDim(owner));
         const {tip}=renderBuilding(group,n,profile,'#a9e3f0',selected);
+        lighting?.lightBuilding(group,n,profile,this.state.isDim(owner));
         labelCandidate(owner,[tip[0],tip[1]-11],selected?1030:915,false,tip);
         continue;
       }
@@ -406,6 +501,7 @@ export class SourceScene{
       }else if(profile){
         lightAndShadow(n,profile,dim);
         drawn=renderBuilding(g,n,profile,col,isSel);
+        lighting?.lightBuilding(g,n,profile,dim);
       }
       else if(n.kind==='actor'){
         const [x,y]=project(middle,height);const size=caps(n.h*k*(flat?.38:.5),5,27);
@@ -507,8 +603,14 @@ export class SourceScene{
       occupied.push(box(offset));
       labels.append(create('text',{x:tx,y:y+offset,fill:'#ebf5f9',class:'flow-text','font-size':font,'text-anchor':'middle',stroke:dark,'stroke-width':4,'stroke-linejoin':'round','paint-order':'stroke','pointer-events':'none'},label));
     }
-    if(currentMain&&!flat)this.street?.mount(pavement,crowd,project,k,{w,h,co,si,occluders,
-      reducedMotion:this.reducedMotion,flowSelected:!!activePath,filtered:this.state.filtered});
+    if(nightCity){
+      this.street?.mount(pavement,crowd,project,k,{w,h,co,si,occluders,
+        reducedMotion:this.reducedMotion,flowSelected:!!activePath,filtered:this.state.filtered});
+      this.air?.mount(airspace,project,k,{w,h,co,si,sy:cam.sy,sz:cam.sz,occluders,shadowHost:shadows,
+        elapsedMs:this.elapsedMs,reducedMotion:this.reducedMotion,paused:this.paused,fastView:this.fastView,
+        flowSelected:!!activePath,filtered:this.state.filtered});
+      lighting.tick(this.elapsedMs);
+    }
     this.transit.mount(traffic,activePath?edgeSelected:null,activePath||[],k,{
       elapsedMs:this.elapsedMs,reducedMotion:this.reducedMotion,paused:this.paused});
     this.cb.decorate?.(root,project);

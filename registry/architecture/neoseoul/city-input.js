@@ -90,7 +90,7 @@ export function attachCityInput(scene){
       if(id){
         const repeat=lastTap?.id===id&&now-lastTap.time<380&&Math.hypot(at[0]-lastTap.at[0],at[1]-lastTap.at[1])<12;
         if(repeat){const obj=scene.sheet?.byId.get(id)||scene.sheet?.edges.find(edge=>edge.id===id);if(obj)scene.flyTo(obj);}
-        lastTap=repeat?null:{id,time:now,at};scene.cb.pick(id);
+        lastTap=repeat?null:{id,time:now,at};scene.pickCell(id);
       }else{lastTap=null;scene.cb.clear?.();}
     }else lastTap=null;
     const remaining=[...pointers.entries()][0];
@@ -116,7 +116,7 @@ export function attachCityInput(scene){
   },{passive:false});
   svg.addEventListener('keydown',e=>{
     const id=cellAt(e);
-    if((e.key==='Enter'||e.key===' ')&&id){e.preventDefault();scene.cb.pick(id);return;}
+    if((e.key==='Enter'||e.key===' ')&&id){e.preventDefault();scene.pickCell(id);return;}
     if(e.key==='Escape'){hideTip();if(drag)finish();return;}
     const offsets={ArrowLeft:[35,0],ArrowRight:[-35,0],ArrowUp:[0,35],ArrowDown:[0,-35]};
     if(Object.hasOwn(offsets,e.key)){

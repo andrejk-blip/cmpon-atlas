@@ -1,16 +1,18 @@
 // Street scenery in the November edition. Walks are local to one source enclosure.
 // They are never selectable and have no relationship to data flows or role permissions.
+import {drawStreetProp,fixtureSize} from './street-props.js?v=sky1';
+
 const NS = 'http://www.w3.org/2000/svg';
 const sidewalks = [
-  {from:['publish','s',.29], to:['nsud','s',.44], street:'s', cast:['haejoo','luisa'], furniture:'shelter'},
+  {from:['publish','s',.29], to:['nsud','s',.44], street:'s', cast:['haejoo','luisa'], furniture:'shelter', corner:['cart',.34]},
   {from:['analytics','s',.64], to:['monitor','s',.18], street:'s', cast:['frobisher','sonmi'], furniture:'bench'},
   {from:['process','s',.20], to:['monitor','n',.27], street:'across', cast:['archivist'], furniture:'lamp'},
-  {from:['design','s',.65], to:['objects','s',.26], street:'s', cast:['meronym','cavendish'], furniture:'trees'},
+  {from:['design','s',.65], to:['objects','s',.26], street:'s', cast:['meronym','cavendish'], furniture:'trees', corner:['cycles',.28]},
   {from:['respondent','s',.66], to:['collect','s',.38], street:'s', cast:['sonmi','haejoo'], furniture:'bench'},
   {from:['interviewer','s',.25], to:['ocr','e',.43], street:'across', cast:['haejoo'], furniture:'trees'},
   {from:['warehouse','e',.84], to:['administrative','e',.22], street:'e', cast:['cavendish','luisa'], furniture:'lamp'},
   {from:['intake','s',.73], to:['secure-store','w',.5], street:'corner', cast:[], furniture:'lamp'},
-  {from:['ern','e',.78], to:['health','e',.31], street:'e', cast:['luisa'], furniture:'trees'},
+  {from:['ern','e',.78], to:['health','e',.31], street:'e', cast:['luisa'], furniture:'trees', corner:['vending',.49]},
   {from:['agencies','e',.4], to:['togs','e',.64], street:'e', cast:['frobisher'], furniture:'bench'},
   {from:['publish','n',.72], to:['portal','w',.61], street:'corner', cast:['sonmi'], furniture:'lamp'}
 ];
@@ -173,29 +175,57 @@ function drawWalker(person,world,time,dt,fixed) {
 
 function makeFurniture(route,travel,kind,variant) {
   const spot=locationOn(route,travel), terr=spot.position;
-  const long=kind==='shelter'?16:kind==='trees'?8:kind==='bench'?7:3;
-  const u=[spot.dx,spot.dy],v=[-u[1],u[0]];
+  const custom=fixtureSize[kind];
+  if(custom&&route.restricted)return null;
+  const long=custom?.[0]??(kind==='shelter'?16:kind==='trees'?8:kind==='bench'?7:3);
+  const halfWidth=custom?.[1]??5;
+  const tangent=[spot.dx,spot.dy],normal=[-tangent[1],tangent[0]];
+  let u=tangent,v=normal;
+  const nearSide=normal[0]*-.15+normal[1]*.99>0?-1:1;
+  const offsets=custom?[10*nearSide,-10*nearSide,15*nearSide,-15*nearSide]:[9,-9,14,-14];
   let base=null;
-  for(const shift of [9,-9,14,-14]) {
-    const p=[terr[0]+shift*v[0],terr[1]+shift*v[1]];
-    const interior=[-long,long].every(xx=>[-5,5].every(yy=>
+  for(const shift of offsets) {
+    const p=[terr[0]+shift*normal[0],terr[1]+shift*normal[1]];
+    const facing=custom?Math.sign(shift):1;
+    u=tangent.map(n=>n*facing);v=normal.map(n=>n*facing);
+    // At the external street corner the cabinets sit diagonally, with their glass
+    // visible both on the approach and from the plaza. Check their rotated footprint.
+    if(kind==='vending'&&Math.abs(v[1])<.55){
+      const turn=u[1]>0?.64:-.64,c=Math.cos(turn),s=Math.sin(turn);
+      u=[u[0]*c-u[1]*s,u[0]*s+u[1]*c];v=[-u[1],u[0]];
+    }
+    const interior=[-long,0,long].every(xx=>[-halfWidth,0,halfWidth].every(yy=>
       route.allowed([p[0]+u[0]*xx+v[0]*yy,p[1]+u[1]*xx+v[1]*yy])));
-    if(interior){base=p;break;}
+    if(interior){
+      base=p;
+      break;
+    }
   }
   if(!base) return null;
   const group=document.createElementNS(NS,'g');
   group.setAttribute('data-street-furniture',kind);
   const items=[];
-  function shape(tag,coords,fill,stroke,width=1,opacity=1,detail=false) {
+  const toWorld=([x,y,z=0])=>[base[0]+x*u[0]+y*v[0],base[1]+x*u[1]+y*v[1],z];
+  function shape(tag,coords,fill,stroke,width=1,opacity=1,detail=0) {
     const el=add(group,tag,{fill,stroke,'stroke-linecap':'round','stroke-linejoin':'round',opacity});
-    const points=coords.map(([x,y,z=0])=>[base[0]+x*u[0]+y*v[0],base[1]+x*u[1]+y*v[1],z]);
-    items.push({el,points,width,detail});
+    items.push({el,points:coords.map(toWorld),width,detail});
+  }
+  function paths(parts,fill,stroke,width,detail,side){
+    const el=add(group,'path',{fill,stroke,'stroke-linecap':'round','stroke-linejoin':'round'});
+    const normal=side&&[side[0]*u[0]+side[1]*v[0],side[0]*u[1]+side[1]*v[1]];
+    items.push({el,parts:parts.map(path=>path.map(toWorld)),closed:fill!=='none',normal,width,detail});
   }
   const poly=(pts,fill,stroke='none',width=.6,detail=false)=>shape('polygon',pts,fill,stroke,width,1,detail);
   const line=(pts,col,width,detail=false)=>shape('polyline',pts,'none',col,width,1,detail);
   const top=(l,d,z)=>[[-l,-d,z],[l,-d,z],[l,d,z],[-l,d,z]];
   // A local apron inlaid beside the door catches the light under each piece.
-  poly(top(long+1.5,4.8,0),'#324456','#4d6574',.55);
+  poly(top(custom?long:long+1.5,custom?halfWidth:4.8,0),'#324456','#4d6574',.55);
+  const fixturePainter={
+    tile:(points,fill,detail=0,side)=>paths([points],fill,'none',0,detail,side),
+    tiles:(parts,fill,detail=0,side)=>paths(parts,fill,'none',0,detail,side),
+    ink:(parts,color,width,detail=0,side)=>paths(parts,'none',color,width,detail,side)
+  };
+  if(custom)drawStreetProp(kind,fixturePainter);
   const lamp=(lx,ly,high)=>{
     line([[lx,ly,0],[lx,ly,high],[lx+3,ly,high+1]],'#7a929f',1.45);
     line([[lx-.6,ly,high],[lx+3.3,ly,high+1]],variant%2?'#ffcd8b':'#9af2ea',1.7);
@@ -209,6 +239,7 @@ function makeFurniture(route,travel,kind,variant) {
     line([[-15.7,-5.65,13.2],[15.7,-5.65,13.2]],'#abf4ed',1.5);
     line([[-10,2.9,8],[9,2.9,8]],'#83f0e2',1,true);
     line([[-6,2.9,6],[9,2.9,6]],'#a8cdd1',.8,true);
+    drawStreetProp(kind,fixturePainter);
   } else if(kind==='bench') {
     for(const x of [-4.6,4.6]) line([[x,-.4,.4],[x,-.4,2.7]],'#94bac7',1.7);
     poly(top(6.7,1.85,3.2),'#b48766','#c4ada0',.7);
@@ -222,21 +253,27 @@ function makeFurniture(route,travel,kind,variant) {
     for(let i=0;i<rim.length;i++) poly([rim[i],rim[(i+1)%rim.length],crown],i%3===0?light:leaf);
     poly(top(3.4,2.6,1.3),'#566c77','#8da2a6',.55);
     line([[-2.8,-2.5,1.5],[2.8,-2.5,1.5]],'#d5cb93',.8,true);
-  } else lamp(0,0,13);
-  return {group,items,base};
+  } else if(!custom)lamp(0,0,13);
+  return {group,items,base,custom};
 }
 
 function projectFurniture(prop,world) {
   const {project,k,w,h}=world, [sx,sy]=project(prop.base);
-  const shown=sx>=-32*k&&sx<w+32*k&&sy>=-20*k&&sy<h+30*k;
+  const shown=(!prop.custom||k>=.18)&&sx>=-32*k&&sx<w+32*k&&sy>=-20*k&&sy<h+30*k;
   if(!shown){prop.group.setAttribute('display','none');return;}
   prop.group.removeAttribute('display');
+  const detail=k<.5?0:k<1.04?1:2;
+  const coords=([x,y,z])=>project([x,y],z).map(v=>v.toFixed(2)).join(',');
   for(const item of prop.items){
-    if(item.detail&&k<.50){item.el.setAttribute('display','none');continue;}
+    if(item.detail>detail||item.normal&&item.normal[0]*world.si+item.normal[1]*world.co<.015){
+      item.el.setAttribute('display','none');continue;
+    }
     item.el.removeAttribute('display');
-    const points=item.points.map(([x,y,z])=>project([x,y],z).map(v=>v.toFixed(2)).join(',')).join(' ');
-    item.el.setAttribute('points',points);
-    item.el.setAttribute('stroke-width',clamp(item.width*k*.83,.45,2.5).toFixed(2));
+    if(item.parts){
+      const d=item.parts.map(part=>'M'+part.map(coords).join('L')+(item.closed?'Z':'')).join('');
+      item.el.setAttribute('d',d);
+    }else item.el.setAttribute('points',item.points.map(coords).join(' '));
+    if(item.width)item.el.setAttribute('stroke-width',clamp(item.width*k*.83,.45,2.5).toFixed(2));
   }
 }
 
@@ -270,7 +307,8 @@ export function createStreetLife(sheet) {
     }
     const near=makeFurniture(route,Math.min(route.length*.2,23),route.layout.furniture,route.index);
     const far=makeFurniture(route,Math.max(route.length*.7,route.length-22),route.index%3?'lamp':'bench',route.index+1);
-    for(const prop of [near,far].filter(Boolean)){street.append(prop.group);furniture.push(prop);}
+    const corner=route.layout.corner,extra=corner&&!route.restricted?makeFurniture(route,route.length*corner[1],corner[0],route.index):null;
+    for(const prop of [near,far,extra].filter(Boolean)){street.append(prop.group);furniture.push(prop);}
   }
   let world=null,lastMs=null,elapsed=0,needMotion=false;
   function paint(dt,fixed) {

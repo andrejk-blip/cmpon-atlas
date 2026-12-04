@@ -1,8 +1,8 @@
 import {writeCityTip,bindCityScreen,updateMotionControl} from './neoseoul/view-controls.js?v=life1';
 import {$,el,act,anchor,dot,icons,types,normalize,takeDialog,selectOptions,fetchJSON} from './common.js?v=city5';
 import {MAIN,OCT,readSheet,diagrams,placeName,bindOccurrence,terminals,edgeDirection} from './source-book.js?v=city5';
-import {SourceScene} from './source-scene.js?v=life1';
-import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=life1';
+import {SourceScene} from './source-scene.js?v=sky1';
+import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=sky1';
 import {showSources} from './sources.js?v=source4';
 import {editor,localCopy,validateModel} from './editor.js?v=source4';
 import {matrixURL,matrixPage,matrixDestination,currentProfiles,scenarioList} from './role-source.js?v=matrix1';
@@ -136,11 +136,7 @@ function pickCell(id,opt={}){
   if(opt.focus){if(view==='city')scene.flyTo(n||e);else scene.focus(n||e,view);}
   if(area&&byId.get(selected)?.group!==area)area='';
   hideSearch();sync();
-  if(opt.focus){
-    const map=$('scene'),rect=map.getBoundingClientRect();
-    if(Math.min(innerHeight,rect.bottom)-Math.max(0,rect.top)<Math.min(rect.height,innerHeight)*.75)
-      map.scrollIntoView({block:'center',behavior:scene.reducedMotion?'instant':'smooth'});
-  }
+  if(opt.focus)scene.reveal();
 }
 function choose(id,opt={}){
   const n=byId.get(id);if(!n)return;
@@ -162,7 +158,7 @@ function showTip(id,x,y){
 function directionText(e){return edgeDirection(sheet,e);}
 function direct(n){return sheet.edges.filter(e=>!e.annotation&&(e.source===n.id||e.target===n.id)&&edgeVisible(e));}
 function linkRow(e){
-  const b=act('',()=>pickCell(e.id),'flow-line'),s=el('span');
+  const b=act('',()=>pickCell(e.id,{focus:view==='city'}),'flow-line'),s=el('span');
   s.append(el('b',directionText(e)),el('small',e.label||'Состав потока на листе не подписан'));
   b.append(s);return b;
 }
@@ -186,7 +182,7 @@ function overview(panel){
       b.title='Приблизить · '+placeName(place);
       b.append(miniature(look),el('span',title));list.append(b);
     }
-    body.append(list);
+    body.append(list,act('Рассмотреть аэротакси',()=>scene.inspectAirTaxi(),'text-btn'));
     const example=sheet.edges.find(e=>e.id==='rTouS9m5IaMMF5CkkM4Y-131');
     if(example)body.append(act('Проследить обмен ЕРН → Контур обработки',()=>{type='';scene.flowMode='focus';pickCell(example.id,{focus:true});},'text-btn'));
   }

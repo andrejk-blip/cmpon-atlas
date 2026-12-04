@@ -1,4 +1,5 @@
-import {painter,material as M,color as C,cutPlan,ovalPlan} from './neoseoul-geometry.js?v=living1';
+import {painter,material as M,color as C,cutPlan,ovalPlan} from './neoseoul-geometry.js?v=sky1';
+import {drawSdrSpire} from './neoseoul/sdr-spire.js?v=sky1';
 
 // A profile changes the depiction of one source occurrence. It never creates a selectable child.
 const profiles={
@@ -39,10 +40,18 @@ export function buildingProfile(n){
 }
 
 export const SDR_LANDMARK_ID='rTouS9m5IaMMF5CkkM4Y-73';
-export const SDR_LANDMARK_HEIGHT=166;
+export const SDR_LANDMARK_HEIGHT=248;
 export function landmarkFootprint(n){
-  const w=Math.min(76,n.w*.56),h=Math.min(45,n.h*.255);
-  return {...n,x:n.x+n.w*.52-w/2,y:n.y+Math.min(9,n.h*.05),w,h};
+  const w=Math.min(95,n.w*.64),h=Math.min(50,n.h*.28);
+  return {...n,x:n.x+n.w*.52-w/2,y:n.y+Math.min(6,n.h*.035),w,h};
+}
+
+// A lamp lies on the painted part itself, so a response stays anchored during orbit.
+function lampStrip(p,parts,color,width,kind){
+  if(!parts.length)return;
+  const d=parts.map(part=>'M'+part.map(v=>p.point(v).map(x=>x.toFixed(2)).join(',')).join('L')).join('');
+  return p.element('path',{d,fill:'none',stroke:color,'stroke-width':p.pen*width,
+    'stroke-linecap':'round','pointer-events':'none','data-neo-lamp':kind});
 }
 
 function station(p,top){
@@ -73,13 +82,15 @@ function station(p,top){
     const near=p.co>0?y+.071:y-.068;
     p.line([[x0+.069,near,10.05],[x1-.077,near,10.05]],'#213e54',2.45);
     if(p.detail){
-      const seams=[];
+      const seams=[],cabins=[];
       for(let j=0;j<5;j++){const x=.22+j*.12;seams.push([[x,near,8.6],[x,near,11.3]]);}
       p.strokes(seams,'#c7e4dc',.95);
+      for(let j=0;j<8;j++){const x=.2+j*.075;cabins.push([[x,near,10.4],[x+.038,near,10.4]]);}
+      lampStrip(p,cabins,'#ffe0a2',1.18,'station');
     }
     p.neon([[[x0+.08,near,7.1],[x1-.075,near,7.1]]],C.pink,1.0);
     const tip=p.si<0?x0+.019:x1-.022;
-    p.circle([tip,y+.025,8.6],Math.max(.7,Math.min(2.4,p.k*.82)),C.paper);
+    p.circle([tip,y+.025,8.6],Math.max(.7,Math.min(2.4,p.k*.82)),C.paper).setAttribute('data-neo-lamp','station');
     if(p.detail===2)for(const x of [.28,.54,.73])p.box(x,y-.025,x+.055,y+.025,12.4,13.3,M.steel);
   }
   // Curved trainshed roof. Its exposed front platform and train are visible from the street.
@@ -132,6 +143,7 @@ function station(p,top){
     p.box(.552,v-.016,.738,v+.015,12,16,M.midnight,{rim:'#728b91'});
     const face=v+(p.co>0?.016:-.017);
     p.neon([[[.568,face,14.7],[.61,face,14.7]],[[.63,face,14.7],[.716,face,14.7]]],C.amber,1);
+    lampStrip(p,[[[.57,face,14.75],[.61,face,14.75]],[[.63,face,14.75],[.715,face,14.75]]],C.amber,1.12,'station');
     if(p.detail===2){
       p.strokes([[[.568,face,13.4],[.59,face,13.4]],[[.63,face,13.4],[.686,face,13.4]]],C.ice,.86);
       for(const x of [.18,.354]){
@@ -193,6 +205,7 @@ function factory(p,top,gate){
       p.face([[a,y0,wall],[finish,y0,wall],[finish,y0,peak]],'#2c4056','#637f8e',.7,true);
       const ay=(p.co>0?y1+.001:y0-.001),l=a+(finish-a)*.53,r=finish-(finish-a)*.09;
       p.neon([[[l,ay,wall+2.2],[r,ay,wall+2.2]]],C.amber,1.65);
+      lampStrip(p,[[[l,ay,wall+2.23],[r,ay,wall+2.23]]],'#ffc781',1.35,'factory');
       if(clear)p.neon([[[finish+.001,y0+.018,wall+2.1],[finish+.001,y1-.018,wall+2.1]]],C.amber,1.28);
       p.line([[finish,y0,peak],[finish,y1,peak]],'#a2d4d8',1.05);
       if(p.detail===2){
@@ -220,6 +233,19 @@ function factory(p,top,gate){
       const pipes=[];
       for(const u of [.793,.86])pipes.push([[u,.51,10.7],[u,.551,10.7],[u,.583,8.3],[u,.645,8.3],[u,.675,10.4]]);
       p.strokes(pipes,'#2d3746',2.45);p.strokes(pipes,'#a4a7a5',1.32);
+      if(p.detail===2){
+        const fans=[];
+        for(const x of [.803,.879]){
+          const grille=ovalPlan(x,.737,.027,.049,12);
+          p.face(grille.map(([u,v])=>[u,v,12.55]),'#273c4d','#a0adb0',.85);
+          for(let j=0;j<3;j++){
+            const a=j*Math.PI*2/3;
+            fans.push([[x,.737,12.7],[x+Math.cos(a+.3)*.008,.737+Math.sin(a+.3)*.014,12.7],
+              [x+Math.cos(a)*.021,.737+Math.sin(a)*.038,12.7]]);
+          }
+        }
+        p.strokes(fans,'#a9b5b2',1.12);
+      }
     }
     if(gate){
       p.box(.765,.856,.803,.943,3.8,12.1,M.steel);
@@ -243,6 +269,10 @@ function warehouse(p,top,fn){
     p.face([[x1,y0,wall],[x1,y1,wall],[x1,mid,top]],roof[2],roof[3],.85,true);
     p.face([[x0,y1,wall],[x0,y0,wall],[x0,mid,top]],roof[2],roof[3],.85,true);
     p.line([[x0,mid,top+.1],[x1,mid,top+.1]],'#ccd1c4',1.0);
+    const loadingSide=p.co>=0?y1+.002:y0-.002;
+    const lamps=(p.detail?[.18,.39,.61,.82]:[.30,.72])
+      .map(x=>[[x-.020,loadingSide,wall-1.6],[x+.020,loadingSide,wall-1.6]]);
+    lampStrip(p,lamps,'#ffd6a2',1.5,'warehouse');
     if(p.detail){
       const seams=[];
       const count=p.detail===2?9:4;
@@ -265,9 +295,11 @@ function warehouse(p,top,fn){
     p.box(.065,.804,.233,.94,3.8,9,freight,{fins:5});
     if(p.detail)p.box(.25,.802,.397,.94,3.8,7.9,M.copper,{fins:4});
     if(p.detail===2){
-      const lines=[];
+      const lines=[],stops=[];
       for(let j=0;j<4;j++){const x=.44+j*.123;lines.push([[x,.787,3.94],[x,.935,3.94]]);}
       p.strokes(lines,C.amber,.8,.82);
+      for(const x of [.448,.572,.82])stops.push([[x,.766,4.35],[x+.050,.766,4.35]]);
+      p.strokes(stops,'#47505b',2.55);p.strokes(stops,'#d7c391',1.13);
     }
     if(p.detail)liftTruck();
   }
@@ -285,7 +317,15 @@ function warehouse(p,top,fn){
     for(const u of [a-.044,a+.023])for(const w of [v-.033,v+.032])uprights.push([[u,w,ground+4.3],[u,w,ground+8.65]]);
     p.strokes(uprights,'#273b50',1.25);
     p.box(a-.052,v-.041,a+.03,v+.039,ground+8.4,ground+9.2,M.copper,{roof:'#efb654'});
-    p.strokes([-.026,.026].map(d=>[[a+.059,v+d,ground+8.8],[a+.062,v+d,ground+1.55],[a+.13,v+d,ground+1.55]]),'#a2b3b9',1.33);
+    const forks=[];
+    for(const d of [-.026,.026]){
+      p.line([[a+.059,v+d,ground+8.8],[a+.061,v+d,ground+1.25]],'#849aa8',1.32);
+      forks.push([[a+.064,v+d,ground+3.1],[a+.065,v+d,ground+1.62],[a+.137,v+d,ground+1.62]]);
+    }
+    forks.push([[a+.065,v-.028,ground+2.55],[a+.065,v+.028,ground+2.55]]);
+    const d=forks.map(blade=>'M'+blade.map(pos=>p.point(pos).map(value=>value.toFixed(2)).join(',')).join('L')).join('');
+    p.element('path',{d,fill:'none',stroke:'#c4c7af','stroke-width':p.pen*1.35,'stroke-linecap':'round',
+      'stroke-linejoin':'round','pointer-events':'none','data-neo-lift':'fork'});
   }
   p.layer([[.495,.418,shed],[.26,.875,yard]]);
 }
@@ -362,6 +402,7 @@ function district(p,top,fn){
         if(index===1||index===2){
           const vFace=y+(p.co>=0?v:-v);
           p.neon([[[x-u*.38,vFace,Math.max(8,upper*.46)],[x-u*.38,vFace,upper-1.0]]],hue,1.18);
+          lampStrip(p,[[[x-u*.38,vFace,Math.max(8,upper*.46)],[x-u*.38,vFace,upper-1.0]]],hue,1.05,'district');
         }
       }
     }]);
@@ -371,43 +412,6 @@ function district(p,top,fn){
   }
   if(p.detail>0)parts.push([.524,.785,()=>plaza(p,districtType,accent)]);
   p.layer(parts);
-}
-
-function wingShape(scale,lengths){
-  const cx=.5,cy=.515,base=.19*scale,plan=[];
-  for(let i=0;i<3;i++){
-    const a=-Math.PI*.48+i*Math.PI*2/3,l=lengths[i]*scale*.458;
-    const v=[Math.cos(a),Math.sin(a)],u=[-v[1],v[0]];
-    const xy=(r,w)=>[cx+r*v[0]+w*u[0],cy+r*v[1]+w*u[1]];
-    plan.push(xy(base*.69,-base*.67),xy(l*.83,-base*.46),xy(l,-base*.16),
-      xy(l,base*.16),xy(l*.83,base*.46),xy(base*.69,base*.67));
-  }
-  return plan;
-}
-function landmark(p,top){
-  p.solid(ovalPlan(.50,.515,.476,.455,16),0,3.4,M.glass,{rim:C.ice,width:1.04});
-  const tiers=[
-    [3.4,22,1,[.98,1,.97]],[22,44,.91,[.98,.83,.88]],
-    [44,66,.78,[.82,.95,.81]],[66,86,.65,[.88,.8,.98]],
-    [86,106,.51,[.84,.96,.8]],[106,123,.37,[.95,.79,.84]],[123,134,.23,[.84,.89,.98]]
-  ];
-  for(const [z0,z1,scale,lengths] of tiers){
-    const from=z0*top/166,to=z1*top/166,plan=wingShape(scale,lengths);
-    p.solid(plan,from,to,M.silver,{bands:p.detail===2?4:2,fins:1,
-      finsColor:'#bad4df',roof:'@silverRoof',rim:'#cce9e9',width:.7});
-    const forward=[0,1,2].sort((a,b)=>{
-      const u=plan[a*6+2],v=plan[b*6+2];
-      return (v[0]-u[0])*76*p.si+(v[1]-u[1])*45*p.co;
-    })[0];
-    const start=plan[forward*6+2],end=plan[forward*6+3];
-    p.neon([[[...start,from+.8],[...start,to-.6],[...end,to-.6]]],C.ice,1.16);
-  }
-  const cap=ovalPlan(.5,.515,.037,.039,6);
-  p.solid(cap,top*.807,top*.87,M.alloy);
-  const apex=[.502,.515,top];
-  p.neon([[[.50,.515,top*.857],[.50,.515,top*.939],apex]],'#b8f5f6',1.8);
-  p.line([[.5,.515,top*.927],apex],'#f2fff7',.96);
-  p.circle(apex,Math.max(1,Math.min(2.15,p.k*.8)),C.paper);
 }
 
 function signal(p,top){
@@ -518,7 +522,7 @@ export function drawBuilding(group,n,profile,camera){
     case 'factory':factory(p,top,fn==='gate');break;
     case 'warehouse':warehouse(p,top,fn);break;
     case 'district':district(p,top,fn);break;
-    case 'spire':landmark(p,top);break;
+    case 'spire':drawSdrSpire(p,top,n);break;
     case 'beacon':signal(p,top);break;
     case 'highrise':highrise(p,top);break;
     case 'watchtower':watchtower(p,top);break;

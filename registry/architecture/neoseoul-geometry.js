@@ -34,7 +34,10 @@ const gradients={
 };
 let paletteSerial=0;
 const palettes=new WeakMap();
-function scenePalette(group){
+const reflectedSky={
+  glassRoof:'#7ed8e0',glassWall:'#4192a3',silverRoof:'#ddf3ec',silverWall:'#accad2'
+};
+function scenePalette(group,si,co){
   const root=group.ownerSVGElement||group.getRootNode?.()||group;
   if(palettes.has(root))return palettes.get(root);
   const prefix='neo-paint-'+(++paletteSerial)+'-';
@@ -43,9 +46,13 @@ function scenePalette(group){
   for(const [name,stops] of Object.entries(gradients)){
     const grad=document.createElementNS(NS,'linearGradient');
     for(const [attr,value] of Object.entries({id:prefix+name,x1:'4%',y1:'3%',x2:'90%',y2:'100%'}))grad.setAttribute(attr,value);
-    for(let i=0;i<stops.length;i++){
-      const stop=document.createElementNS(NS,'stop');stop.setAttribute('offset',i*50+'%');
-      stop.setAttribute('stop-color',stops[i]);grad.append(stop);
+    // As the viewer orbits, the narrow sky reflection moves across glass and metal.
+    const glint=.5+.19*co-.12*si,reflection=reflectedSky[name];
+    const colors=reflection?[[0,stops[0]],[glint-.19,stops[1]],[glint,reflection],[glint+.15,stops[1]],[1,stops[2]]]:
+      [[0,stops[0]],[.5,stops[1]],[1,stops[2]]];
+    for(const [offset,color] of colors){
+      const stop=document.createElementNS(NS,'stop');stop.setAttribute('offset',offset);
+      stop.setAttribute('stop-color',color);grad.append(stop);
     }
     defs.append(grad);
   }
@@ -63,7 +70,7 @@ export const ovalPlan=(cx,cy,rx,ry,steps=8)=>Array.from({length:steps},(_,i)=>{
   return [cx+rx*Math.cos(a),cy+ry*Math.sin(a)];
 });
 export function painter(group,n,{project,k,si,co,selected,maxDetail=2}){
-  const prefix=scenePalette(group);
+  const prefix=scenePalette(group,si,co);
   const paint=value=>value.startsWith('@')?'url(#'+prefix+value.slice(1)+')':value;
   const point=([u,v,z=0])=>project([n.x+n.w*u,n.y+n.h*v],z);
   let lightingSeed=0;
@@ -97,10 +104,10 @@ export function painter(group,n,{project,k,si,co,selected,maxDetail=2}){
       'stroke-opacity':opacity,'stroke-linejoin':'round','stroke-linecap':'round','pointer-events':'none'});
   }
   const line=(part,stroke,width,opacity)=>strokes([part],stroke,width,opacity);
-  function panes(quads,fill){
+  function panes(quads,fill,bank){
     if(!quads.length)return;
     const d=quads.map(quad=>'M'+quad.map(p=>coord(point(p))).join('L')+'Z').join('');
-    element('path',{d,fill,'pointer-events':'none'});
+    element('path',{d,fill,'pointer-events':'none','data-city-windows':bank});
   }
   function neon(parts,hue,width=1.1){
     if(!parts.length)return;
@@ -154,7 +161,7 @@ export function painter(group,n,{project,k,si,co,selected,maxDetail=2}){
         }
       }
       strokes(parts,style.windows?'#668694':m[3],.74,style.windows?.76:.72);
-      panes(amberWindows,'#f3bf85');panes(coolWindows,style.light||'#9cd9df');
+      panes(amberWindows,'#f3bf85','warm');panes(coolWindows,style.light||'#9cd9df','cool');
       neon(lit,style.light||color.ice,1.32);
       if(detail===0&&style.windows&&height>6&&span>5&&(phase%3===0)){
         const z=z0+(z1-z0)*.64;
