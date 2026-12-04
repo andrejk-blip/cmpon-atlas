@@ -1,17 +1,27 @@
-import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from '../city-buildings.js?v=life3';
+import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from '../city-buildings.js?v=streets1';
 import {NSUD_ID} from './nsud-complex.js?v=island1';
 import {ADDRESS_ID,DATA_SWITCH_ID} from './network-models.js?v=modules1';
 import {ANALYTICS_ID} from './electronic-brain.js?v=life3';
 import {MONITORING_ID} from './monitor-hub.js?v=life3';
 import {characterFor,roleIllustration} from './characters.js?v=life3';
 
+import {MARKET_ACTOR,MARKET_RECORD,HOUSEHOLDS,FAMILY_CELLS,MOBILE_DEVICE,PAPER,cityFootprint,cityName} from './city-places.js?v=streets1';
+
 export const landmarks = [
-  SDR_LANDMARK_ID,ANALYTICS_ID,MONITORING_ID,
+  SDR_LANDMARK_ID,MARKET_ACTOR,HOUSEHOLDS,FAMILY_CELLS,'mSq8nM16Zi0HfZogZoU2-1',MOBILE_DEVICE,PAPER,
+  '7UkIgnyMLrrANwNXhlg--1','7UkIgnyMLrrANwNXhlg--8',MARKET_RECORD,ANALYTICS_ID,MONITORING_ID,
   'd18SSjL6e1AbpBjwYEWA-23','HVFeYzdVxzm8WvUPpK7o-1',ADDRESS_ID,DATA_SWITCH_ID,
-  NSUD_ID,'rTouS9m5IaMMF5CkkM4Y-110','mSq8nM16Zi0HfZogZoU2-1',
+  NSUD_ID,'rTouS9m5IaMMF5CkkM4Y-110',
   'HVFeYzdVxzm8WvUPpK7o-10','rTouS9m5IaMMF5CkkM4Y-92','aW_HHuF0CIKw40iSz9X1-27'
 ];
 const captions={
+  'respondent-market':'Между прилавками ходят покупатели. Торговцы работают под навесами и гирляндами фонарей.',
+  factory:'По конвейеру движутся грузы. Роботы у линии подводят захваты к деталям.',
+  'household-estate':'За освещёнными окнами видны семьи в своих квартирах.',
+  'family-registry':'В зале проходит церемония, на площади у входа гуляют семьи с детьми.',
+  'mobile-tower':'Экран занимает передний фасад. Блок камер виден с обратной стороны.',
+  'paper-clipboard':'Под металлическим зажимом лежит стопка анкет. Верхний лист поднимается и переворачивается.',
+  'service-centre':'Через витражи видны посетители, сотрудники за стойками и зал ожидания.',
   spire:'На фасаде работают мойщики окон. На верхнем уступе аэротакси забирает пассажиров.',
   'electronic-brain':'Между полушариями пробегают импульсы. Из печатающего устройства выходит бумажная полоска с числом.',
   'observation-hub':'Камеры и щупы ведут осмотр. Из дока к соседним зданиям вылетает катер с двумя исследователями.',
@@ -25,11 +35,11 @@ const captions={
 export function cityAppearance(node) {
   if(!node)return null;
   const portrait=characterFor(node);
-  if(portrait)return {title:node.label,portrait};
+  if(portrait&&node.id!==MARKET_ACTOR)return {title:node.label,portrait};
   const frame=frameBuilding(node);
   const profile=frame?.profile||buildingProfile(node);
   if(!profile)return null;
-  return {title:node.label,caption:captions[profile[0]],profile,footprint:frame?.footprint||node};
+  return {title:cityName(node),caption:captions[profile[0]],profile,footprint:frame?.footprint||cityFootprint(node)};
 }
 
 // Use the very same geometry in the catalogue miniature and on the source sheet.

@@ -1,8 +1,9 @@
+import {cityName,appearanceTerms} from './neoseoul/city-places.js?v=streets1';
 import {writeCityTip,bindCityScreen,updateMotionControl} from './neoseoul/view-controls.js?v=life1';
 import {$,el,act,anchor,dot,icons,types,normalize,takeDialog,selectOptions,fetchJSON} from './common.js?v=city5';
 import {MAIN,OCT,readSheet,diagrams,placeName,bindOccurrence,terminals,edgeDirection} from './source-book.js?v=modules1';
-import {SourceScene,mountCityActions,maxCityZoom} from './source-scene.js?v=life3';
-import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=life3';
+import {SourceScene,mountCityActions,maxCityZoom} from './source-scene.js?v=streets1';
+import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=streets1';
 import {mountRecordInspector} from './neoseoul/records-inspector.js?v=modules1';
 import {DATA_SWITCH_ID} from './neoseoul/network-models.js?v=modules1';
 import {showSources} from './sources.js?v=modules1';
@@ -23,6 +24,7 @@ const catalogueNode=()=>byId?.get(selected);
 const currentPlace=()=>sheet?.byId.get(cell);
 const currentEdge=()=>sheet?.edges.find(e=>e.id===cell);
 const groups=()=>new Map(model.groups.map(g=>[g.id,g]));
+function displayName(n){return view==='city'?cityName(n)||placeName(n):placeName(n);}
 function sheetName(id){const place=occurrences(id)[0];return place?.label||byId.get(id)?.short||id;}
 function matrixLink(node,r){return matrixPage('map',{component:node.module,role:r?.id});}
 const previousMatrixView=new URLSearchParams(location.search).get('matrix');
@@ -156,7 +158,7 @@ function showTip(id,x,y){
   if(!id||!n&&!e){writeCityTip(tip,null);return;}
   const item=byId.get(n?.model);
   writeCityTip(tip,id,n?n.path:e.annotation?'Выноска':e.dashed?'Технический поток':'Основной поток',
-    n?placeName(n):e.label||'Связь без подписи',e?directionText(e):n.kind!=='document'?item?.description:'',x,y);
+    n?displayName(n):e.label||'Связь без подписи',e?directionText(e):n.kind!=='document'?item?.description:'',x,y);
 }
 function directionText(e){return edgeDirection(sheet,e);}
 function direct(n){return sheet.edges.filter(e=>!e.annotation&&(e.source===n.id||e.target===n.id)&&edgeVisible(e));}
@@ -185,8 +187,8 @@ function overview(panel){
       const place=sheet.byId.get(id),look=cityAppearance(place);
       if(!look)continue;
       const b=act('',()=>pickCell(place.id,{focus:true}));
-      b.title='Приблизить · '+placeName(place);
-      b.append(miniature(look),el('span',placeName(place)));
+      b.title='Приблизить · '+look.title;
+      b.append(miniature(look),el('span',look.title));
       (index<7?primary:others).append(b);
     }
     const more=el('details',null,'more-places');
@@ -219,7 +221,7 @@ function renderInspector(){
   const panel=$('inspector');panel.replaceChildren();const edge=currentEdge(),place=currentPlace(),n=catalogueNode();
   if(edge){edgeCard(edge,panel);return;}if(!place&&!n){overview(panel);return;}
   const h=el('div',null,'inspect-head');
-  h.append(el('div',place?.scope||'Карточка рабочей копии','eyeline'),el('h2',place?placeName(place):n.short));
+  h.append(el('div',place?.scope||'Карточка рабочей копии','eyeline'),el('h2',place?displayName(place):n.short));
   if(place){const trail=place.frames.filter(f=>f.label).map(f=>f.label).join(' › ');if(trail)h.append(el('p',trail,'source-path'));}
   if(place&&place.kind!=='note')h.append(act('Приблизить объект',()=>{scene.flyTo(place);writeHash();},'focus-object'));
   const tabs=el('div',null,'tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Разделы карточки');
@@ -319,16 +321,16 @@ function listItems(q){
   if(!terms.length)return hits;
   const query=terms.join(' ');
   return hits.map(hit=>{
-    const {place:p,item:n}=hit,title=normalize(p?.label||n?.short);
+    const {place:p,item:n}=hit,title=normalize((p&&displayName(p))||n?.short);
     const alias=p?.id===DATA_SWITCH_ID?'адбд':'';
     const rank=title===query||alias===query?0:title.startsWith(query)?1:terms.every(t=>title.includes(t))?2:3;
-    const hay=normalize([title,alias,p?.path,n?.id,n?.short,n?.title,n?.description,...(n?.requirements||[]).map(x=>'ФТ '+x)].join(' '));
+    const hay=normalize([title,alias,view==='city'?appearanceTerms(p):'',p?.path,n?.id,n?.short,n?.title,n?.description,...(n?.requirements||[]).map(x=>'ФТ '+x)].join(' '));
     return {hit,rank,matches:terms.every(t=>hay.includes(t))};
   }).filter(x=>x.matches).sort((a,b)=>a.rank-b.rank).map(x=>x.hit);
 }
 function choice(hit,modal=false){
   const {place:p,item:n}=hit,b=act('',()=>{if(modal)$('modal').close();if(p)pickCell(p.id,{focus:true});else choose(n.id);},'list-entry');
-  const t=el('span');t.append(el('b',p?placeName(p):n.short),el('small',p?.path||'Без размещения в исходнике'));b.append(dot(p?.externalColor?'#dca69a':p?.kind==='frame'?frameColors[p.frame]:'#86b8c5'),t);return b;
+  const t=el('span');t.append(el('b',p?displayName(p):n.short),el('small',p?.path||'Без размещения в исходнике'));b.append(dot(p?.externalColor?'#dca69a':p?.kind==='frame'?frameColors[p.frame]:'#86b8c5'),t);return b;
 }
 function search(){
   const q=$('search').value.trim(),box=$('matches');box.replaceChildren();box.hidden=!q;if(!q)return;

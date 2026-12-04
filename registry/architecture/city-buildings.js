@@ -4,6 +4,12 @@ import {MONITORING_ID,MONITORING_HEIGHT,drawMonitoringHub} from './neoseoul/moni
 import {drawSdrSpire} from './neoseoul/sdr-spire.js?v=life3';
 import {drawNsudComplex,NSUD_ID,NSUD_HEIGHT} from './neoseoul/nsud-complex.js?v=island1';
 
+import {neighborhoodProfile} from './neoseoul/city-places.js?v=streets1';
+import {drawRespondentMarket} from './neoseoul/respondent-market.js?v=streets1';
+import {drawProcessingWorks} from './neoseoul/processing-works.js?v=streets1';
+import {drawHouseholds,drawFamilyRegistry} from './neoseoul/family-districts.js?v=streets1';
+import {drawMobileTower,drawPaperClipboard} from './neoseoul/channel-landmarks.js?v=streets1';
+import {drawServiceCentre} from './neoseoul/service-centres.js?v=streets1';
 import {recordProfile,drawRecords} from './neoseoul/records-complex.js?v=modules1';
 import {ADDRESS_ID,ADDRESS_HEIGHT,DATA_SWITCH_ID,DATA_SWITCH_HEIGHT,addressDistrictFootprint,drawAddressDistrict,drawDataSwitch} from './neoseoul/network-models.js?v=modules1';
 
@@ -37,7 +43,10 @@ function sourceFunction(n){
   return undefined;
 }
 export function buildingProfile(n){
-  if(n.caption||!['node','store','actor'].includes(n.kind))return undefined;
+  if(n.caption)return;
+  const district=neighborhoodProfile(n);
+  if(district)return district;
+  if(!['node','store','actor'].includes(n.kind))return;
   if(n.model==='nsud'&&n.id===NSUD_ID)return ['showcase',NSUD_HEIGHT];
   if(n.id===DATA_SWITCH_ID)return ['data-switch',DATA_SWITCH_HEIGHT];
   if(n.model==='analytics'&&n.id===ANALYTICS_ID)return ['electronic-brain',ANALYTICS_HEIGHT];
@@ -181,100 +190,6 @@ function station(p,top){
   const parts=[[.47,.73,train],[.43,.34,trainshed],[.875,.255,clock]];
   if(p.detail)parts.push([.54,.925,platform]);
   p.layer(parts);
-}
-
-function flue(p,x,y,rx,ry,z0,z1){
-  const low=ovalPlan(x,y,rx,ry),neck=ovalPlan(x,y,rx*.74,ry*.74);
-  const mid=z0+(z1-z0)*.43;
-  p.solid(low,z0,mid,M.steel);
-  p.solid(neck,mid,z1,M.copper,{roof:'#283746'});
-  p.solid(ovalPlan(x,y,rx*.84,ry*.84),z1-4,z1-2.7,M.ceramic,{strip:C.amber});
-  if(p.detail===2){
-    const nearY=y+ry*(p.co>=0?.76:-.76),a=x-rx*.32,b=x+rx*.32;
-    const ladder=[[[a,nearY,mid+.3],[a,nearY,z1-3.5]],[[b,nearY,mid+.3],[b,nearY,z1-3.5]]];
-    for(let i=1;i<=5;i++){const z=mid+(z1-mid-3.5)*i/6;ladder.push([[a,nearY,z],[b,nearY,z]]);}
-    p.strokes(ladder,'#abb8ae',.65);
-  }
-}
-
-function vapour(p,x,y,z,height){
-  const strands=p.detail===2?2:1;
-  for(let i=0;i<strands;i++){
-    const offset=i*.008;
-    const trajectory=[[x+offset,y,z],[x-.014,y,z+height*.31],[x+.06,y-.016,z+height*.50],[x+.046+offset,y-.025,z+height]];
-    const [a,b,c,d]=trajectory.map(q=>p.point(q).map(v=>v.toFixed(2)).join(','));
-    p.element('path',{d:'M'+a+'C'+b+' '+c+' '+d,fill:'none',stroke:'#c3e4eb','stroke-width':Math.max(1.05,Math.min(7,p.k*(1.15+i*.39))),
-      'stroke-linecap':'round','pointer-events':'none','stroke-opacity':i?.17:.32,pathLength:1,
-      class:i?'works-vapour secondary-vapour':'works-vapour'});
-  }
-}
-
-function factory(p,top,gate){
-  p.pavement();
-  p.box(.057,.16,.782,.87,3.8,6.1,M.steel);
-  function hall(){
-    const x0=.075,x1=.732,y0=.17,y1=.83,wall=top*.345,peak=top*.625;
-    p.box(x0,y0,x1,y1,6.1,wall,M.steel,{bands:1,windows:true,light:C.amber,fins:6});
-    const bays=3;
-    for(let j=0;j<bays;j++){
-      const a=x0+j*(x1-x0)/bays,b=x0+(j+1)*(x1-x0)/bays,finish=b-.011;
-      p.face([[a,y0,wall],[finish,y0,peak],[finish,y1,peak],[a,y1,wall]],j%2?'@steelRoof':'@alloyRoof','#84a4ac',.77,true);
-      const clear=p.face([[finish,y0,wall],[finish,y1,wall],[finish,y1,peak],[finish,y0,peak]],'@copperRoof','#9f865f',.75,true);
-      p.face([[finish,y1,wall],[a,y1,wall],[finish,y1,peak]],'#334754','#778d97',.7,true);
-      p.face([[a,y0,wall],[finish,y0,wall],[finish,y0,peak]],'#2c4056','#637f8e',.7,true);
-      const ay=(p.co>0?y1+.001:y0-.001),l=a+(finish-a)*.53,r=finish-(finish-a)*.09;
-      p.neon([[[l,ay,wall+2.2],[r,ay,wall+2.2]]],C.amber,1.65);
-      lampStrip(p,[[[l,ay,wall+2.23],[r,ay,wall+2.23]]],'#ffc781',1.35,'factory');
-      if(clear)p.neon([[[finish+.001,y0+.018,wall+2.1],[finish+.001,y1-.018,wall+2.1]]],C.amber,1.28);
-      p.line([[finish,y0,peak],[finish,y1,peak]],'#a2d4d8',1.05);
-      if(p.detail===2){
-        const seams=[];
-        for(const v of [.26,.53,.74])seams.push([[a,v,wall+.17],[finish,v,peak+.17]]);
-        p.strokes(seams,'#a8b7b4',.69);
-      }
-    }
-  }
-  function stacks(){
-    p.box(.745,.15,.937,.55,3.8,10.6,M.zinc);
-    const pair=[[.804,.29,top],[.884,.43,top*.77]].map(([x,y,h],i)=>
-      [x,y,()=>{
-        flue(p,x,y,.037,.062,10.6,h);
-        if(i===1&&p.detail)vapour(p,x,y,h+.5,top*.23);
-      }]);
-    p.layer(pair);
-  }
-  function aprons(){
-    p.box(.756,.67,.934,.815,3.8,12.2,M.copper,{bands:1});
-    if(p.detail){
-      const outlets=[];
-      for(let j=0;j<4;j++){const v=.69+j*.032;outlets.push([[.785,v,12.35],[.90,v,12.35]]);}
-      p.strokes(outlets,'#3f505c',1.4);
-      const pipes=[];
-      for(const u of [.793,.86])pipes.push([[u,.51,10.7],[u,.551,10.7],[u,.583,8.3],[u,.645,8.3],[u,.675,10.4]]);
-      p.strokes(pipes,'#2d3746',2.45);p.strokes(pipes,'#a4a7a5',1.32);
-      if(p.detail===2){
-        const fans=[];
-        for(const x of [.803,.879]){
-          const grille=ovalPlan(x,.737,.027,.049,12);
-          p.face(grille.map(([u,v])=>[u,v,12.55]),'#273c4d','#a0adb0',.85);
-          for(let j=0;j<3;j++){
-            const a=j*Math.PI*2/3;
-            fans.push([[x,.737,12.7],[x+Math.cos(a+.3)*.008,.737+Math.sin(a+.3)*.014,12.7],
-              [x+Math.cos(a)*.021,.737+Math.sin(a)*.038,12.7]]);
-          }
-        }
-        p.strokes(fans,'#a9b5b2',1.12);
-      }
-    }
-    if(gate){
-      p.box(.765,.856,.803,.943,3.8,12.1,M.steel);
-      p.box(.895,.856,.933,.943,3.8,12.1,M.steel);
-      p.box(.762,.86,.936,.913,11,13.4,M.alloy,{strip:C.amber});
-    }else if(p.detail){
-      p.line([[.755,.85,5],[.86,.85,5],[.918,.85,9]],C.amber,1.25);
-    }
-  }
-  p.layer([[.4,.51,hall],[.839,.36,stacks],[.846,.78,aprons]]);
 }
 
 function warehouse(p,top,fn){
@@ -535,7 +450,11 @@ function pavilion(p,top,hall){
 }
 export function drawBuilding(group,n,profile,camera){
   const [kind,top]=profile,fn=sourceFunction(n),p=camera.painter||painter(group,n,camera);
-  if(camera.elapsedMs!==undefined)p.elapsedMs=camera.elapsedMs;
+  p.elapsedMs=camera.elapsedMs??0;
+  p.animate=update=>{
+    update(p.elapsedMs);
+    camera.collectMotion?.(update);
+  };
   if(kind==='electronic-brain')p.brainRequest=camera.brainRequest;
   group.setAttribute('data-building',kind);
   switch(kind){
@@ -546,7 +465,13 @@ export function drawBuilding(group,n,profile,camera){
     case 'observation-hub':drawMonitoringHub(p,top);break;
     case 'showcase':drawNsudComplex(p,top);break;
     case 'station':station(p,top);break;
-    case 'factory':factory(p,top,fn==='gate');break;
+    case 'factory':drawProcessingWorks(p,top,n);break;
+    case 'respondent-market':drawRespondentMarket(p,top,n);break;
+    case 'household-estate':drawHouseholds(p,top,n);break;
+    case 'family-registry':drawFamilyRegistry(p,top,n);break;
+    case 'mobile-tower':drawMobileTower(p,top,n);break;
+    case 'paper-clipboard':drawPaperClipboard(p,top,n);break;
+    case 'service-centre':drawServiceCentre(p,top,n);break;
     case 'warehouse':warehouse(p,top,fn);break;
     case 'district':district(p,top,fn);break;
     case 'spire':drawSdrSpire(p,top,n);break;
