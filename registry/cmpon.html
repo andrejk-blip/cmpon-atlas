@@ -7,7 +7,7 @@
 <link rel="icon" href="favicon-32.png?v=sut2" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon.svg?v=sut2" type="image/svg+xml" sizes="any">
 
-  <link rel="stylesheet" href="styles.css?v=5.9.3-arch1">
+  <link rel="stylesheet" href="styles.css?v=navhier1">
   <link rel="stylesheet" href="resources.css?v=nav2">
 <!-- portfolio-metrics:start -->
 <script>
@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="cmpon.css?v=dt3">
   <script defer src="read-data.js?v=dt3"></script>
   <script defer src="architecture/backlinks.js?v=1"></script>
-  <script defer src="navigation.js?v=matrix1"></script>
+  <script defer src="navigation.js?v=navhier1"></script>
   <script defer src="map-ui.js?v=1"></script>
   <script defer src="cmpon-quality.js?v=1"></script>
   <script defer src="cmpon-trace.js?v=1"></script>
@@ -38,7 +38,23 @@
 <a class="skip" href="#workspace">К рабочей области</a>
 <div class="shell">
 <aside class="sidebar" id="sidebar" aria-label="Основная навигация">
-  <nav class="navigation"><a href="./index.html#map">Карта требований</a><a href="./cmpon.html">Требования ЦМПОН</a><a href="./matrix/">Матрица полномочий</a><a href="./architecture.html">Архитектура ЦМПОН</a><a href="./resources.html#documents">Документы СУТ</a></nav>
+  <nav class="navigation" aria-label="Рабочая область">
+    <div class="nav-tree">
+      <div class="nav-tree-heading">
+        <a href="./index.html#map" id="requirements-map-link" data-view="map"><i data-icon="map" aria-hidden="true"></i>Карта требований</a>
+        <button type="button" class="nav-tree-toggle" aria-label="Свернуть подразделы карты требований" aria-expanded="true" aria-controls="requirement-links" hidden><i data-icon="chevron" aria-hidden="true"></i></button>
+      </div>
+      <ul class="nav-subtree" id="requirement-links" aria-labelledby="requirements-map-link">
+        <li><a href="./cmpon.html" data-nav-page="cmpon" aria-current="page"><i data-icon="map" aria-hidden="true"></i>Карта требований ЦМПОН</a></li>
+        <li><a href="./index.html#registry" data-view="registry"><i data-icon="list" aria-hidden="true"></i>Реестр</a></li>
+        <li><a href="./index.html#integrations" data-view="integrations"><i data-icon="layers" aria-hidden="true"></i>Таблицы интеграций</a></li>
+        <li><a href="./index.html#porting" data-view="porting"><i data-icon="branch" aria-hidden="true"></i>Портирование функций</a></li>
+      </ul>
+    </div>
+    <a href="./matrix/" data-nav-page="permissions"><i data-icon="list" aria-hidden="true"></i>Матрица полномочий</a>
+    <a href="./architecture.html" data-nav-page="architecture"><i data-icon="branch" aria-hidden="true"></i>Архитектура ЦМПОН</a>
+  </nav>
+  <nav class="project-links" aria-label="Ресурсы проекта"><a href="./resources.html">Ресурсы проекта</a><a href="./resources.html#documents">Документы СУТ</a></nav>
 </aside>
 <button class="scrim" id="scrim" aria-label="Закрыть меню" hidden></button>
 <main class="workspace" id="workspace" tabindex="-1">

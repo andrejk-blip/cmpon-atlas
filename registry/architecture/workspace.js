@@ -1,14 +1,15 @@
-import {cityName,appearanceTerms} from './neoseoul/city-places.js?v=infra1';
+import {cityName,appearanceTerms} from './neoseoul/city-places.js?v=districts1';
+import {cityDistrictSheet} from './neoseoul/district-layout.js?v=districts1';
 import {writeCityTip,bindCityScreen,updateMotionControl} from './neoseoul/view-controls.js?v=life1';
 import {$,el,act,anchor,dot,icons,types,normalize,takeDialog,selectOptions,fetchJSON} from './common.js?v=city5';
 import {MAIN,MAIN_TITLE,OCT,readSheet,diagrams,placeName,bindOccurrence,terminals,edgeDirection} from './source-book.js?v=depth1';
-import {SourceScene,mountCityActions,mountCityVisits,maxCityZoom} from './source-scene.js?v=cutaway1';
-import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=cutaway1';
+import {SourceScene,mountCityActions,mountCityVisits,maxCityZoom} from './source-scene.js?v=districts1';
+import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=districts1';
 import {mountRecordInspector} from './neoseoul/records-inspector.js?v=modules1';
 import {DATA_SWITCH_ID} from './neoseoul/network-models.js?v=modules1';
 import {showSources} from './sources.js?v=depth1';
 import {editor,localCopy,validateModel} from './editor.js?v=depth1';
-import {matrixURL,matrixPage,matrixDestination,currentProfiles,scenarioList} from './role-source.js?v=matrix1';
+import {matrixURL,matrixPage,matrixDestination,currentProfiles} from './role-source.js?v=districts1';
 const tabTitles={summary:'Обзор',flows:'Потоки',roles:'Роли',requirements:'Требования'};
 const traceLabels={exact:'Текст совпадает',source:'Указан источник ДТ',fragment:'Совпадает фрагмент',candidate:'Возможное соответствие'};
 const frameColors={system:'#65d9df',channel:'#66cad5',gateway:'#f4bb72',secure:'#b3a5e3',open:'#83c8ad',group:'#7e9cad'};
@@ -34,7 +35,7 @@ function updateMatrixReturn(){
   if(previousMatrixView?.startsWith('#'))link.textContent='Вернуться в матрицу полномочий';
 }
 function operation(n,r=currentRole){return n?.module&&r?r.operations[n.module]:null;}
-function relationToRole(n){if(!n||!currentRole)return '';return operation(n)?'operation':scenarioList(permissions,n.module,currentRole).length?'scenario':'';}
+function relationToRole(n){if(!n||!currentRole)return '';return operation(n)?'operation':'';}
 function refreshRoles(){
   if(!rolesPending)rolesPending=(async()=>{
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
@@ -124,7 +125,7 @@ function sync(write=true){
   const n=sheet.edges.filter(e=>!e.annotation).length;
   $('summary').textContent=(sheet.main?'Связей предметной части':'Соединений на листе')+' · '+n;
   const key=document.querySelector('.scene-key');key.hidden=!sheet.main;
-  const notes=[];if(currentRole)notes.push(currentRole.title+'. Круг у объекта обозначает операцию, ромб обозначает участие в сценарии.');
+  const notes=[];if(currentRole)notes.push(currentRole.title+'. Круг у объекта обозначает операцию по ФТТ.');
   if(area)notes.push('Выделена область «'+groups().get(area).title+'».');
   if(type==='cross')notes.push('Показаны потоки с закреплёнными концами по разные стороны границы ГИС ЦАП.');
   if(activeRoute&&activeRoute.steps.includes('design')&&activeRoute.steps.includes('collect'))notes.push('В рабочем маршруте переход от проектирования к сбору сопоставлен по расположению концов линии «электронная анкета ГС ВСХП».');
@@ -188,16 +189,21 @@ function overview(panel){
   if(view==='city'&&sheet.key===MAIN){
     body.append(el('h3','Объекты на карте'));
     const primary=el('div',null,'city-landmarks'),others=el('div',null,'city-landmarks');
-    for(const [index,id] of landmarks.entries()){
-      const place=sheet.byId.get(id),look=cityAppearance(place);
-      if(!look)continue;
-      const b=act('',()=>pickCell(place.id,{focus:true}));
-      b.title='Приблизить · '+look.title;
-      b.append(miniature(look),el('span',look.title));
-      (index<7?primary:others).append(b);
+    function renderLandmarks(host,ids){
+      for(const id of ids){
+        const place=scene.citySheet.byId.get(id),look=cityAppearance(place);
+        if(!look)continue;
+        const b=act('',()=>pickCell(id,{focus:true}));
+        b.title='Приблизить · '+look.title;
+        b.append(miniature(look),el('span',look.title));host.append(b);
+      }
     }
+    renderLandmarks(primary,landmarks.slice(0,7));
     const more=el('details',null,'more-places');
     more.append(el('summary','Другие объекты'),others);
+    more.addEventListener('toggle',()=>{
+      if(more.open&&!others.childElementCount)renderLandmarks(others,landmarks.slice(7));
+    });
     const airActions=el('div',null,'city-air-actions');
     airActions.append(act('Рассмотреть аэротакси',()=>scene.inspectAirTaxi(),'text-btn'),act('Рассмотреть преследователя',()=>scene.inspectAerialFigure(),'text-btn'));
     body.append(primary,more,airActions);
@@ -235,7 +241,7 @@ function renderInspector(){
   for(const [id,title] of allowed){const b=act(title,()=>{tab=id;if(id==='roles')refreshRoles();sync();panel.querySelector('[data-tab="'+id+'"]')?.focus({preventScroll:true});});b.dataset.tab=id;b.setAttribute('aria-pressed',String(id===tab));tabs.append(b);}
   const content=el('div',null,'panel-body');
   if(tab==='summary'){
-    const look=view==='city'&&sheet.key===MAIN&&cityAppearance(place);
+    const look=view==='city'&&sheet.key===MAIN&&cityAppearance(scene.citySheet.byId.get(place.id)||place);
     if(look){
       const display=el('figure',null,'city-model');
       display.append(miniature(look));
@@ -290,11 +296,6 @@ function renderInspector(){
         const row=el('div',null,'trace-entry');row.append(anchor(r.title,matrixLink(n,r)),el('p',operation(n,r),'req-snippet'));
         if(r.uid)row.append(anchor('ФТТ-'+r.source,'./#req/'+encodeURIComponent(r.uid),'tag'));content.append(row);
       }
-      const cases=scenarioList(permissions,n.module,currentRole);
-      content.append(el('h3','Сценарии обследования · '+cases.length));
-      for(const c of cases.slice(0,5)){const a=anchor('',matrixPage('case',{id:c.id}),'detail-row'),label=el('span');label.append(el('b',c.name),el('small',c.id+' · '+c.stage));a.append(label);content.append(a);}
-      if(cases.length>5)content.append(anchor('Все сценарии компонента',matrixPage('cases',{component:n.module,role:currentRole?.id}),'as-button'));
-      if(!cases.length)content.append(el('p','В перечне сценариев для этого отбора записей нет.','source-note'));
       content.append(anchor('Открыть компонент в матрице полномочий',matrixLink(n,currentRole),'as-button'));
     }
   }else{
@@ -351,7 +352,16 @@ function setView(v){view=v;hideSearch();sync();}
 function applyModel(next,isDraft,target){
   model=next||original;draft=isDraft;byId=new Map(model.nodes.map(n=>[n.id,n]));
   const bindings=new Map(model.nodes.flatMap(n=>n.sourceCells.map(id=>[id,n.id])));
-  for(const entry of cache.values())if(entry.key===MAIN)for(const obj of entry.nodes)bindOccurrence(obj,bindings.get(obj.id));
+  for(const entry of cache.values()){
+    if(entry.key!==MAIN)continue;
+    const city=cityDistrictSheet(entry);
+    for(const node of entry.nodes){
+      const component=bindings.get(node.id);
+      bindOccurrence(node,component);
+      const display=city.byId.get(node.id);
+      if(display&&display!==node)bindOccurrence(display,component);
+    }
+  }
   selectOptions($('group-filter'),model.groups.map(g=>[g.id,g.title]),'Все области');selectOptions($('route'),model.routes.map(r=>[r.id,r.name]),'Выбрать маршрут');
   if(target&&sheet)choose(target);else if(sheet)sync(false);
 }

@@ -105,7 +105,7 @@
   }
 
   function indexTrace(trace) {
-    if (!trace || typeof trace !== 'object') return { nodes: {}, edges: {}, questions: [] };
+    if (!trace || typeof trace !== 'object') return { nodes: {}, edges: {} };
     let index = traceIndexes.get(trace);
     if (!index) {
       const nodes = Object.fromEntries((trace.nodes || []).map(n => [n.id, n]));
@@ -114,7 +114,7 @@
         (edges[edge.from] ||= []).push(edge);
         if (edge.to !== edge.from) (edges[edge.to] ||= []).push(edge);
       }
-      index = { nodes, edges, questions: trace.questions || [] };
+      index = { nodes, edges };
       traceIndexes.set(trace, index);
     }
     return index;
@@ -249,21 +249,10 @@
         }
         base.append(references);
       }
-      if (assessment.question) base.append(button('Вопрос к коллегам № ' + assessment.question, () => state.render('trace',true)));
       append(s, base);
       panel.append(s);
     }
   }
-
-  function showQuestion(container, q, scope) {
-    const card = tag('article', 'd-card');
-    const number = String(q.id).replace(/^question:/, '');
-    append(card, meta(scope, q.location), tag('strong', '', number + '. ' + q.title),
-      tag('p', '', q.text), q.reviewers?.length ? meta('Кому', readable(q.reviewers)) : null);
-    container.append(card);
-  }
-
-  function sectionIds(req) { return new Set([req.section, ...(req.path || []).map(p => p.id)].filter(Boolean)); }
 
   function tracePanel(panel, ctx, state) {
     const {req, trace} = ctx;
@@ -313,20 +302,6 @@
           target.detail ? tag('p','',readable(target.detail)) : null, path.evidence ? meta(readable(path.evidence)) : null);
         o.append(card);
       }
-    }
-    const ownSections = sectionIds(req);
-    const directQuestions = new Set(currentEdges.flatMap(e => [e.from, e.to]).filter(k => String(k).startsWith('question:')));
-    const questions = index.questions.flatMap(q => {
-      const key = String(q.id).replace(/^question:/, '');
-      const direct = q.requirements?.includes(req.id) || directQuestions.has('question:' + key);
-      const contextual = q.sections?.some(k => ownSections.has(String(k).replace(/^section:/, '')));
-      if (direct || contextual) return [{q,scope:direct ? 'По требованию' : 'По разделу'}];
-      return [];
-    });
-    if (questions.length) {
-      const questionsSection = section(panel, 'Вопросы к коллегам');
-      for (const {q,scope} of questions) showQuestion(questionsSection, q, scope);
-      questionsSection.append(documentLink('./sources/questions-5.7.docx','Скачать исходные вопросы к ФТТ 5.7 (.docx)'));
     }
     const custom = (ctx.storeState?.links || []).filter(l => l.from === req.id || l.to === req.id);
     const links = section(panel, 'Рабочие связи');

@@ -1,3 +1,4 @@
+import {districtIds} from './district-visits.js?v=districts1';
 import {buildingMesh} from './orbit-mesh.js?v=cutaway1';
 import {orbitSurface} from './orbit-surface.js?v=cutaway1';
 import {islandHull} from './system-island.js?v=cutaway1';
@@ -42,12 +43,23 @@ function covers(parts,cam){
   }return result;
 }
 function worldAt(cam,screen,z){return cam.unproject([screen[0],screen[1]+z*cam.k*cam.sz]);}
+function visibleDistrict(part,cam){
+  if(!Object.hasOwn(districtIds,part.profile?.[0]))return false;
+  const {n,profile}=part,[x,y]=cam.project([n.x+n.w/2,n.y+n.h/2]);
+  const radius=Math.hypot(n.w,n.h)*cam.k*.5;
+  return radius>22&&x+radius>=0&&x-radius<=cam.w&&y+radius>=0&&y-radius-profile[1]*cam.k*cam.sz<=cam.h;
+}
+// Capture the pose the viewer is leaving. Distant buildings reuse their prepared mesh.
+function snapshot(part,draw,time,cam){
+  if(!visibleDistrict(part,cam))return part.mesh||buildingMesh(part,draw,time);
+  return buildingMesh({...part,version:(part.version||'')+'@'+Math.floor(time/160)},draw,time);
+}
 export class OrbitView{
   bind(layout){
     this.close();this.layout=layout;if(!layout)return;
     const {parts,from,draw}=layout;
     const prepare=()=>{if(layout!==this.layout)return;const end=performance.now()+9;do{
-      const part=parts[layout.ready++];if(part)part.mesh=buildingMesh(part,draw,layout.clock());
+      const part=parts[layout.ready++];if(part)part.mesh=snapshot(part,draw,layout.clock(),from);
     }while(layout.ready<parts.length&&performance.now()<end);
     if(layout.ready<parts.length)this.job=setTimeout(prepare,5);
     else{
@@ -65,12 +77,13 @@ export class OrbitView{
   frame(to){const l=this.layout;if(!l)return false;
     if(!this.active){
       clearTimeout(this.job);
-      if(l.ready<l.parts.length){for(;l.ready<l.parts.length;l.ready++){const p=l.parts[l.ready];p.mesh=buildingMesh(p,l.draw,l.clock());}this.surface||=orbitSurface();this.surface?.load(l.parts,l.sheet);}
+      if(l.ready<l.parts.length){for(;l.ready<l.parts.length;l.ready++){const p=l.parts[l.ready];p.mesh=snapshot(p,l.draw,l.clock(),to);}this.surface||=orbitSurface();this.surface?.load(l.parts,l.sheet);}
       if(!this.surface)return false;
       let changed=false;
       for(const part of l.parts){
-        if(!['address-district','electronic-brain','navigation-globe'].includes(part.profile?.[0]))continue;
-        const mesh=buildingMesh(part,l.draw,l.clock());
+        const established=['address-district','electronic-brain','navigation-globe'].includes(part.profile?.[0]);
+        if(!established&&!visibleDistrict(part,to))continue;
+        const mesh=established?buildingMesh(part,l.draw,l.clock()):snapshot(part,l.draw,l.clock(),to);
         if(mesh!==part.mesh){part.mesh=mesh;changed=true;}
       }
       if(changed)this.surface.load(l.parts,l.sheet);

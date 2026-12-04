@@ -107,12 +107,12 @@ function permissionLinks(keys) {
 }
 function permissionProfile(row) {
   const old=compare.find(([name])=>name===row.name);
-  return old ? {key:old[1],status:old[2],matches:old[2]==='Совпадает профиль'} : {key:null,status:'Сверка с ФТТ открыта',matches:false};
+  return old ? {key:old[1],status:old[2]} : {key:null,status:'Сверка с ФТТ открыта'};
 }
 function permissionCrosswalk(row) {
   const match=permissionProfile(row);
   return '<section><h3>Соответствие ФТТ 5.9</h3><p>'+esc(match.status)+'</p>'+
-    (match.key?'<div class="chipset">'+roleChip(match.key)+(match.matches?chip(url('cases',{role:match.key}),'Сценарии профиля'):'')+'</div>':'')+
+    (match.key?'<div class="chipset">'+roleChip(match.key)+'</div>':'')+
     '</section>';
 }
 function permissionRoleDetail(row) {
@@ -180,21 +180,19 @@ function tableHome(p) {
 }
 function tableProfiles(p) {
   const kinds=[...new Set(Object.values(data.roles).map(r=>r.kind))];
-  const roleStages=id=>casesFor('',id).length;
-  const find=norm(p.q).trim(), rows=pairs(data.roles).filter(([,r])=>(!p.kind||r.kind===p.kind)&&norm(r.name+' '+r.description).includes(find));
+  const find=norm(p.q).trim(), rows=pairs(data.roles).filter(([,r])=>(!p.kind||r.kind===p.kind)&&norm(r.name+' '+profileDescription(r)).includes(find));
   if(p.sort==='name')rows.sort(([,a],[,b])=>a.name.localeCompare(b.name,'ru'));
-  if(p.sort==='cases')rows.sort(([a],[b])=>roleStages(b)-roleStages(a));
   const body=rows.map(([id,r])=>{
-    const code = r.source?requirementChip(r.source):'Перечень сценариев';
+    const code = r.source?requirementChip(r.source):'—';
     const old=sourcePermissions.roles.filter(item=>permissionProfile(item).key===id);
     const trace=old.map(item=>'<a href="'+esc(url('roles',{row:item.id}))+'">'+esc(item.name)+'</a><small>'+esc(permissionProfile(item).status)+'</small>').join('');
-    return '<tr><th scope="row"><span class="pt-avatar-row">'+permissionThumbnail(id)+roleChip(id)+'</span></th><td>'+esc(r.kind)+'</td><td>'+code+'</td><td>'+trace+'</td><td><a href="'+esc(url('cases',{role:id}))+'">'+roleStages(id)+'</a></td></tr>';
+    return '<tr><th scope="row"><span class="pt-avatar-row">'+permissionThumbnail(id)+roleChip(id)+'</span></th><td>'+esc(r.kind)+'</td><td>'+code+'</td><td>'+trace+'</td></tr>';
   }).join('');
-  return '<div class="permissions">'+head('Профили и участники','Функции по ФТТ 5.9, рабочие роли из сценариев и их соответствие строкам исходной матрицы.',chip('#coverage','Полномочия по компонентам'))+
+  return '<div class="permissions">'+head('Профили и участники','Профили ФТТ 5.9, рабочие роли и участники. В таблице приведено соответствие строкам исходной матрицы.',chip('#coverage','Полномочия по компонентам'))+
     permissionSwitch('ftt')+'<div class="pt-tools">'+searchBox(p.q,'Название или функция')+field('kind','Тип записи',kinds.map(k=>[k,k]),p.kind)+
-    permissionSelect('sort','Сортировка',[['source','Исходный порядок'],['name','Название · А—Я'],['cases','Больше сценариев']],p.sort||'source')+'</div>'+
+    permissionSelect('sort','Сортировка',[['source','Исходный порядок'],['name','Название · А—Я']],p.sort||'source')+'</div>'+
     '<p class="pt-count">Записей в выборке · '+rows.length+'</p>'+
-    (rows.length?'<div class="pt-viewport" tabindex="0" role="region" aria-label="Профили ФТТ и участники сценариев"><table class="pt-profiles"><thead><tr><th>Название</th><th>Тип</th><th>Основание</th><th>Исходная роль</th><th>Сценарии</th></tr></thead><tbody>'+body+'</tbody></table></div>':empty('Роли по запросу не найдены.'))+'</div>';
+    (rows.length?'<div class="pt-viewport" tabindex="0" role="region" aria-label="Профили ФТТ и участники"><table class="pt-profiles"><thead><tr><th>Название</th><th>Тип</th><th>Основание</th><th>Исходная роль</th></tr></thead><tbody>'+body+'</tbody></table></div>':empty('Роли по запросу не найдены.'))+'</div>';
 }
 function exportPermissionRows(p) {
   const columns=permissionColumns(p), rows=permissionGroup(p,permissionRows(p,columns)).flatMap(([,rows])=>rows);

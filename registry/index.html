@@ -3,12 +3,12 @@
 <link rel="icon" href="favicon.ico?v=sut2" sizes="16x16 32x32 48x48">
 <link rel="icon" href="favicon-32.png?v=sut2" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon.svg?v=sut2" type="image/svg+xml" sizes="any">
-<link rel="stylesheet" href="styles.css?v=5.9.3-arch1"><link rel="stylesheet" href="resources.css?v=nav2"><link rel="stylesheet" href="winter-art.css?v=1"><link rel="stylesheet" href="winter-effects.css?v=4539b594b1bc"><script defer src="read-data.js?v=5.9.5"></script><script defer src="detail.js?v=5.9.5-arch1"></script><script defer src="architecture/backlinks.js?v=1"></script>
-  <script defer src="navigation.js?v=matrix1"></script><script defer src="map-ui.js?v=1"></script><script defer src="app.js?v=nav2"></script><script defer src="winter-art.js?v=1"></script><script type="module" src="winter-effects.mjs?v=5a8576bc4202" data-winter-effects data-right-switch="true"></script><link rel="stylesheet" href="porting-highlight.css?v=3"><script defer src="porting-highlight.js?v=3"></script>
+<link rel="stylesheet" href="styles.css?v=navhier1"><link rel="stylesheet" href="resources.css?v=nav2"><link rel="stylesheet" href="winter-art.css?v=1"><link rel="stylesheet" href="winter-effects.css?v=4539b594b1bc"><script defer src="read-data.js?v=5.9.5"></script><script defer src="detail.js?v=navhier1"></script><script defer src="architecture/backlinks.js?v=1"></script>
+  <script defer src="navigation.js?v=navhier1"></script><script defer src="map-ui.js?v=1"></script><script defer src="app.js?v=navhier1"></script><script defer src="winter-art.js?v=1"></script><script type="module" src="winter-effects.mjs?v=5a8576bc4202" data-winter-effects data-right-switch="true"></script><link rel="stylesheet" href="porting-highlight.css?v=3"><script defer src="porting-highlight.js?v=3"></script>
 <!-- portfolio-metrics:start -->
 <script>
 (() => {
-  const options = {"data-project":"sut-layero","data-route":"map","data-paths":"[\"/registry/index.html\",\"/registry/\",\"/registry\"]","data-hosts":"cmpon-atlas.layero.dev,cmpon-atlas.layero.app","data-pages":"{\"#map\":\"map\",\"#registry\":\"registry\",\"#questions\":\"questions\",\"#integrations\":\"integrations\",\"#porting\":\"porting\",\"#integrations/*\":\"integrations\",\"#questions/*\":\"questions\",\"#req/*\":\"requirement\",\"#old/*\":\"requirement\"}"};
+  const options = {"data-project":"sut-layero","data-route":"map","data-paths":"[\"/registry/index.html\",\"/registry/\",\"/registry\"]","data-hosts":"cmpon-atlas.layero.dev,cmpon-atlas.layero.app","data-pages":"{\"#map\":\"map\",\"#registry\":\"registry\",\"#integrations\":\"integrations\",\"#porting\":\"porting\",\"#integrations/*\":\"integrations\",\"#req/*\":\"requirement\",\"#old/*\":\"requirement\"}"};
   if (location.hostname === "andrejk-blip.github.io") {
     options['data-project'] = "sut-pages";
     options['data-hosts'] = "andrejk-blip.github.io";
@@ -26,7 +26,23 @@
 <a class="skip" href="#workspace">К рабочей области</a>
 <div class="shell">
 <aside class="sidebar" id="sidebar" aria-label="Основная навигация">
-  <nav class="navigation"><a href="./index.html#map">Карта требований</a><a href="./cmpon.html">Требования ЦМПОН</a><a href="./matrix/">Матрица полномочий</a><a href="./architecture.html">Архитектура ЦМПОН</a><a href="./resources.html#documents">Документы СУТ</a></nav>
+  <nav class="navigation" aria-label="Рабочая область">
+    <div class="nav-tree">
+      <div class="nav-tree-heading">
+        <a href="#map" id="requirements-map-link" data-view="map" aria-current="page"><i data-icon="map" aria-hidden="true"></i>Карта требований</a>
+        <button type="button" class="nav-tree-toggle" aria-label="Свернуть подразделы карты требований" aria-expanded="true" aria-controls="requirement-links" hidden><i data-icon="chevron" aria-hidden="true"></i></button>
+      </div>
+      <ul class="nav-subtree" id="requirement-links" aria-labelledby="requirements-map-link">
+        <li><a href="./cmpon.html" data-nav-page="cmpon"><i data-icon="map" aria-hidden="true"></i>Карта требований ЦМПОН</a></li>
+        <li><a href="#registry" data-view="registry"><i data-icon="list" aria-hidden="true"></i>Реестр</a></li>
+        <li><a href="#integrations" data-view="integrations"><i data-icon="layers" aria-hidden="true"></i>Таблицы интеграций</a></li>
+        <li><a href="#porting" data-view="porting"><i data-icon="branch" aria-hidden="true"></i>Портирование функций</a></li>
+      </ul>
+    </div>
+    <a href="./matrix/" data-nav-page="permissions"><i data-icon="list" aria-hidden="true"></i>Матрица полномочий</a>
+    <a href="./architecture.html" data-nav-page="architecture"><i data-icon="branch" aria-hidden="true"></i>Архитектура ЦМПОН</a>
+  </nav>
+  <nav class="project-links" aria-label="Ресурсы проекта"><a href="./resources.html">Ресурсы проекта</a><a href="./resources.html#documents">Документы СУТ</a></nav>
 </aside>
 <button class="scrim" id="scrim" aria-label="Закрыть меню" hidden></button>
 <main class="workspace" id="workspace" tabindex="-1">
@@ -47,7 +63,7 @@
   <div id="legend" class="legend" role="group" aria-label="Требования по оценкам. Выберите статус для фильтрации"></div><div id="mapGroups" class="map-groups"></div>
 </section>
 <aside class="insights"><section class="panel quality-panel"><div class="panel-head"><div class="panel-title"><i data-icon="chart"></i><h2>Качество требований</h2></div></div><div class="quality-content"><div class="muted" id="qualityScope"></div><div id="qualityBars"></div><p class="quality-help">«К разбору» включает замечания и выявленные дефекты.</p><div class="coverage-stats"><a class="port-summary" href="#porting">Портирование функций <strong id="portingCount"></strong></a></div><div class="coverage-stats"><h3>Рецензии и испытания</h3><div id="coverageCriterion" class="coverage-criterion"></div><div id="workCoverage"></div></div></div></section>
-<section class="panel attention"><div class="panel-head"><div class="panel-title"><i data-icon="question"></i><h2>На уточнение</h2></div></div><div id="attentionList"></div><a href="#questions" class="panel-link">Все вопросы к коллегам</a></section></aside>
+</aside>
 </div>
 <section class="panel reg-panel" id="registryView" hidden><div class="panel-head"><div class="panel-title"><i data-icon="list"></i><h2>Требования</h2></div><span class="muted" id="regCount"></span></div><div id="registry"></div><div class="pagination" id="pagination"></div></section>
 <section class="integration-panel" id="integrationsView" hidden>
@@ -56,7 +72,6 @@
 <section class="panel port-panel" id="portingView" hidden>
 <div class="port-head"><div class="segmented"><button id="portAll" type="button">Все отмеченные</button><button id="portHigh" type="button">В первую очередь</button></div><span class="muted" id="portTotals"></span></div><div id="portRequirements"></div><details id="portPassages"><summary id="portPassageCount">Заголовки и абзацы без номера</summary><div id="portLocations"></div></details>
 </section>
-<section class="questions-layout" id="questionsView" hidden><div id="questions"></div></section>
 </div></div></div></main></div>
 <div class="map-tip" role="tooltip" id="mapTip" hidden></div>
 <dialog id="detailDialog" class="detail-dialog" aria-label="Карточка требования"><div id="detail"></div></dialog>

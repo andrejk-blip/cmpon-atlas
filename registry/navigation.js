@@ -21,9 +21,24 @@ const registryBase = new URL('.', document.currentScript.src);
 const home = page === 'registry' ? '' : new URL('index.html', registryBase).href;
 const sidebar = document.getElementById('sidebar');
 sidebar.innerHTML = `
-  <a class="brand" href="${home}#map" aria-label="Карта требований"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>СУТ<span class="brand-project">ГИС ЦАП</span></span></a>
+  <a class="brand" href="${home}#map" aria-label="СУТ ГИС ЦАП, на главную"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>СУТ<span class="brand-project">ГИС ЦАП</span></span></a>
   <div class="nav-caption">Рабочая область</div>
-  <nav class="navigation"><a href="${home}#map" data-view="map"><i data-icon="map"></i>Карта требований</a><a href="${home}#registry" data-view="registry"><i data-icon="list"></i>Реестр</a><a href="./cmpon.html" data-nav-page="cmpon"><i data-icon="list"></i>Требования ЦМПОН</a><a href="./matrix/" data-nav-page="permissions"><i data-icon="list"></i>Матрица полномочий</a><a href="./architecture.html" data-nav-page="architecture"><i data-icon="branch"></i>Архитектура ЦМПОН</a><a href="${home}#integrations" data-view="integrations"><i data-icon="layers"></i>Таблицы интеграций</a><a href="${home}#porting" data-view="porting"><i data-icon="branch"></i>Портирование функций</a><a href="${home}#questions" data-view="questions"><i data-icon="question"></i>Вопросы к коллегам</a></nav>
+  <nav class="navigation" aria-label="Рабочая область">
+    <div class="nav-tree">
+      <div class="nav-tree-heading">
+        <a href="${home}#map" id="requirements-map-link" data-view="map"><i data-icon="map" aria-hidden="true"></i>Карта требований</a>
+        <button type="button" class="nav-tree-toggle" aria-label="Свернуть подразделы карты требований" aria-expanded="true" aria-controls="requirement-links"><i data-icon="chevron" aria-hidden="true"></i></button>
+      </div>
+      <ul class="nav-subtree" id="requirement-links" aria-labelledby="requirements-map-link">
+        <li><a href="./cmpon.html" data-nav-page="cmpon"><i data-icon="map" aria-hidden="true"></i>Карта требований ЦМПОН</a></li>
+        <li><a href="${home}#registry" data-view="registry"><i data-icon="list" aria-hidden="true"></i>Реестр</a></li>
+        <li><a href="${home}#integrations" data-view="integrations"><i data-icon="layers" aria-hidden="true"></i>Таблицы интеграций</a></li>
+        <li><a href="${home}#porting" data-view="porting"><i data-icon="branch" aria-hidden="true"></i>Портирование функций</a></li>
+      </ul>
+    </div>
+    <a href="./matrix/" data-nav-page="permissions"><i data-icon="list" aria-hidden="true"></i>Матрица полномочий</a>
+    <a href="./architecture.html" data-nav-page="architecture"><i data-icon="branch" aria-hidden="true"></i>Архитектура ЦМПОН</a>
+  </nav>
   <div class="nav-caption author-caption">Аналитики</div><div class="author-nav" id="authorNav"></div>
   <div class="sidebar-end"><nav class="project-links" aria-label="Другие ресурсы проекта"><a href="../atlas.html#cmpon/map" title="Сопоставление от 2 ноября">Атлас ЦМПОН</a><a href="./sources/2026 11 30 ФТТ ГИС ЦАП Костюк А.А. версия 5.9.docx?rev=4" download="2026 11 30 ФТТ ГИС ЦАП Костюк А.А. версия 5.9.docx">Скачать ФТТ 5.9</a><a href="./resources.html" data-nav-page="resources">Ресурсы проекта</a><a href="./resources.html#documents">Документы СУТ</a></nav><button id="methodBtn"><i data-icon="book"></i>Методика оценки</button><div class="version"><i></i>ФТТ ГИС ЦАП <b id="version">5.9</b></div></div>
 `;
@@ -34,6 +49,33 @@ for (const link of sidebar.querySelectorAll('a[href^="."]')) {
 document.querySelectorAll('[data-icon]').forEach(node => fillIcon(node, node.dataset.icon));
 const current = sidebar.querySelector('[data-nav-page="' + page + '"]');
 if (current) current.setAttribute('aria-current','page');
+
+const branchButton=sidebar.querySelector('.nav-tree-toggle');
+const branchLinks=document.getElementById('requirement-links');
+const childRoutes=new Set([...branchLinks.querySelectorAll('a[data-view]')].map(link=>link.dataset.view));
+const preferenceKey='sut-requirement-links-open';
+if(page==='registry'){
+  const route=location.hash.slice(1).split('/')[0]||'map';
+  const link=[...sidebar.querySelectorAll('a[data-view]')].find(item=>item.dataset.view===route);
+  if(link)link.setAttribute('aria-current','page');
+}
+function showBranch(open){
+  branchLinks.hidden=!open;
+  branchButton.setAttribute('aria-expanded',String(open));
+  branchButton.setAttribute('aria-label',(open?'Свернуть':'Развернуть')+' подразделы карты требований');
+}
+function routeIsChild(){
+  return page==='cmpon'||page==='registry'&&childRoutes.has(location.hash.slice(1).split('/')[0]);
+}
+let preferredOpen=true;
+try { preferredOpen=sessionStorage.getItem(preferenceKey)!=='false'; } catch { /* Storage is optional. */ }
+showBranch(preferredOpen||routeIsChild());
+branchButton.addEventListener('click',()=>{
+  const open=branchLinks.hidden;
+  showBranch(open);
+  try { sessionStorage.setItem(preferenceKey,String(open)); } catch {}
+});
+window.addEventListener('hashchange',()=>{if(routeIsChild())showBranch(true);});
 
 const toggle = document.getElementById('mobileToggle');
 const scrim = document.getElementById('scrim');
@@ -51,7 +93,7 @@ document.addEventListener('keydown',event => {
   if (!document.body.classList.contains('menu-open')) return;
   if (event.key === 'Escape') toggleMenu(false);
   if (event.key === 'Tab') {
-    const targets = [...sidebar.querySelectorAll('a[href],button:not(:disabled)')];
+    const targets = [...sidebar.querySelectorAll('a[href],button:not(:disabled)')].filter(el=>el.getClientRects().length);
     if (event.shiftKey && document.activeElement === targets[0]) { event.preventDefault(); targets.at(-1).focus(); }
     else if (!event.shiftKey && document.activeElement === targets.at(-1)) { event.preventDefault(); targets[0].focus(); }
   }

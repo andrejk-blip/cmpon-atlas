@@ -1,3 +1,4 @@
+import {hearingForum,dispatchOffice,balanceCourt,roofLantern,courtPaving} from './court-annex.js?v=districts1';
 import {drawCityPerson} from './people-geometry.js?v=depth1';
 import {cutPlan,material as M,ovalPlan} from '../neoseoul-geometry.js?v=sky1';
 
@@ -70,12 +71,23 @@ function column(p,x,y,eave){
 }
 function pediment(p,eave,peak){
   const front=.423,back=.105,l=.123,r=.877,mid=.50;
-  p.box(.106,back,.894,front,eave,eave+1.55,limestone);
-  p.box(.118,back-.008,.882,front+.011,eave+1.53,eave+2.42,bronze);
+  // The perimeter fascia supports a pitched roof. Keeping the space under the
+  // roof open also lets the software orbit sort the near and far eaves independently.
+  for(const yy of [back,front-.025]){
+    p.box(.106,yy,.894,yy+.025,eave,eave+1.55,limestone);
+    p.box(.118,yy-.005,.882,yy+.032,eave+1.53,eave+2.42,bronze);
+  }
+  for(const xx of [.106,.870])p.box(xx,back+.025,xx+.024,front-.025,eave,eave+1.6,limestone);
   const y=p.co>=0?front:back,base=eave+2.4;
-  p.face([[l,y,base],[r,y,base],[mid,y,peak]],'#d2c8ab','#dbceb5',.84);
-  p.face([[l,front,base],[mid,front,peak],[mid,back,peak],[l,back,base]],'#4f686e','#98aaa1',.8);
-  p.face([[mid,front,peak],[r,front,base],[r,back,base],[mid,back,peak]],'#6e8c88','#a1b9ad',.8);
+  if(p.orbitMesh){
+    for(let i=0;i<6;i++)for(let j=0;j<3;j++){
+      const roof=(u,v)=>[l+(r-l)*u,back+(front-back)*v,base+(peak-base)*(1-Math.abs(2*u-1))];
+      p.face([roof(i/6,j/3),roof((i+1)/6,j/3),roof((i+1)/6,(j+1)/3),roof(i/6,(j+1)/3)],i<3?'#4f686e':'#6e8c88');
+    }
+  }else{
+    p.face([[l,front,base],[mid,front,peak],[mid,back,peak],[l,back,base]],'#4f686e','#98aaa1',.8);
+    p.face([[mid,front,peak],[r,front,base],[r,back,base],[mid,back,peak]],'#6e8c88','#a1b9ad',.8);
+  }
   p.face([[l,y,base],[r,y,base],[mid,y,peak]],'#b49f83','#d6c6a9',.9);
   const forward=p.co>=0?.0015:-.0015, plane=y+forward;
   p.face([[.175,plane,base+.6],[.825,plane,base+.6],[mid,plane,peak-1.70]],'#53676d','#d5ba91',.8);
@@ -134,11 +146,11 @@ function tables(p){
   }
 }
 function forecourt(p){
-  p.pavement();
   const stairs=p.detail?5:3;
   for(let i=0;i<stairs;i++){
     const edge=.885-i*(.168/stairs),z=3.82+(i+1)*5.38/stairs;
-    p.box(.120+i*.006,.09,.844-i*.006,edge,3.8,z,limestone);
+    const tread=i===stairs-1?.691:edge-.168/stairs;
+    p.box(.120+i*.006,tread,.844-i*.006,edge,3.8,z,limestone);
     if(p.detail)p.line([[.142+i*.006,edge+.001,z-.19],[.822-i*.006,edge+.001,z-.19]],'#ece2c6',.72);
   }
   p.solid(cutPlan(.051,.053,.95,.710,.065),4.12,9.2,granite);
@@ -219,8 +231,8 @@ function lifecycle(p,tasks){
     [['#765847',1.22,[[[0,0,.90],[0,0,2.25],[.009,0,2.43]]]]],stamp,tasks,'stamp');
 }
 
-export function drawApprovalCourt(p,top,n){
-  const eave=top*.61,peak=top-1.6,tasks=[];
+function mainHall(p,top,n){
+  const eave=top*.55,peak=top*.775,tasks=[];
   forecourt(p);
   const layers=[];
   layers.push([.5,.20,()=>{
@@ -236,7 +248,7 @@ export function drawApprovalCourt(p,top,n){
     const portico=[[.50,.340,()=>reviewRoom(p,n,tasks,eave)]];
     for(const x of [.162,.309,.691,.838])portico.push([x,.410,()=>column(p,x,.410,eave)]);
     if(p.detail===2)for(const x of [.262,.738])portico.push([x,.318,()=>column(p,x,.318,eave)]);
-    p.layer(portico);pediment(p,eave,peak);
+    p.layer(portico);
   }]);
   // The receiving and review staff stand behind a public counter. Documents remain visible on its front shelf.
   for(const [x,coat,skin] of [[.284,'#475d6b','#d3ac88'],[.473,'#6d7172','#b68360'],[.712,'#47646b','#e8be95']])layers.push([x,.492,()=>walker(p,n,[x,.492,9.55],coat,skin,false,null,tasks,7.85)]);
@@ -256,6 +268,34 @@ export function drawApprovalCourt(p,top,n){
   // From the back the portico must occlude the exchange, preserving the depth of the scene.
   if(p.co<0)layers.push([.50,.699,()=>lifecycle(p,tasks)]);
   p.layer(layers);
+  pediment(p,eave,peak);roofLantern(p,top);
   if(p.co>=0)lifecycle(p,tasks);
   if(tasks.length){const tick=ms=>{const t=cycle(ms);for(const update of tasks)update(t);};if(p.animate)p.animate(tick);else tick(p.elapsedMs||0);}
+}
+
+// The source building is deeper in the city. Preserve the main hall's plan proportions
+// behind the square, so the court's original courier, tabletops and stairs still meet.
+function hallPainter(p,extent){
+  const point=([x,y,...rest])=>[x,y*extent,...rest];
+  const line=path=>path.map(point);
+  return {...p,point:q=>p.point(point(q)),
+    solid:(plan,...style)=>p.solid(line(plan),...style),
+    box:(x0,y0,x1,y1,...style)=>p.box(x0,y0*extent,x1,y1*extent,...style),
+    face:(plan,...style)=>p.face(line(plan),...style),
+    strokes:(paths,...style)=>p.strokes(paths.map(line),...style),
+    line:(path,...style)=>p.line(line(path),...style),
+    layer:parts=>p.layer(parts.map(([x,y,draw])=>[x,y*extent,draw]))};
+}
+export function drawApprovalCourt(p,top,n){
+  const extent=.615,inside=hallPainter(p,extent);
+  p.floorLevel?.(3.90);
+  p.pavement();courtPaving(p);
+  const street=[];
+  p.layer([[.5,.29,()=>mainHall(inside,top,{...n,h:n.h*extent})],
+    [.243,.795,()=>hearingForum(p,n,street)],[.801,.785,()=>dispatchOffice(p,n,street)],
+    [.566,.79,()=>balanceCourt(p,n,street)]]);
+  if(street.length){
+    const show=ms=>{for(const update of street)update(ms);};
+    if(p.animate)p.animate(show);else show(p.elapsedMs||0);
+  }
 }

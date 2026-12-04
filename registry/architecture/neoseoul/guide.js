@@ -1,25 +1,27 @@
-import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from '../city-buildings.js?v=cutaway1';
+import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from '../city-buildings.js?v=districts1';
+import {districtIds,districtCaptions} from './district-visits.js?v=districts1';
 import {NSUD_ID} from './nsud-complex.js?v=island1';
 import {ADDRESS_ID,DATA_SWITCH_ID} from './network-models.js?v=modules1';
 import {ANALYTICS_ID} from './electronic-brain.js?v=life3';
 import {MONITORING_ID} from './monitor-hub.js?v=life3';
 import {characterFor,roleIllustration} from './characters.js?v=depth1';
 
-import {MARKET_ACTOR,MARKET_RECORD,HOUSEHOLDS,FAMILY_CELLS,MOBILE_DEVICE,PAPER,CARTOGRAPHY,MATCHING,POPULATION,AGRICULTURAL_POPULATION,APPROVALS,cityFootprint,cityName} from './city-places.js?v=infra1';
+import {MARKET_ACTOR,MARKET_RECORD,HOUSEHOLDS,FAMILY_CELLS,MOBILE_DEVICE,PAPER,CARTOGRAPHY,MATCHING,POPULATION,AGRICULTURAL_POPULATION,APPROVALS,cityFootprint,cityName} from './city-places.js?v=districts1';
 
 export const landmarks = [
   SDR_LANDMARK_ID,CARTOGRAPHY,MATCHING,POPULATION,APPROVALS,MARKET_ACTOR,HOUSEHOLDS,FAMILY_CELLS,'mSq8nM16Zi0HfZogZoU2-1',MOBILE_DEVICE,PAPER,
   AGRICULTURAL_POPULATION,'7UkIgnyMLrrANwNXhlg--1','7UkIgnyMLrrANwNXhlg--8',MARKET_RECORD,ANALYTICS_ID,MONITORING_ID,
   'd18SSjL6e1AbpBjwYEWA-23','HVFeYzdVxzm8WvUPpK7o-1',ADDRESS_ID,DATA_SWITCH_ID,
   NSUD_ID,'rTouS9m5IaMMF5CkkM4Y-110',
-  'HVFeYzdVxzm8WvUPpK7o-10','rTouS9m5IaMMF5CkkM4Y-92','aW_HHuF0CIKw40iSz9X1-27'
+  'HVFeYzdVxzm8WvUPpK7o-10','aW_HHuF0CIKw40iSz9X1-27',
+  ...Object.values(districtIds).filter(id=>id!==APPROVALS)
 ];
 const captions={
   'navigation-globe':'Над рельефной картой вращается навигационный глобус с координатной сеткой и маршрутами.',
   'address-matching':'Бирюзовые кубики с домиком поступают из адресного фонда, янтарные — из совокупностей. Сканер сопоставляет два кубика, и они выходят связанной парой.',
   'population-sets':'Каждая песчинка изображает единицу наблюдения. При отборе кубики из общего массива попадают в отдельные наборы.',
   'agricultural-population':'Зелёные ряды показывают отдельную генеральную совокупность сельскохозяйственной переписи.',
-  'approval-court':'Посетители приносят документы. В зал доставляют депеши, после согласования документы возвращаются с отметкой.',
+  ...districtCaptions,
   'respondent-market':'Между прилавками ходят покупатели. Торговцы работают под навесами и гирляндами фонарей.',
   factory:'По конвейеру движутся грузы. Роботы у линии подводят захваты к деталям.',
   'household-estate':'За освещёнными окнами видны семьи в своих квартирах.',

@@ -1,4 +1,6 @@
 // Display names and footprints belong to the city. Source coordinates and role bindings stay authoritative.
+import {districtIds,districtKindsById,districtCaptions,districtStreetViews} from './district-visits.js?v=districts1';
+
 export const MARKET_ACTOR='aW_HHuF0CIKw40iSz9X1-2';
 export const MARKET_RECORD='rTouS9m5IaMMF5CkkM4Y-75';
 export const HOUSEHOLDS='rTouS9m5IaMMF5CkkM4Y-122';
@@ -10,14 +12,14 @@ export const CARTOGRAPHY='lQNlCDyUNvxN0_5wOm4k-1';
 export const MATCHING='MjGOwNdFPr1vsU2m5obp-4';
 export const POPULATION='MjGOwNdFPr1vsU2m5obp-13';
 export const AGRICULTURAL_POPULATION='TZLa1VwMtRhD4TXfVJar-137';
-export const APPROVALS='TZLa1VwMtRhD4TXfVJar-71';
+export const APPROVALS=districtIds['approval-court'];
 
 const places=new Map([
   [CARTOGRAPHY,['navigation-globe',54,'Модуль картографической основы']],
   [MATCHING,['address-matching',32,'Модуль сопоставления адресов']],
   [POPULATION,['population-sets',42,'Генеральная и выборочные совокупности']],
   [AGRICULTURAL_POPULATION,['agricultural-population',30,'Генеральная совокупность ВСХП']],
-  [APPROVALS,['approval-court',46,'ОЮЗД']],
+  [APPROVALS,['approval-court',52,'ОЮЗД']],
   [MARKET_ACTOR,['respondent-market',29,'Респондент']],
   [MARKET_RECORD,['respondent-market',29,'Респондент (запись СДР)']],
   [HOUSEHOLDS,['household-estate',50,'Реестр домохозяйств (Д/Х)']],
@@ -56,7 +58,8 @@ const appearances={
 export function appearanceTerms(n){
   if(!n||n.caption)return '';
   const kind=neighborhoodProfile(n)?.[0]||(n.model==='ocr'?'factory':'');
-  return appearances[kind]||'';
+  const district=districtKindsById.get(n.id);
+  return district?[districtStreetViews[district].label,districtCaptions[district],appearances[kind]].filter(Boolean).join(' '):(appearances[kind]||'');
 }
 
 export function cityFootprint(n){
@@ -76,7 +79,7 @@ export const streetViews={
   'address-matching':{label:'К столу сопоставления',u:.53,v:.54,z:13,angle:-.23,pitch:.78,width:77,height:49},
   'population-sets':{label:'Посмотреть отбор кубиков',u:.56,v:.51,z:14,angle:-.26,pitch:.90,width:95,height:66},
   'agricultural-population':{label:'Рассмотреть совокупность ВСХП',u:.52,v:.51,z:12,angle:-.19,pitch:.81,width:83,height:47},
-  'approval-court':{label:'К залу согласования',u:.50,v:.58,z:13,angle:-.61,pitch:.71,width:85,height:59},
+  ...districtStreetViews,
   'respondent-market':{label:'К торговым рядам',u:.50,v:.58,z:9,angle:-.38,pitch:.68,width:82,height:57},
   'factory':{label:'К конвейеру',u:.51,v:.73,z:10,angle:-.19,pitch:.71,width:73,height:47},
   'household-estate':{label:'К окнам квартир',u:.48,v:.73,z:22,angle:-.27,pitch:.48,width:62,height:52},

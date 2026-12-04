@@ -25,6 +25,20 @@ function url(tab, params={}) {
   const q = new URLSearchParams(Object.entries(params).filter(([,v])=>v !== '' && v != null));
   return '#'+tab+(q.size?'?'+q:'');
 }
+// Keep bookmarked, shared and previously visited routes usable while the draft
+// section is unpublished. Public roles, component links and filters keep their URLs.
+function publicHash(hash){
+  const [path,query='']=hash.slice(1).split('?');
+  const first=path.replace(/^[/!]+/,'').split(/[/&:=]/)[0].toLowerCase();
+  if(/^(?:cases?|scenarios?|use[-_]?cases?|sankey|process|uc(?:[-_]?\d+)?)$/.test(first))return '#roles';
+  const params=new URLSearchParams(query);
+  let stripped=false;
+  for(const key of ['uc','case','cases','scenario','scenarios','usecase']){
+    if(params.has(key)){params.delete(key);stripped=true;}
+  }
+  if(params.get('sort')==='cases'){params.delete('sort');stripped=true;}
+  return stripped?url(path||'roles',Object.fromEntries(params)):hash;
+}
 function route() {
   const [page, query] = location.hash.slice(1).split('?');
   return {page:page || 'roles', p:Object.fromEntries(new URLSearchParams(query))};
@@ -42,17 +56,14 @@ function reqURL(code) { return registry+'#req/'+data.requirements[code].uid; }
 function requirementChip(code) {return chip(url('requirement',{id:code}),'ФТТ-'+code);}
 function roleChip(id){return chip(url('role',{id}),data.roles[id].name);}
 function componentChip(id,role=''){return chip(url('map',{component:id,role}),data.components[id].name);}
-function caseEntries(cases, role='') {
-  if(!cases.length)return empty('В перечне сценариев для этого отбора записей нет.');
-  return '<div class="list">'+cases.map(([id,c])=>'<a class="entry" href="'+url('case',{id})+'"><span class="id">'+id+' · '+esc(c.stage)+'</span><strong>'+esc(c.name)+'</strong><small>Основной актор · '+esc(data.roles[c.actor].name)+(role && role!==c.actor?' · Выбранная роль участвует':'')+'</small></a>').join('')+'</div>';
-}
-function casesFor(c,r) {
-  return pairs(data.cases).filter(([,v])=>(!c||v.components.includes(c)) && (!r || v.participants.includes(r) || v.actor===r));
+function profileDescription(r) {
+  return r.source || r.description!=='Обозначение участника из перечня сценариев ЦМПОН.' ? r.description : '';
 }
 function operation(r,c){return data.roles[r]?.links.find(([id])=>id===c)?.[1];}
 function roleIntro(id) {
-  const r=data.roles[id]; return roleAvatar(id,{size:'card'})+'<p class="over">'+esc(r.kind)+'</p><h3>'+esc(r.name)+'</h3><p>'+esc(r.description)+'</p>'+
-    '<div class="chipset">'+chip(url('role',{id}),'Карточка роли →')+chip(url('cases',{role:id}),'Сценарии роли')+'</div>'+
+  const r=data.roles[id],description=profileDescription(r);
+  return roleAvatar(id,{size:'card'})+'<p class="over">'+esc(r.kind)+'</p><h3>'+esc(r.name)+'</h3>'+(description?'<p>'+esc(description)+'</p>':'')+
+    '<div class="chipset">'+chip(url('role',{id}),'Карточка роли →')+'</div>'+
     '<h3>Операции на карте</h3><div class="chipset">'+(r.links.length?r.links.map(([k])=>componentChip(k,id)).join(''):'Место выполнения уточняется.')+'</div>';
 }
 function componentArchitectureLink(component,role) {
@@ -65,58 +76,38 @@ function componentArchitectureLink(component,role) {
   return chip(destination.href,'Компонент на инженерной схеме');
 }
 function componentDetail(k,r,sourceOccurrence){
-  const c=data.components[k], relevant=casesFor(k,r), ops=pairs(data.roles).filter(([id])=>(!r||r===id)&&operation(id,k));
+  const c=data.components[k], ops=pairs(data.roles).filter(([id])=>(!r||r===id)&&operation(id,k));
   return '<p class="over">'+esc(c.group)+'</p><h2>'+esc(sourceOccurrence?.title||c.name)+'</h2><p>'+esc(c.description)+'</p>'+(sourceOccurrence?.link||componentArchitectureLink(k,r))+
     (r?'<p class="tag">'+esc(data.roles[r].name)+'</p>':'')+
     (c.dt?'<details><summary>Основание в ДТ 2.7</summary><p>Приложение Б, строка '+c.dt+'. '+esc(data.appendix[c.dt][0])+'</p><small>'+esc(data.appendix[c.dt][1])+'</small></details>':'')+
     (c.figures.length?'<div class="chipset">'+c.figures.map(n=>chip(url('figure',{id:n}),'ФТТ · рис. Б.'+n)).join('')+'</div>':'')+
-    '<h3>Операции по профилям ФТТ</h3>'+(ops.length?ops.map(([id,v])=>'<p class="small">'+roleChip(id)+' '+esc(operation(id,k))+' '+requirementChip(v.source)+'</p>').join(''):empty('Отдельная операция для этого отбора в профилях не выделена.'))+
-    '<h3>Сценарии · '+relevant.length+'</h3>'+caseEntries(relevant.slice(0,4),r)+(relevant.length>4?'<p>'+chip(url('cases',{component:k,role:r}),'Все сценарии ('+relevant.length+')')+'</p>':'');
+    '<h3>Операции по профилям ФТТ</h3>'+(ops.length?ops.map(([id,v])=>'<p class="small">'+roleChip(id)+' '+esc(operation(id,k))+' '+requirementChip(v.source)+'</p>').join(''):empty('Отдельная операция для этого отбора в профилях не выделена.'));
 }
 const norm = v=>String(v||'').toLocaleLowerCase('ru').replace(/ё/g,'е');
-function processView(){
-  const stages=[...new Set(Object.values(data.cases).map(c=>c.stage))];
-  return head('Процесс обследования','Направления рабочего перечня. В каждом можно перейти к актору, результату операции и пункту ФТТ.')+
-    '<div class="grid">'+stages.map(stage=>{
-      const cases=filteredCases({stage}), ids=[...new Set(cases.map(([,c])=>c.actor))];
-      const comps=[...new Set(cases.flatMap(([,c])=>c.components))];
-      return '<section class="panel"><p class="over">'+cases[0][0]+' – '+cases[cases.length-1][0]+'</p><h3>'+esc(stage)+'</h3><p class="small">'+esc(ids.map(k=>data.roles[k].name).join(', '))+'</p><div class="chipset">'+comps.map(k=>componentChip(k)).join('')+'</div>'+chip(url('cases',{stage}),'Открыть сценарии · '+cases.length)+'</section>';
-    }).join('')+'</div>';
-}
 function roleView(id){
-  const r=data.roles[id], cs=casesFor('',id);
-  return '<div class="trace-detail-head">'+roleAvatar(id,{size:'card'})+head(r.name,r.kind,chip(url('map',{role:id}),'На карте компонентов')+chip(url('sankey',{role:id}),'Связи роли')+chip(url('coverage',{role:id}),'Полномочия по компонентам'))+'</div>'+
-    '<div class="twocol"><section class="panel"><h3>Назначение профиля</h3><p>'+esc(r.description)+'</p>'+
+  const r=data.roles[id],description=profileDescription(r);
+  return '<div class="trace-detail-head">'+roleAvatar(id,{size:'card'})+head(r.name,r.kind,chip(url('map',{role:id}),'На карте компонентов')+chip(url('coverage',{role:id}),'Полномочия по компонентам'))+'</div>'+
+    '<section class="panel">'+(description?'<h3>Назначение профиля</h3><p>'+esc(description)+'</p>':'')+
     (r.source?'<p>'+(id.startsWith('s')?'Таблица специальных ролей при п. 7.15.430. ':'')+requirementChip(r.source)+'</p>':'')+
-    '<h3>Операции и компоненты</h3>'+(r.links.length?r.links.map(([k,a])=>'<p>'+componentChip(k,id)+' '+esc(a)+'</p>').join(''):empty('Отдельная привязка операции к блоку схемы требует уточнения.'))+
-    '</section><section class="panel"><h3>Сценарии · '+cs.length+'</h3>'+caseEntries(cs,id)+'</section></div>';
-}
-function filteredCases(p){
-  const q=norm(p.q).trim(),qCode=q.replace(/^фтт[-\s]*/,'');
-  return casesFor(p.component,p.role).filter(([id,c])=>(!p.stage||p.stage===c.stage)&&(!q||norm([id,c.name,c.goal,c.result].join(' ')).includes(q)||Object.values(c.refs).includes(qCode)||Object.hasOwn(c.refs,qCode)));
-}
-function caseView(id){
-  const c=data.cases[id];return head(c.name,id+' · '+c.stage,chip(url('sankey',{uc:id}),'Связи сценария'))+
-    '<div class="twocol"><div class="panel"><h3>Основной актор</h3>'+roleChip(c.actor)+'<h3>Цель</h3><p>'+esc(c.goal)+'</p><h3>Результат</h3><p>'+esc(c.result)+'</p><h3>Охватываемые роли</h3><div class="chipset">'+c.participants.map(roleChip).join('')+'</div><h3>Компоненты по содержанию сценария</h3><div class="chipset">'+c.components.map(k=>componentChip(k,c.actor)).join('')+'</div>'+(c.outcome?'<h3>Образ результата</h3><p>'+esc(c.outcome)+'</p>':'')+'</div>'+
-    '<section class="panel"><h3>Трассировка требований</h3><p class="note">Исходная нумерация сохранена из перечня сценариев. Соответствие редакции 5.9 взято из истории требований СУТ.</p><table><thead><tr><th>ФТТ 5.8</th><th>ФТТ 5.9</th></tr></thead><tbody>'+pairs(c.refs).map(([old,v])=>'<tr><td>'+old+'</td><td>'+(typeof v==='string'?requirementChip(v):v?.context?'<details><summary>Поясняющий абзац</summary>'+esc(v.context)+'</details>':'Требуется сверка')+'</td></tr>').join('')+'</tbody></table></section></div>';
+    '<h3>Операции и компоненты</h3>'+(r.links.length?r.links.map(([k,a])=>'<p>'+componentChip(k,id)+' '+esc(a)+'</p>').join(''):empty('Отдельная привязка операции к блоку схемы требует уточнения.'))+'</section>';
 }
 function reqView(id){
-  const r=data.requirements[id],cs=pairs(data.cases).filter(([,c])=>Object.values(c.refs).includes(id));
-  const rs=pairs(data.roles).filter(([,v])=>v.source===id);
-  return head('ФТТ-'+id,'ФТТ ГИС ЦАП · редакция 5.9',chip(url('sankey',{req:id}),'Связи требования')+chip(reqURL(id),'Карточка требования в СУТ ↗'))+'<div class="twocol"><section class="panel"><h3>Формулировка</h3><p>'+esc(r.text)+'</p>'+(rs.length?'<h3>Профили</h3><div class="chipset">'+rs.map(([k])=>roleChip(k)).join('')+'</div>':'')+'</section><section class="panel"><h3>Связанные сценарии · '+cs.length+'</h3>'+caseEntries(cs)+'</section></div>';
+  const r=data.requirements[id],rs=pairs(data.roles).filter(([,v])=>v.source===id);
+  return head('ФТТ-'+id,'ФТТ ГИС ЦАП · редакция 5.9',chip(reqURL(id),'Карточка требования в СУТ ↗'))+
+    '<section class="panel"><h3>Формулировка</h3><p>'+esc(r.text)+'</p>'+(rs.length?'<h3>Профили</h3><div class="chipset">'+rs.map(([k])=>roleChip(k)).join('')+'</div>':'')+'</section>';
 }
 function matrixView(p){
   const rs=pairs(data.roles).filter(([id])=>!p.role||p.role===id), cols=pairs(data.components).filter(([id])=>!p.component||p.component===id);
-  return head('Матрица ролей и компонентов','«ФТТ» открывает операцию профиля. «СЦ» указывает на участие в сценарии. Прочерк означает, что связь пока не установлена.', '<button data-export="matrix">Скачать CSV</button><button data-print>Печать</button>')+
+  return head('Матрица ролей и компонентов','«ФТТ» открывает операцию профиля. Прочерк означает, что операция для этого компонента пока не указана.', '<button data-export="matrix">Скачать CSV</button><button data-print>Печать</button>')+
     '<div class="tools">'+field('role','Роль или участник',named(data.roles),p.role)+field('component','Компонент',named(data.components),p.component)+chip('#matrix','Сбросить')+'</div>'+
-    '<div class="scroll-table" tabindex="0" aria-label="Матрица с горизонтальной прокруткой"><table class="matrix"><thead><tr><th>Роль / компонент</th>'+cols.map(([k,c])=>'<th><a href="'+url('map',{component:k})+'">'+esc(c.name)+'</a></th>').join('')+'</tr></thead><tbody>'+rs.map(([id,r])=>'<tr><th><a href="'+url('role',{id})+'">'+esc(r.name)+'</a></th>'+cols.map(([k])=>{const op=operation(id,k),n=casesFor(k,id).length;return '<td>'+(op?'<a class="badge-op" title="'+esc(op)+'" href="'+esc(url('map',{role:id,component:k}))+'">ФТТ</a> ':'')+(n?'<a class="badge-uc" href="'+esc(url('cases',{role:id,component:k}))+'">СЦ '+n+'</a>':'')+(!n&&!op?'—':'')+'</td>';}).join('')+'</tr>').join('')+'</tbody></table></div><p class="note">Выдачу доступа определяет действующее назначение на конкретную операцию и объект. Ограничения '+requirementChip('7.15.377')+' '+requirementChip('7.15.383')+'</p>';
+    '<div class="scroll-table" tabindex="0" aria-label="Матрица с горизонтальной прокруткой"><table class="matrix"><thead><tr><th>Роль / компонент</th>'+cols.map(([k,c])=>'<th><a href="'+url('map',{component:k})+'">'+esc(c.name)+'</a></th>').join('')+'</tr></thead><tbody>'+rs.map(([id,r])=>'<tr><th><a href="'+url('role',{id})+'">'+esc(r.name)+'</a></th>'+cols.map(([k])=>{const op=operation(id,k);return '<td>'+(op?'<a class="badge-op" title="'+esc(op)+'" href="'+esc(url('map',{role:id,component:k}))+'">ФТТ</a>':'—')+'</td>';}).join('')+'</tr>').join('')+'</tbody></table></div><p class="note">Выдачу доступа определяет действующее назначение на конкретную операцию и объект. Ограничения '+requirementChip('7.15.377')+' '+requirementChip('7.15.383')+'</p>';
 }
 function sourcesView(){
   return head('Источники и редакции','Редакции документов, схемы и основания для сопоставления ролей.')+
     '<div class="twocol"><section class="panel"><h3>Компонентная схема ЦМПОН · 11.11.2026</h3><p>Векторная карта компонентов построена по исходному листу от 11 ноября. Здесь доступны оригиналы в PDF и draw.io.</p><div class="download"><a download href="sources/cmpon-2026-11-11.pdf">Скачать PDF</a><a download href="sources/cmpon-2026-11-11.drawio">Скачать лист draw.io</a></div>'+
     '<h3>ФТТ ГИС ЦАП · 5.9 от 30.11.2026</h3><p>Раздел 7.15 задаёт границы компонентов, функции ролей и специальные назначения. В приложении Б приведены подписи к рисункам Б.13–Б.15. Графический оригинал ЦМПОН взят из файла от 11 ноября.</p><a href="'+registry+'sources/ftt-5.9.docx">Скачать ФТТ 5.9 · DOCX</a>'+
     '<h3>Дополнительные требования ЦМПОН · 2.7 от 27.11.2026</h3><p>В приложении Б указано, какие разделы и требования относятся к каждому элементу схемы.</p><div class="download"><a href="'+registry+'sources/cmpon-dt-2.7.docx">Скачать ДТ 2.7 · DOCX</a><a href="'+registry+'cmpon.html">Открыть перечень ДТ</a></div>'+
-    '<h3>Перечень сценариев использования ЦМПОН</h3><p>73 записи. Коды, акторы, цели, результаты и ссылки на ФТТ 5.8 перенесены из рабочего перечня. Компоненты сопоставлены по содержанию операций. Ссылки на ФТТ 5.9 прослеживаются до каждого исходного номера.</p><button data-export="all-cases">Скачать перечень · CSV</button></section>'+
+    '</section>'+
     '<section class="panel"><h3>Структурные диаграммы ФТТ</h3><div class="list">'+pairs(data.figures).map(([k,v])=>'<a href="'+url('figure',{id:k})+'"><b>Б.'+k+'</b> · '+esc(v)+'</a>').join('')+'</div></section></div>'+
     '<section class="panel section-title"><h3>Сверка с исходной матрицей</h3><p>Ранее в матрице было 14 ролей и 17 модулей. Для неоднозначных соответствий указано, что требуется проверить. Исходные коды операций доступны в таблице ролей и полномочий.</p><a href="#roles">Открыть таблицу ролей и полномочий</a><div class="scroll-table"><table><thead><tr><th>Исходное название</th><th>Профиль ФТТ 5.9 для сверки</th><th>Результат</th></tr></thead><tbody>'+compare.map(([name,id,status])=>'<tr><td>'+esc(name)+'</td><td>'+(id?roleChip(id):'Открытый вопрос')+'</td><td>'+esc(status)+'</td></tr>').join('')+'</tbody></table></div></section>';
 }
@@ -124,22 +115,17 @@ function figureView(id){
   return head('Рисунок Б.'+id,data.figures[id],chip('#sources','Все источники'))+'<section class="panel"><a href="sources/b'+id+'.webp"><img class="fig" alt="'+esc(data.figures[id])+'" src="sources/b'+id+'.webp"></a><div class="chipset">'+pairs(data.components).filter(([,c])=>c.figures.includes(Number(id))).map(([k])=>componentChip(k)).join('')+'</div></section>';
 }
 function csv(mode,p){
-  let rows;
-  if(mode==='matrix'){
-    rows=[['Роль','Компонент','Операция профиля','Пункт ФТТ 5.9','Сценарии']];
-    for(const [id,r] of pairs(data.roles))for(const [k,c] of pairs(data.components)){
-      if((p.role&&p.role!==id)||(p.component&&p.component!==k))continue;
-      const op=operation(id,k);rows.push([r.name,c.name,op,op?r.source:'',casesFor(k,id).map(([i])=>i).join(', ')]);
-    }
-  }else{
-    rows=[['Код','Направление','Сценарий','Основной актор','Участники','Цель','Результат','Компоненты','ФТТ 5.8','Соответствие 5.8 → 5.9','Образ результата']];
-    for(const [id,c] of filteredCases(mode==='all-cases'?{}:p))rows.push([id,c.stage,c.name,data.roles[c.actor].name,c.participants.map(r=>data.roles[r].name).join(', '),c.goal,c.result,c.components.map(k=>data.components[k].name).join(', '),c.original,pairs(c.refs).map(([old,v])=>old+' → '+(typeof v==='string'?v:v?.context?'поясняющий абзац':'требует сверки')).join('; '),c.outcome]);
+  if(mode!=='matrix')return;
+  const rows=[['Роль','Компонент','Операция профиля','Пункт ФТТ 5.9']];
+  for(const [id,r] of pairs(data.roles))for(const [k,c] of pairs(data.components)){
+    if((p.role&&p.role!==id)||(p.component&&p.component!==k))continue;
+    const op=operation(id,k);rows.push([r.name,c.name,op,op?r.source:'']);
   }
   const bytes='\uFEFF'+rows.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
   const obj=URL.createObjectURL(new Blob([bytes],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=obj;a.download='cmpon-'+mode+'-ftt-5.9.csv';a.click();setTimeout(()=>URL.revokeObjectURL(obj),1000);
 }
-const sections = {roles:'Роли и полномочия',matrix:'Роли и полномочия',profiles:'Профили ФТТ',coverage:'Полномочия по ФТТ',role:'Профиль роли',cases:'Сценарии',case:'Сценарий',sankey:'Связи',map:'Карта компонентов',process:'Направления обследования',sources:'Источники',figure:'Диаграмма ФТТ',requirement:'Требование ФТТ'};
-const defaultParent = {role:'profiles',case:'cases',figure:'sources',requirement:'cases',coverage:'profiles',process:'cases'};
+const sections = {roles:'Роли и полномочия',matrix:'Роли и полномочия',profiles:'Профили ФТТ',coverage:'Полномочия по ФТТ',role:'Профиль роли',map:'Карта компонентов',sources:'Источники',figure:'Диаграмма ФТТ',requirement:'Требование ФТТ'};
+const defaultParent = {role:'profiles',figure:'sources',requirement:'profiles',coverage:'profiles'};
 const sectionNav = document.getElementById('nav');
 const currentHash = () => location.hash || '#roles';
 let lastRendered = '';
@@ -184,20 +170,23 @@ function place(pos){
   window.scrollTo(pos.x||0,pos.y||0);restoreFocus(pos.focus);
 }
 function returnHref(page,p){
-  const origin=history.state?.matrixFrom;
+  const rawOrigin=history.state?.matrixFrom;
+  const origin=rawOrigin?.startsWith('#')?publicHash(rawOrigin):'';
   if(origin&&origin!==currentHash())return origin;
   if((page==='matrix'||page==='roles')&&(p.row||p.col))return url(page,{...p,row:null,col:null});
   return defaultParent[page]?url(defaultParent[page]):'';
 }
 function render(){
+  const target=publicHash(currentHash());
+  if(target!==currentHash())history.replaceState(null,'',target);
   const {page,p}=route(), id=p.id;
   const table=page==='coverage'||page==='matrix'&&(p.role||p.component);
-  const views={map:vectorMapView,roles:p.kind?tableProfiles:tableHome,profiles:tableProfiles,matrix:table?matrixView:tableHome,coverage:matrixView,process:processView,cases:scenarioTableView,sankey:sankeyView,sources:sourcesView};
-  const details={role:[data.roles,roleView],case:[data.cases,caseView],requirement:[data.requirements,reqView],figure:[data.figures,figureView]};
+  const views={map:vectorMapView,roles:p.kind?tableProfiles:tableHome,profiles:tableProfiles,matrix:table?matrixView:tableHome,coverage:matrixView,sources:sourcesView};
+  const details={role:[data.roles,roleView],requirement:[data.requirements,reqView],figure:[data.figures,figureView]};
   if(Object.hasOwn(views,page)) app.innerHTML=views[page](p);
   else if(Object.hasOwn(details,page)&&Object.hasOwn(details[page][0],id)) app.innerHTML=details[page][1](id);
   else app.innerHTML=head('Страница не найдена','Выберите раздел в меню или вернитесь к таблице ролей.',chip('#roles','К ролям и полномочиям'));
-  const current=table||page==='roles'&&p.kind?'profiles':({matrix:'roles',role:'profiles',case:'cases',requirement:'cases',figure:'sources',process:'cases'}[page]||page);
+  const current=table||page==='roles'&&p.kind?'profiles':({matrix:'roles',role:'profiles',requirement:'profiles',figure:'sources'}[page]||page);
   for(const a of sectionNav.querySelectorAll('[data-tab]'))if(a.dataset.tab===current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   const label=sections[page]||'Навигация';
   document.title=label+' · Матрица полномочий ГИС ЦАП';
@@ -209,7 +198,7 @@ function render(){
   if(Object.keys(p).length){
     const button=document.createElement('button');button.type='button';
     button.className='copy-selection';button.textContent='Скопировать ссылку';
-    button.title='Скопировать ссылку на выбранную роль, сценарий или фильтры';
+    button.title='Скопировать ссылку на текущую выборку';
     button.addEventListener('click',async()=>{
       try{
         await navigator.clipboard.writeText(location.href);

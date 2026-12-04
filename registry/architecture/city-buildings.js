@@ -1,3 +1,9 @@
+import {drawPersonnel,personnelProfile,personnelFrame} from './neoseoul/personnel-exchange.js?v=districts1';
+import {drawDeviceDepot} from './neoseoul/device-depot.js?v=districts1';
+import {ASSISTANT_ID,ASSISTANT_HEIGHT,drawAssistantAndroid} from './neoseoul/assistant-android.js?v=districts1';
+import {externalProfile,externalKinds} from './neoseoul/external-places.js?v=districts1';
+import {drawExternalSource} from './neoseoul/external-sources.js?v=districts1';
+import {districtIds} from './neoseoul/district-visits.js?v=districts1';
 import {painter,material as M,color as C,cutPlan,ovalPlan} from './neoseoul-geometry.js?v=cutaway1';
 import {drawAccessPerimeter} from './neoseoul/access-perimeter.js?v=cutaway1';
 import {ANALYTICS_ID,ANALYTICS_HEIGHT,drawElectronicBrain} from './neoseoul/electronic-brain.js?v=life3';
@@ -5,10 +11,10 @@ import {MONITORING_ID,MONITORING_HEIGHT,drawMonitoringHub} from './neoseoul/moni
 import {drawSdrSpire} from './neoseoul/sdr-spire.js?v=cutaway1';
 import {drawNsudComplex,NSUD_ID,NSUD_HEIGHT} from './neoseoul/nsud-complex.js?v=island1';
 
-import {neighborhoodProfile} from './neoseoul/city-places.js?v=infra1';
+import {neighborhoodProfile} from './neoseoul/city-places.js?v=districts1';
 import {drawNavigationGlobe} from './neoseoul/navigation-globe.js?v=infra1';
 import {drawAddressMatching,drawPopulationSets} from './neoseoul/population-cubes.js?v=infra1';
-import {drawApprovalCourt} from './neoseoul/approval-court.js?v=depth1';
+import {drawApprovalCourt} from './neoseoul/approval-court.js?v=districts1';
 import {drawRespondentMarket} from './neoseoul/respondent-market.js?v=depth1';
 import {drawProcessingWorks} from './neoseoul/processing-works.js?v=streets1';
 import {drawHouseholds,drawFamilyRegistry} from './neoseoul/family-districts.js?v=depth1';
@@ -48,7 +54,9 @@ function sourceFunction(n){
 }
 export function buildingProfile(n){
   if(n.caption)return;
-  const district=neighborhoodProfile(n);
+  if(n.id===ASSISTANT_ID)return ['assistant-android',ASSISTANT_HEIGHT];
+  if(n.id===districtIds['device-depot'])return ['device-depot',21];
+  const district=externalProfile(n)||personnelProfile(n)||neighborhoodProfile(n);
   if(district)return district;
   if(!['node','store','actor'].includes(n.kind))return;
   if(n.model==='nsud'&&n.id===NSUD_ID)return ['showcase',NSUD_HEIGHT];
@@ -73,6 +81,7 @@ export function landmarkFootprint(n){
 
 export function frameBuilding(node){
   if(node.kind!=='frame')return null;
+  const exchange=personnelFrame(node);if(exchange)return exchange;
   if(node.id===SDR_LANDMARK_ID)return {profile:['spire',SDR_LANDMARK_HEIGHT],footprint:landmarkFootprint(node)};
   if(node.id===ADDRESS_ID)return {profile:['address-district',ADDRESS_HEIGHT],footprint:addressDistrictFootprint(node)};
   return null;
@@ -461,7 +470,11 @@ export function drawBuilding(group,n,profile,camera){
   };
   if(kind==='electronic-brain')p.brainRequest=camera.brainRequest;
   group.setAttribute('data-building',kind);
+  if(externalKinds.has(kind)){drawExternalSource(p,top,n,kind);return;}
   switch(kind){
+    case 'personnel-exchange':case 'candidate-archive':case 'training-academy':drawPersonnel(p,n,kind);break;
+    case 'device-depot':drawDeviceDepot(p,top,n);break;
+    case 'assistant-android':drawAssistantAndroid(p,top,n);break;
     case 'access-perimeter':drawAccessPerimeter(p,n);break;
     case 'catalogue':case 'schedule':drawRecords(p,n,kind,camera.selected);break;
     case 'address-district':drawAddressDistrict(p,top);break;

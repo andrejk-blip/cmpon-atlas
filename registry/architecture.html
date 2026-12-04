@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#14213b">
 <title>Архитектура ЦМПОН · Прототип · СУТ ГИС ЦАП</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=5.9.3-arch1"><link rel="stylesheet" href="resources.css?v=nav2">
+<link rel="stylesheet" href="styles.css?v=navhier1"><link rel="stylesheet" href="resources.css?v=nav2">
 <link rel="stylesheet" href="architecture/workspace.css?v=city5">
 <link rel="stylesheet" href="architecture/neoseoul/city.css?v=neoseoul1">
 <link rel="stylesheet" href="architecture/neoseoul/living-city.css?v=life1">
@@ -11,14 +11,32 @@
 <link rel="stylesheet" href="architecture/neoseoul/details.css?v=life1">
 <link rel="stylesheet" href="architecture/neoseoul/typography.css?v=life3">
 <link rel="stylesheet" href="architecture/neoseoul/records.css?v=modules1">
-<script defer src="read-data.js?v=5.9.5"></script><script defer src="navigation.js?v=arch2"></script>
+<script defer src="read-data.js?v=5.9.5"></script><script defer src="navigation.js?v=navhier1"></script>
 <script>window.mxLoadResources=false;window.mxLoadStylesheets=false;window.mxForceIncludes=false;window.mxBasePath='./architecture/vendor';</script>
 <script defer src="architecture/vendor/mxgraph-4.2.2.min.js"></script>
-<script type="module" src="architecture/workspace.js?v=cutaway1"></script>
+<script type="module" src="architecture/workspace.js?v=districts1"></script>
 </head><body data-sut-page="architecture">
 <a class="skip" href="#workspace">К рабочей области</a>
 <div class="shell">
-<aside class="sidebar" id="sidebar" aria-label="Основная навигация"><nav class="navigation"><a href="./index.html#map">Карта требований</a><a href="./index.html#registry">Реестр</a><a href="./cmpon.html">Требования ЦМПОН</a><a href="./matrix/">Матрица полномочий</a><a href="./architecture.html" aria-current="page">Архитектура ЦМПОН</a><a href="./index.html#integrations">Таблицы интеграций</a><a href="./index.html#porting">Портирование функций</a><a href="./index.html#questions">Вопросы к коллегам</a></nav></aside>
+<aside class="sidebar" id="sidebar" aria-label="Основная навигация">
+  <nav class="navigation" aria-label="Рабочая область">
+    <div class="nav-tree">
+      <div class="nav-tree-heading">
+        <a href="./index.html#map" id="requirements-map-link" data-view="map"><i data-icon="map" aria-hidden="true"></i>Карта требований</a>
+        <button type="button" class="nav-tree-toggle" aria-label="Свернуть подразделы карты требований" aria-expanded="true" aria-controls="requirement-links" hidden><i data-icon="chevron" aria-hidden="true"></i></button>
+      </div>
+      <ul class="nav-subtree" id="requirement-links" aria-labelledby="requirements-map-link">
+        <li><a href="./cmpon.html" data-nav-page="cmpon"><i data-icon="map" aria-hidden="true"></i>Карта требований ЦМПОН</a></li>
+        <li><a href="./index.html#registry" data-view="registry"><i data-icon="list" aria-hidden="true"></i>Реестр</a></li>
+        <li><a href="./index.html#integrations" data-view="integrations"><i data-icon="layers" aria-hidden="true"></i>Таблицы интеграций</a></li>
+        <li><a href="./index.html#porting" data-view="porting"><i data-icon="branch" aria-hidden="true"></i>Портирование функций</a></li>
+      </ul>
+    </div>
+    <a href="./matrix/" data-nav-page="permissions"><i data-icon="list" aria-hidden="true"></i>Матрица полномочий</a>
+    <a href="./architecture.html" data-nav-page="architecture" aria-current="page"><i data-icon="branch" aria-hidden="true"></i>Архитектура ЦМПОН</a>
+  </nav>
+  <nav class="project-links" aria-label="Ресурсы проекта"><a href="./resources.html">Ресурсы проекта</a><a href="./resources.html#documents">Документы СУТ</a></nav>
+</aside>
 <button class="scrim" id="scrim" aria-label="Закрыть меню" hidden></button>
 <main class="workspace" id="workspace" tabindex="-1">
 <header class="topbar"><div class="path"><button class="icon-btn mobile-toggle" id="mobileToggle" aria-label="Открыть меню" aria-controls="sidebar" aria-expanded="false"><i data-icon="menu"></i></button><span>ГИС ЦАП</span><i data-icon="chevron"></i><strong>Архитектура ЦМПОН</strong></div><a class="role-shortcut" id="matrix-return" href="./matrix/">Матрица полномочий</a></header>

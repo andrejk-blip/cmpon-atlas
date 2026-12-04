@@ -7,7 +7,7 @@
 <link rel="icon" href="favicon-32.png?v=sut2" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon.svg?v=sut2" type="image/svg+xml" sizes="any">
 
-  <link rel="stylesheet" href="styles.css?v=5.9.3">
+  <link rel="stylesheet" href="styles.css?v=navhier1">
   <link rel="stylesheet" href="resources.css?v=nav2">
 <!-- portfolio-metrics:start -->
 <script>
@@ -26,13 +26,29 @@
 </script>
 <!-- portfolio-metrics:end -->
   <script defer src="read-data.js?v=5.9.5"></script>
-  <script defer src="navigation.js?v=matrix1"></script>
+  <script defer src="navigation.js?v=navhier1"></script>
 </head>
 <body data-sut-page="resources">
 <a class="skip" href="#workspace">К рабочей области</a>
 <div class="shell">
 <aside class="sidebar" id="sidebar" aria-label="Основная навигация">
-  <nav class="navigation"><a href="./index.html#map">Карта требований</a><a href="./cmpon.html">Требования ЦМПОН</a><a href="./matrix/">Матрица полномочий</a><a href="./architecture.html">Архитектура ЦМПОН</a><a href="./resources.html#documents">Документы СУТ</a></nav>
+  <nav class="navigation" aria-label="Рабочая область">
+    <div class="nav-tree">
+      <div class="nav-tree-heading">
+        <a href="./index.html#map" id="requirements-map-link" data-view="map"><i data-icon="map" aria-hidden="true"></i>Карта требований</a>
+        <button type="button" class="nav-tree-toggle" aria-label="Свернуть подразделы карты требований" aria-expanded="true" aria-controls="requirement-links" hidden><i data-icon="chevron" aria-hidden="true"></i></button>
+      </div>
+      <ul class="nav-subtree" id="requirement-links" aria-labelledby="requirements-map-link">
+        <li><a href="./cmpon.html" data-nav-page="cmpon"><i data-icon="map" aria-hidden="true"></i>Карта требований ЦМПОН</a></li>
+        <li><a href="./index.html#registry" data-view="registry"><i data-icon="list" aria-hidden="true"></i>Реестр</a></li>
+        <li><a href="./index.html#integrations" data-view="integrations"><i data-icon="layers" aria-hidden="true"></i>Таблицы интеграций</a></li>
+        <li><a href="./index.html#porting" data-view="porting"><i data-icon="branch" aria-hidden="true"></i>Портирование функций</a></li>
+      </ul>
+    </div>
+    <a href="./matrix/" data-nav-page="permissions"><i data-icon="list" aria-hidden="true"></i>Матрица полномочий</a>
+    <a href="./architecture.html" data-nav-page="architecture"><i data-icon="branch" aria-hidden="true"></i>Архитектура ЦМПОН</a>
+  </nav>
+  <nav class="project-links" aria-label="Ресурсы проекта"><a href="./resources.html" aria-current="page">Ресурсы проекта</a><a href="./resources.html#documents">Документы СУТ</a></nav>
 </aside>
 <button class="scrim" id="scrim" aria-label="Закрыть меню" hidden></button>
 <main class="workspace" id="workspace" tabindex="-1">
@@ -48,13 +64,12 @@
       <a class="resource-card" href="./index.html#porting"><h3>Портирование функций</h3><p>Формулировки ФТТ 5.9, которые требуют уточнения при переносе функций.</p></a>
       <a class="resource-card" href="../atlas.html#cmpon/map"><h3>Атлас ЦМПОН</h3><p>Сверка ФТТ от 02.11.2026 с ФТТ 57.1, Сервисом 39 и ДТ 2.5. По совпавшим текстам доступны карточки ФТТ 5.9.</p></a>
       <a class="resource-card" href="https://andrejk-blip.github.io/or-map/"><h3>Карта образов результатов</h3><p>Образы результатов ЦМПОН и связанные с ними компоненты.</p></a>
-      <a class="resource-card" href="./matrix/"><h3>Матрица полномочий</h3><p>Роли по уровням, полномочия в компонентах ГИС ЦАП и сценарии со ссылками на требования.</p></a>
+      <a class="resource-card" href="./matrix/"><h3>Матрица полномочий</h3><p>Роли по уровням и полномочия в компонентах ГИС ЦАП.</p></a>
     </div></section>
     <section id="documents" aria-labelledby="documents-title"><h2 id="documents-title">Документы для скачивания</h2><div class="portal-grid">
       <a class="resource-card" href="./sources/cmpon-dt-2.7.docx" download="ЦМПОН. Дополнительные требования. ДТ 2.7.docx"><h3>Требования ЦМПОН, ДТ 2.7</h3><p>Актуальная редакция от 27.11.2026 · Скачать DOCX</p></a>
       <a class="resource-card" href="./sources/ftt-5.9.docx" download="ФТТ ГИС ЦАП 5.9.docx"><h3>ФТТ ГИС ЦАП 5.9</h3><p>Сводная редакция от 30.11.2026 · Скачать DOCX</p></a>
       <a class="resource-card" href="./sources/ftt-5.8.docx" download="ФТТ ГИС ЦАП 5.8.docx"><h3>ФТТ ГИС ЦАП 5.8</h3><p>Предыдущая сводная редакция · Скачать DOCX</p></a>
-      <a class="resource-card" href="./sources/questions-5.7.docx" download="Вопросы к ФТТ 5.7.docx"><h3>Вопросы к ФТТ 5.7</h3><p>Исходный перечень вопросов · Скачать DOCX</p></a>
     </div></section>
     <section aria-labelledby="learn-title"><h2 id="learn-title">Обучение и игры</h2><div class="portal-grid">
       <a class="resource-card" href="https://andrejk-blip.github.io/cmpon-atlas/academy.html"><h3>Академия ФТ</h3><p>Учебные материалы для работы с требованиями.</p></a>

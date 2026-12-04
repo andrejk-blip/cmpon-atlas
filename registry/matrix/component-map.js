@@ -60,7 +60,7 @@ function matrixMapSource(){
     matrixMap.loading=(async()=>{
       const [book,graphics,controls,records,,catalogue]=await Promise.all([
         import(new URL('architecture/source-book.js?v=depth1',registry)),
-        import(new URL('architecture/source-scene.js?v=cutaway1',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),
+        import(new URL('architecture/source-scene.js?v=districts1',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),
         import(new URL('architecture/neoseoul/records-inspector.js?v=modules1',registry)),matrixLoadMx(),
         architectureCatalogue || fetch(new URL('architecture/model.json',registry)).then(r=>{if(!r.ok)throw Error('Недоступен каталог компонентов');return r.json();})
       ]);
@@ -85,7 +85,7 @@ function matrixMapPlaces(){return matrixMap.sheet.nodes.filter(n=>!n.caption && 
 function matrixMapMatch(n,role){
   const module=matrixMapModule(n);
   if(!role||!module)return '';
-  return operation(role,module)?'operation':casesFor(module,role).length?'scenario':'';
+  return operation(role,module)?'operation':'';
 }
 function matrixLegacyPlaces(groups,external){
   if(!groups)return [];
@@ -166,7 +166,7 @@ function sourceCityView(params){
   const p=matrixMapParams(params);
   queueMicrotask(()=>mountMatrixMap(p));
   const button=(action,title,text)=>'<button type="button" data-camera="'+action+'" aria-label="'+title+'" title="'+title+'">'+text+'</button>';
-  return head('Карта компонентов','Компонентная схема ЦМПОН от 11 ноября 2026 года · операции и сценарии выбранной роли',chip(matrixArchitectureURL(p),'Архитектура ЦМПОН'))+planModeBar('city',params)+
+  return head('Карта компонентов','Компонентная схема ЦМПОН от 11 ноября 2026 года · операции выбранной роли',chip(matrixArchitectureURL(p),'Архитектура ЦМПОН'))+planModeBar('city',params)+
     '<div class="tools city-filters">'+field('role','Роль',named(data.roles),p.role,'Все роли')+
     '<label>Компонент матрицы<select id="matrix-map-component">'+options([['','Все компоненты'],...named(data.components)],p.component)+'</select></label>'+
     '<label>Область листа<select id="matrix-map-zone"><option value="">Весь лист</option></select></label>'+
@@ -178,7 +178,7 @@ function sourceCityView(params){
     button('out','Уменьшить карту','−')+'<output class="city-percent">100%</output>'+button('in','Увеличить карту','+')+
     button('fit','Показать весь лист','Весь лист')+'<button type="button" class="map-motion" aria-label="Приостановить движение"><span class="motion-glyph" aria-hidden="true"></span></button></div></div>'+
     '<div class="city-viewport"><button class="city-screen-action" type="button" aria-label="На весь экран"><span class="fs-glyph" aria-hidden="true"></span><span class="city-fs-name">На весь экран</span></button><p class="map-loading" role="status">Загружаем компонентную схему…</p><div class="map-tooltip" role="tooltip" hidden></div></div>'+
-    '<div class="city-status">'+(p.role?'<span class="city-role-key">'+roleAvatar(p.role,{size:'city'})+esc(data.roles[p.role].name)+'</span><span><i class="map-dot"></i> Операция по ФТТ &nbsp; <i class="map-diamond"></i> Участие в сценарии</span>':'<span>Край острова обозначает границу ГИС ЦАП. Вложенные контуры выделены на поверхности.</span>')+'</div></section>'+
+    '<div class="city-status">'+(p.role?'<span class="city-role-key">'+roleAvatar(p.role,{size:'city'})+esc(data.roles[p.role].name)+'</span><span><i class="map-dot"></i> Операция по ФТТ</span>':'<span>Край острова обозначает границу ГИС ЦАП. Вложенные контуры выделены на поверхности.</span>')+'</div></section>'+
     '<div id="city-inspector" class="city-info" tabindex="-1"></div>';
 }
 function matrixMapTip(id,x,y){
@@ -191,10 +191,10 @@ function matrixMapTip(id,x,y){
     n?matrixMap.source.placeName(n):e.label||'Связь без подписи',
     n?matrixMap.catalogue.get(n.model)?.description:matrixMap.source.edgeDirection(matrixMap.sheet,e),x,y);
 }
-function matrixDrawAvatar(root,project){
+function matrixDrawAvatar(root,project,sheet){
   const portrait=matrixMap.portrait;
   if(!portrait)return;
-  const n=portrait.node,[x,y]=project([n.x+n.w*.72,n.y+n.h*.42],22);
+  const n=sheet.byId.get(portrait.node.id)||portrait.node,[x,y]=project([n.x+n.w*.72,n.y+n.h*.42],22);
   portrait.element.removeAttribute('transform');portrait.element.setAttribute('x',x-19);
   portrait.element.setAttribute('y',y-41);
   root.append(portrait.element);
