@@ -1,6 +1,10 @@
 // The three buttressed wings step back in turn around a common shaft. All dimensions
 // below are local to the existing SDR occurrence and use the same camera as the city.
-import {material as M, cutPlan, ovalPlan} from '../neoseoul-geometry.js?v=sky1';
+import {material as M,cutPlan,ovalPlan} from '../neoseoul-geometry.js?v=sky1';
+import {drawSpireFacade} from './spire-facade.js?v=spirelife1';
+import {drawSpireCourts} from './spire-plaza.js?v=spirelife1';
+import {spireClock} from './spire-life.js?v=spirelife1';
+import {drawSdrSkyport} from './sdr-skyport.js?v=port1';
 
 const axis=[.5,.515];
 const directions=Array.from({length:3},(_,i)=>{
@@ -22,7 +26,7 @@ const ns='http://www.w3.org/2000/svg';
 let glassId=0;
 
 function palette(p){
-  if(!p.detail)return glass.map(([face])=>face);
+  if(!p.detail||p.realtime)return glass.map(([face])=>face);
   const defs=p.element('defs',{}),prefix='sdr-glass-'+(++glassId)+'-';
   return glass.map((stops,i)=>{
     const g=document.createElementNS(ns,'linearGradient');
@@ -78,67 +82,30 @@ function podium(p){
     }
   }
   lamp(p,lights,'#e6d39e',.98,0);
-  if(p.detail===2){
-    // The entrance sits in the forecourt between the two south-facing buttresses.
-    const nosings=[];
-    for(let i=0;i<3;i++){
-      const front=.873-i*.029,z=4.8+i*.58;
-      p.face([[.35,front-.033,z],[.65,front-.033,z],[.65,front,z],[.35,front,z]],'#728891','#b7c8c4',.47);
-      nosings.push([p.point([.36,front,z+.02]),p.point([.64,front,z+.02])]);
-    }
-    lamp(p,nosings,warm,.9,0);
-    const posts=[.385,.615].map(x=>[[x,.765,5.7],[x,.765,12.4]]);
-    p.strokes(posts,'#bfc9bf',1.45);
-    p.face([[.327,.682,10],[.673,.682,10],[.63,.808,13.2],[.37,.808,13.2]],'#54889b','#a6c8c9',.82);
-    lamp(p,[[p.point([.372,.808,13.1]),p.point([.627,.808,13.1])]],warm,1.35,0);
-  }
 }
 
-function facade(p,face,rank,index,group){
-  const {baseA,baseB,topA,topB}=face;
-  const span=baseA[0]-baseB[0], height=baseA[1]-topA[1];
-  const at=(u,v)=>mix(mix(baseA,baseB,u),mix(topA,topB,u),v);
-  if(!p.detail&&rank===0&&[0,4,8].includes(index)&&span>.6&&height>1){
-    lamp(p,[[at(.17,.18),at(.17,.86),at(.82,.86)]],group===1?warm:cool,1.08,group);
-  }
-  if(span<2.6||height<2.8)return;
-  const ribs=[],slabs=[],nightWindows=[],litWindows=[];
-  const floors=Math.min(p.detail===2?7:4,Math.max(1,Math.floor(height/(p.detail===2?4.7:5.7))));
-  if(p.detail&&rank<5){
-    for(let storey=1;storey<=floors;storey++){
-      const v=storey/(floors+1);
-      slabs.push([at(.025,v),at(.975,v)]);
-      if(span<7)continue;
-      const bays=Math.min(8,Math.max(2,Math.floor(span/3.8)));
-      for(let bay=0;bay<bays;bay++){
-        const phase=(index*13+face.edge*7+bay*(3+storey%4)+storey*11)%23;
-        if(phase>6)continue;
-        const u=(bay+.17)/bays,w=(bay+.78)/bays;
-        (phase<2?litWindows:nightWindows).push([at(u,v+.17/(floors+1)),at(w,v+.17/(floors+1))]);
-      }
-    }
-    strokes(p,slabs,'#234859',.69,.75);
-    strokes(p,nightWindows,'#a4d5de',1.25,.78);
-    if(litWindows.length)lamp(p,litWindows,warm,1.32,group);
-  }
-  // Slim, mostly continuous mullions preserve the vertical reading from far away.
-  if(rank<3&&span>3.4){
-    const positions=p.detail===2&&span>13?[.05,.34,.65,.95]:p.detail&&span>7?[.06,.94]:[.06];
-    for(const u of positions)ribs.push([at(u,.025),at(u,.97)]);
-    strokes(p,ribs,face.shade>1?'#deeceb':'#9cbcc9',p.detail?1.03:.93,face.shade>1?.87:.65);
-  }
-  if(rank===0&&[1,5,8,11].includes(index)){
-    // The occupied sky lobbies appear as a warm double-height reveal below a setback.
-    const balcony=[at(.045,.76),at(.96,.76)];
-    strokes(p,[balcony],'#263d46',3.3,.95);
-    lamp(p,[balcony],warm,1.43,group);
-  }
+const crownHeights=[.854,.880,.883,.904,.907,.926,.953,.972,1];
+const crownRadii=[.044,.044,.031,.030,.018,.017,.007,.004,0];
+const sectionsByHeight=new Map();
+const crownPlan=i=>ovalPlan(...axis,crownRadii[i],crownRadii[i]*1.50,6);
+
+export function sdrTierSections(top){
+  if(sectionsByHeight.has(top))return sectionsByHeight.get(top);
+  let from=4.5/top;
+  const sections=tiers.map(([to,arms])=>{
+    const level={low:floorPlan(from,arms),high:floorPlan(to,arms),z0:from*top,z1:to*top};
+    from=to;
+    return level;
+  });
+  for(let i=1;i<crownHeights.length;i++)sections.push({low:crownPlan(i-1),high:crownPlan(i),z0:top*crownHeights[i-1],z1:top*crownHeights[i]});
+  sectionsByHeight.set(top,sections);
+  return sections;
 }
 
-function storeys(p,ground,paint,arms,from,to,top,index){
-  const low=floorPlan(from,arms),high=floorPlan(to,arms);
-  const basePt=low.map(([x,y])=>p.point([x,y,from*top]));
-  const topPt=high.map(([x,y])=>p.point([x,y,to*top]));
+function storeys(p,ground,paint,section,index,life){
+  const {low,high,z0,z1}=section;
+  const basePt=low.map(([x,y])=>p.point([x,y,z0]));
+  const topPt=high.map(([x,y])=>p.point([x,y,z1]));
   const walls=[];
   for(let i=0;i<low.length;i++){
     const j=(i+1)%low.length,baseA=basePt[i],baseB=basePt[j];
@@ -146,7 +113,11 @@ function storeys(p,ground,paint,arms,from,to,top,index){
     const dx=(low[j][0]-low[i][0])*ground.w,dy=(low[j][1]-low[i][1])*ground.h;
     const n=(-dx*.80+dy*.55)/Math.max(.00001,Math.hypot(dx,dy));
     const shade=Math.min(3,Math.max(0,Math.floor((n+1)*2.12)));
-    walls.push({edge:i,baseA,baseB,topA:topPt[i],topB:topPt[j],shade,
+    const local=(u,v)=>{
+      const a=mix(low[i],low[j],u),b=mix(high[i],high[j],u);
+      return [...mix(a,b,v),z0+(z1-z0)*v];
+    };
+    walls.push({edge:i,baseA,baseB,topA:topPt[i],topB:topPt[j],shade,local,z0,z1,length:Math.hypot(dx,dy),
       depth:baseA[1]+baseB[1],span:baseA[0]-baseB[0]});
   }
   // The footprint is concave. Paint far walls first so the nearer wing masks its neighbour.
@@ -156,7 +127,7 @@ function storeys(p,ground,paint,arms,from,to,top,index){
   for(const wall of walls){
     const d=polyPath([wall.baseA,wall.baseB,wall.topB,wall.topA]);
     p.element('path',{d,fill:paint[wall.shade],stroke:'#416676','stroke-width':p.pen*.30,'stroke-linejoin':'round'});
-    facade(p,wall,ranked.indexOf(wall),index,group);
+    drawSpireFacade(p,life,wall,ranked.indexOf(wall),index);
   }
   p.element('path',{d:polyPath(topPt),fill:index%3===0?'#abbbc0':'#81a6b0',stroke:'#bed4d5',
     'stroke-width':p.pen*(p.detail?.63:.48),'stroke-linejoin':'round'});
@@ -168,13 +139,38 @@ function storeys(p,ground,paint,arms,from,to,top,index){
   }
 }
 
+function setback(p,level,z){
+  if(!p.detail||level>=tiers.length-1||level===9)return;
+  const [height,arms]=tiers[level],next=tiers[level+1][1];
+  const arm=arms.findIndex((length,i)=>length>next[i]);
+  if(arm<0)return;
+  const [vx,vy]=directions[arm],reach=arms[arm]*.451*(1-height*.038),inside=next[arm]*.451*(1-height*.038);
+  const width=(.117*(1-height)+.012)*.49;
+  const pt=(r,l,h)=>[axis[0]+r*vx-l*vy,axis[1]+r*vy+l*vx,h];
+  const outer=reach-width*.58;
+  const rails=[-.83,.83].map(side=>[pt(inside+.008,side*width,z+1.18),pt(outer,side*width,z+1.18),pt(reach-width*.05,side*width*.39,z+1.18)]);
+  p.strokes(rails,'#adc3be',.67,.9);
+  if(p.realtime)return;
+  const posts=[];
+  for(const s of [-1,1])for(const u of [.22,.52,.79]){
+    const r=inside+(outer-inside)*u;
+    posts.push([pt(r,s*width,z+.06),pt(r,s*width,z+1.18)]);
+  }
+  p.strokes(posts,'#829b9e',.58);
+  if(p.detail<2||level%2===0)return;
+  const a=inside+(outer-inside)*.2,b=inside+(outer-inside)*.70,below=z+.18,cap=z+1.45,w=width*.44;
+  const housing=[pt(a,-w,below),pt(b,-w,below),pt(b,w,below),pt(a,w,below)].map(([x,y])=>[x,y]);
+  p.solid(housing,below,cap,M.steel,{rim:'#a0b7ba',width:.44});
+  const fan=(r,l)=>Array.from({length:11},(_,i)=>{const angle=i*Math.PI/5;return pt(r+.15*(b-a)*Math.cos(angle),l+w*.69*Math.sin(angle),cap+.08);});
+  p.strokes([fan(a+(b-a)*.26,0),fan(a+(b-a)*.70,0)],'#566f78',.6);
+  p.line([pt(a,-w*.95,cap+.07),pt(b,-w*.95,cap+.07)],'#d1d9c8',.59);
+}
+
 function crown(p,top){
   const [x,y]=axis;
   // A glass lantern continues into a tapered, faceted steel pinnacle.
-  const heights=[.854,.880,.883,.904,.907,.926,.953,.972,1];
-  const radii=[.044,.044,.031,.030,.018,.017,.007,.004,0];
   const steps=p.detail===2?[0,1,2,3,4,5,6,7,8]:p.detail?[0,2,3,5,6,8]:[0,3,5,8];
-  const ground=steps.map(i=>ovalPlan(x,y,radii[i],radii[i]*1.50,6).map(([u,v])=>[u,v,top*heights[i]]));
+  const ground=steps.map(i=>crownPlan(i).map(([u,v])=>[u,v,top*crownHeights[i]]));
   for(let k=0;k<ground.length-1;k++){
     const low=ground[k],high=ground[k+1];
     const colors=steps[k]<5?['#37657f','#789eae','#9ec1ca']:['#567b91','#bbd5d9','#d3e2e0'];
@@ -195,13 +191,24 @@ function crown(p,top){
 }
 
 export function drawSdrSpire(p,top,ground){
-  const paint=palette(p);
+  const paint=palette(p),life=spireClock(p),sections=sdrTierSections(top);
+  const nearPad=.215*ground.w*p.si+.171*ground.h*p.co>=0;
   podium(p);
-  let from=4.5/top;
-  for(const [i,[to,arms]] of tiers.entries()){
-    if(!p.detail&&i%2===1)continue;
-    storeys(p,ground,paint,arms,from,to,top,i);
-    from=to;
+  drawSpireCourts(p,life,ground,false);
+  for(let i=0;i<tiers.length;i++){
+    // The terrace that carries the landing bridge is retained at every scale.
+    if(p.detail||i%2===0||i===9){
+      let section=sections[i];
+      if(!p.detail&&i>0&&i!==9&&i!==10){
+        section={...section,low:floorPlan(sections[i-1].z0/top,tiers[i][1]),z0:sections[i-1].z0};
+      }
+      storeys(p,ground,paint,section,i,life);
+      setback(p,i,section.z1);
+    }
+    if(i===9&&!nearPad)drawSdrSkyport(p,top,ground,sections);
   }
   crown(p,top);
+  if(nearPad)drawSdrSkyport(p,top,ground,sections);
+  drawSpireCourts(p,life,ground,true);
+  life?.still();
 }

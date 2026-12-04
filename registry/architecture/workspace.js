@@ -1,8 +1,8 @@
 import {writeCityTip,bindCityScreen,updateMotionControl} from './neoseoul/view-controls.js?v=life1';
 import {$,el,act,anchor,dot,icons,types,normalize,takeDialog,selectOptions,fetchJSON} from './common.js?v=city5';
 import {MAIN,OCT,readSheet,diagrams,placeName,bindOccurrence,terminals,edgeDirection} from './source-book.js?v=modules1';
-import {SourceScene} from './source-scene.js?v=modules2';
-import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=modules1';
+import {SourceScene,mountCityActions,maxCityZoom} from './source-scene.js?v=life3';
+import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=life3';
 import {mountRecordInspector} from './neoseoul/records-inspector.js?v=modules1';
 import {DATA_SWITCH_ID} from './neoseoul/network-models.js?v=modules1';
 import {showSources} from './sources.js?v=modules1';
@@ -16,7 +16,7 @@ let draft=false,selected='',cell='',view='city',tab='summary',area='',roleId='',
 let activeRoute=null,routeEdges=null,liveRoles=false,rolesPending,pendingSheet=0;
 const cache=new Map();
 const scene=new SourceScene($('source-scene'),{pick:pickCell,tip:showTip,clear:clearSelection,motion:()=>updateMotionControl($('city-motion'),scene),camera:({percent})=>{
-  $('zoom-value').textContent=percent+'%';$('zoom-in').disabled=percent>=3200;$('zoom-out').disabled=percent<=45;
+  $('zoom-value').textContent=percent+'%';$('zoom-in').disabled=percent>=maxCityZoom*100;$('zoom-out').disabled=percent<=45;
 }});
 const keyName=id=>sheets?.find(v=>v.id===id)?.title||'Компонентная схема ЦМПОН ОЕ';
 const catalogueNode=()=>byId?.get(selected);
@@ -187,7 +187,7 @@ function overview(panel){
       const b=act('',()=>pickCell(place.id,{focus:true}));
       b.title='Приблизить · '+placeName(place);
       b.append(miniature(look),el('span',placeName(place)));
-      (index<4?primary:others).append(b);
+      (index<7?primary:others).append(b);
     }
     const more=el('details',null,'more-places');
     more.append(el('summary','Другие объекты'),others);
@@ -235,6 +235,7 @@ function renderInspector(){
       if(look.caption){const caption=el('figcaption');caption.append(el('small',look.caption));display.append(caption);}
       else display.classList.add('model-single');
       content.append(display);
+      mountCityActions(content,scene,place);
       mountRecordInspector(content,place,()=>{
         display.firstElementChild.replaceWith(miniature(look));
         scene.invalidate();

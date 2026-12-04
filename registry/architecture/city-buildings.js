@@ -1,5 +1,7 @@
 import {painter,material as M,color as C,cutPlan,ovalPlan} from './neoseoul-geometry.js?v=sky1';
-import {drawSdrSpire} from './neoseoul/sdr-spire.js?v=sky1';
+import {ANALYTICS_ID,ANALYTICS_HEIGHT,drawElectronicBrain} from './neoseoul/electronic-brain.js?v=life3';
+import {MONITORING_ID,MONITORING_HEIGHT,drawMonitoringHub} from './neoseoul/monitor-hub.js?v=life3';
+import {drawSdrSpire} from './neoseoul/sdr-spire.js?v=life3';
 import {drawNsudComplex,NSUD_ID,NSUD_HEIGHT} from './neoseoul/nsud-complex.js?v=island1';
 
 import {recordProfile,drawRecords} from './neoseoul/records-complex.js?v=modules1';
@@ -38,6 +40,8 @@ export function buildingProfile(n){
   if(n.caption||!['node','store','actor'].includes(n.kind))return undefined;
   if(n.model==='nsud'&&n.id===NSUD_ID)return ['showcase',NSUD_HEIGHT];
   if(n.id===DATA_SWITCH_ID)return ['data-switch',DATA_SWITCH_HEIGHT];
+  if(n.model==='analytics'&&n.id===ANALYTICS_ID)return ['electronic-brain',ANALYTICS_HEIGHT];
+  if(n.model==='monitor'&&n.id===MONITORING_ID)return ['observation-hub',MONITORING_HEIGHT];
   const records=recordProfile(n);
   if(records)return records;
   const fn=sourceFunction(n);
@@ -531,11 +535,15 @@ function pavilion(p,top,hall){
 }
 export function drawBuilding(group,n,profile,camera){
   const [kind,top]=profile,fn=sourceFunction(n),p=camera.painter||painter(group,n,camera);
+  if(camera.elapsedMs!==undefined)p.elapsedMs=camera.elapsedMs;
+  if(kind==='electronic-brain')p.brainRequest=camera.brainRequest;
   group.setAttribute('data-building',kind);
   switch(kind){
     case 'catalogue':case 'schedule':drawRecords(p,n,kind,camera.selected);break;
     case 'address-district':drawAddressDistrict(p,top);break;
     case 'data-switch':drawDataSwitch(p,top);break;
+    case 'electronic-brain':drawElectronicBrain(p,top);break;
+    case 'observation-hub':drawMonitoringHub(p,top);break;
     case 'showcase':drawNsudComplex(p,top);break;
     case 'station':station(p,top);break;
     case 'factory':factory(p,top,fn==='gate');break;

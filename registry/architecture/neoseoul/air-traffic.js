@@ -282,6 +282,29 @@ function displayCab(cab,visible) {
   if(visible)cab.root.removeAttribute('display');else cab.root.setAttribute('display','none');
 }
 
+function windshield(defs,prefix) {
+  const glass=svg('linearGradient',{id:prefix+'-glass',x1:'0%',y1:'0%',x2:'60%',y2:'100%'},defs);
+  for(const [offset,color] of [['0%','#c4d5c9'],['33%','#689ca9'],['53%','#3b6b82'],['100%','#233b52']])
+    svg('stop',{offset,'stop-color':color},glass);
+}
+
+// The rooftop service uses the same bodywork and orientation as the cruising fleet.
+export function createDockingCab(parent,defs) {
+  const prefix='sdr-cab-'+(++paintId);
+  windshield(defs,prefix);
+  const cab=makeCab({s:{name:'rooftop',paint:'#ffc856'}},parent,defs,prefix);
+  cab.root.removeAttribute('data-sky-cab');
+  cab.root.setAttribute('data-sdr-docking-cab','');
+  const exhaust=[cab.layers[0].root,...cab.pods.flatMap(pod=>pod.buckets.slice(0,2).map(b=>b.element))];
+  return {root:cab.root,model:cab.model,paint(pose,view,detail,power){
+    paintModel(cab,pose,view,detail);
+    const level=Math.round(power*15)/15;
+    if(level===cab.power)return;
+    cab.power=level;
+    for(const element of exhaust)element.style.opacity=level;
+  }};
+}
+
 function drawShadow(cab,view,pose) {
   if(!view.shadows)return;
   const {x,y,z,dx,dy}=pose;
@@ -332,9 +355,7 @@ export function createAirTraffic(sheet) {
     if(!host){
       host=svg('g',{'data-city-scenery':'air-taxis','pointer-events':'none','aria-hidden':'true'});
       const defs=svg('defs',{},host),prefix='neo-cabs-'+(++paintId);
-      const glass=svg('linearGradient',{id:prefix+'-glass',x1:'0%',y1:'0%',x2:'60%',y2:'100%'},defs);
-      for(const [offset,color] of [['0%','#c4d5c9'],['33%','#689ca9'],['53%','#3b6b82'],['100%','#233b52']])
-        svg('stop',{offset,'stop-color':color},glass);
+      windshield(defs,prefix);
       cabs=services.map(s=>makeCab(flightPath(s,box),host,defs,prefix));
       shadows=svg('g',{'data-city-scenery':'cab-shadows','aria-hidden':'true','pointer-events':'none'});
       const soft=svg('radialGradient',{id:prefix+'-shadow'},svg('defs',{},shadows));

@@ -1,3 +1,4 @@
+import {brainReading} from './electronic-brain.js?v=life3';
 // A building's drawing routine also emits a small, reusable world-space mesh. No projected
 // vertex is shared between camera poses. Camera movement changes only the view matrix.
 const colors={deck:'#26394a',glassRoof:'#47879a',glassWall:'#286078',glassShade:'#22394e',nightRoof:'#3a4058',
@@ -80,10 +81,12 @@ function meshPainter(n,mesh,angle,selected=false,elapsedMs=0){
 const known=new WeakMap();
 export function buildingMesh(part,draw,elapsedMs=0){
   const {n,owner,profile,style,selected}=part;
-  const key=(profile?.[0]||'box')+(selected?'*':'')+(part.version||'')+(profile?.[0]==='address-district'?Math.floor(elapsedMs/355):'');
+  const kind=profile?.[0]||'box';
+  const phase=kind==='address-district'?Math.floor(elapsedMs/355):kind==='electronic-brain'?brainReading(elapsedMs,part.brainRequest):'';
+  const key=kind+(selected?'*':'')+(part.version||'')+phase;
   const cached=known.get(owner);if(cached&&cached.key===key)return cached.mesh;
   const mesh=geometry(n);
-  if(profile){for(const angle of [-.61,Math.PI-.61])draw(noopNode,n,profile,{painter:meshPainter(n,mesh,angle,selected,elapsedMs),selected});}
+  if(profile){for(const angle of [-.61,Math.PI-.61])draw(noopNode,n,profile,{painter:meshPainter(n,mesh,angle,selected,elapsedMs),selected,elapsedMs,brainRequest:part.brainRequest});}
   else{
     const {color,height}=style,p=meshPainter(n,mesh,0),m=[color(.76),color(.53),color(.40),color(.98)];
     p.box(0,0,1,1,0,height,m);

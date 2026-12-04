@@ -60,7 +60,7 @@ function matrixMapSource(){
     matrixMap.loading=(async()=>{
       const [book,graphics,controls,records,,catalogue]=await Promise.all([
         import(new URL('architecture/source-book.js?v=modules1',registry)),
-        import(new URL('architecture/source-scene.js?v=modules2',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),
+        import(new URL('architecture/source-scene.js?v=life3',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),
         import(new URL('architecture/neoseoul/records-inspector.js?v=modules1',registry)),matrixLoadMx(),
         architectureCatalogue || fetch(new URL('architecture/model.json',registry)).then(r=>{if(!r.ok)throw Error('Недоступен каталог компонентов');return r.json();})
       ]);
@@ -68,7 +68,7 @@ function matrixMapSource(){
       const diagram=Array.from(xml.querySelectorAll('diagram')).find(page=>page.getAttribute('id')===book.MAIN);
       if(!diagram)throw Error('В книге отсутствует компонентный лист');
       matrixMap.sheet=book.readSheet(diagram,book.MAIN,catalogue);
-      matrixMap.source=book;matrixMap.controls=controls;matrixMap.records=records;
+      matrixMap.mountCityActions=graphics.mountCityActions;matrixMap.source=book;matrixMap.controls=controls;matrixMap.records=records;
       matrixMap.catalogue=new Map(catalogue.nodes.map(n=>[n.id,n]));
       return graphics.SourceScene;
     })().catch(error=>{matrixMap.loading=null;throw error;});
@@ -304,7 +304,11 @@ async function mountMatrixMap(p){
   zones.innerHTML=options([['','Весь лист'],...sheet.frames.map(n=>[n.id,source.placeName(n)])],region?.id);
   zones.onchange=()=>change({zone:zones.value,area:'',cell:'',component:'',external:''});
   const panel=document.getElementById('city-inspector');panel.innerHTML=matrixMapDetails(p,selected);
-  if(node)matrixMap.records.mountRecordInspector(panel.querySelector('section')||panel,node,()=>scene.invalidate());
+  if(node){
+    const section=panel.querySelector('section')||panel;
+    matrixMap.mountCityActions(section,scene,node);
+    matrixMap.records.mountRecordInspector(section,node,()=>scene.invalidate());
+  }
   panel.addEventListener('click',event=>{
     const link=event.target.closest('a[data-focus-flow]');
     if(link&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)matrixMap.focusKey=link.hash;

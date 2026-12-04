@@ -1,5 +1,5 @@
-import {buildingMesh} from './orbit-mesh.js?v=orbit1';
-import {orbitSurface} from './orbit-surface.js?v=orbit1';
+import {buildingMesh} from './orbit-mesh.js?v=life3';
+import {orbitSurface} from './orbit-surface.js?v=life3';
 import {islandHull} from './system-island.js?v=orbit1';
 const ns='http://www.w3.org/2000/svg';
 const group=()=>document.createElementNS(ns,'g');
@@ -66,8 +66,13 @@ export class OrbitView{
       clearTimeout(this.job);
       if(l.ready<l.parts.length){for(;l.ready<l.parts.length;l.ready++){const p=l.parts[l.ready];p.mesh=buildingMesh(p,l.draw,l.clock());}this.surface||=orbitSurface();this.surface?.load(l.parts,l.sheet);}
       if(!this.surface)return false;
-      const address=l.parts.find(part=>part.profile?.[0]==='address-district');
-      if(address){const mesh=buildingMesh(address,l.draw,l.clock());if(mesh!==address.mesh){address.mesh=mesh;this.surface.load(l.parts,l.sheet);}}
+      let changed=false;
+      for(const part of l.parts){
+        if(!['address-district','electronic-brain'].includes(part.profile?.[0]))continue;
+        const mesh=buildingMesh(part,l.draw,l.clock());
+        if(mesh!==part.mesh){part.mesh=mesh;changed=true;}
+      }
+      if(changed)this.surface.load(l.parts,l.sheet);
       if(l.sheet.system&&l.nightCity&&this.hullSystem!==l.sheet.system){this.hullSystem=l.sheet.system;this.hull=prepareHull(l.sheet.system);}
       l.root.removeAttribute('transform');l.buildings.style.display='none';l.buildings.before(this.surface.host);
       if(this.hull&&l.nightCity){l.grid.before(this.hull.host);const skirt=l.grid.querySelector('[data-island-underside]');if(skirt)skirt.style.display='none';}

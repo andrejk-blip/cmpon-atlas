@@ -1,22 +1,30 @@
 // Street scenery in the November edition. Walks are local to one source enclosure.
 // They are never selectable and have no relationship to data flows or role permissions.
-import {roleArtwork,roleIllustration} from './characters.js?v=roles2';
 import {drawStreetProp,fixtureSize} from './street-props.js?v=sky1';
 
 const NS = 'http://www.w3.org/2000/svg';
 const sidewalks = [
-  {from:['publish','s',.29], to:['nsud','s',.44], street:'s', people:['field-worker','osi-consumer'], furniture:'shelter', corner:['cart',.34]},
-  {from:['analytics','s',.64], to:['monitor','s',.18], street:'s', people:['public-user','respondent'], furniture:'bench'},
-  {from:['process','s',.20], to:['monitor','n',.27], street:'across', people:['agency-user'], furniture:'lamp'},
-  {from:['design','s',.65], to:['objects','s',.26], street:'s', people:['public-user','respondent-user'], furniture:'trees', corner:['cycles',.28]},
-  {from:['respondent','s',.66], to:['collect','s',.38], street:'s', people:['respondent','field-worker'], furniture:'bench'},
-  {from:['interviewer','s',.25], to:['ocr','e',.43], street:'across', people:['field-worker'], furniture:'trees'},
-  {from:['warehouse','e',.84], to:['administrative','e',.22], street:'e', people:['respondent-user','osi-consumer'], furniture:'lamp'},
-  {from:['intake','s',.73], to:['secure-store','w',.5], street:'corner', people:[], furniture:'lamp'},
-  {from:['ern','e',.78], to:['health','e',.31], street:'e', people:['osi-consumer'], furniture:'trees', corner:['vending',.49]},
-  {from:['agencies','e',.4], to:['togs','e',.64], street:'e', people:['public-user'], furniture:'bench'},
-  {from:['publish','n',.72], to:['portal','w',.61], street:'corner', people:['respondent'], furniture:'lamp'}
+  {from:['publish','s',.29], to:['nsud','s',.44], street:'s', cast:['field-worker','osi-consumer'], furniture:'shelter', corner:['cart',.34]},
+  {from:['analytics','s',.64], to:['monitor','s',.18], street:'s', cast:['public-user-a','respondent'], furniture:'bench'},
+  {from:['process','s',.20], to:['monitor','n',.27], street:'across', cast:['agency-user'], furniture:'lamp'},
+  {from:['design','s',.65], to:['objects','s',.26], street:'s', cast:['public-user-b','respondent-user'], furniture:'trees', corner:['cycles',.28]},
+  {from:['respondent','s',.66], to:['collect','s',.38], street:'s', cast:['respondent','field-worker'], furniture:'bench'},
+  {from:['interviewer','s',.25], to:['ocr','e',.43], street:'across', cast:['field-worker'], furniture:'trees'},
+  {from:['warehouse','e',.84], to:['administrative','e',.22], street:'e', cast:['respondent-user','osi-consumer'], furniture:'lamp'},
+  {from:['intake','s',.73], to:['secure-store','w',.5], street:'corner', cast:[], furniture:'lamp'},
+  {from:['ern','e',.78], to:['health','e',.31], street:'e', cast:['osi-consumer'], furniture:'trees', corner:['vending',.49]},
+  {from:['agencies','e',.4], to:['togs','e',.64], street:'e', cast:['public-user-a'], furniture:'bench'},
+  {from:['publish','n',.72], to:['portal','w',.61], street:'corner', cast:['respondent'], furniture:'lamp'}
 ];
+const outfits = {
+  'respondent':    {pants:'#5b99a1', shoe:'#c4f6ed', accent:'#72f3e7'},
+  'field-worker':   {pants:'#454154', shoe:'#c49778', accent:'#ffab63'},
+  'osi-consumer':    {pants:'#50749a', shoe:'#e1bc7c', accent:'#ffd56f'},
+  'agency-user':{pants:'#535d74', shoe:'#beb9ae', accent:'#a2c6e7'},
+  'public-user-a':{pants:'#773c4c', shoe:'#deb99c', accent:'#e9a1b4'},
+  'public-user-b':  {pants:'#4e657d', shoe:'#c4d2da', accent:'#c5e7ee'},
+  'respondent-user':{pants:'#817258', shoe:'#c6b78f', accent:'#c4d398'}
+};
 const clamp = (n, low, high) => Math.min(high, Math.max(low,n));
 const lerp = (a,b,t) => a+(b-a)*t;
 const mix = (a,b,t) => [lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
@@ -109,25 +117,23 @@ function journey(person,time) {
     stride:Math.PI*2*progress/person.step,turn:t>trip?clamp((t-trip-rest*.22)/(.5*rest),0,1):0};
 }
 
-function makeWalker(role,route,slot) {
-  const art=roleArtwork[role];
+function makeWalker(cast,route,slot) {
+  const outfit=outfits[cast];
   const element=document.createElementNS(NS,'g');
-  element.setAttribute('data-pedestrian',role);
+  element.setAttribute('data-pedestrian',cast);
   const shadow=add(element,'ellipse',{cx:0,cy:.06,rx:3.85,ry:.92,fill:'#071020',opacity:.68});
   const body=add(element,'g');
   const legs=add(body,'g',{'stroke-linecap':'round','stroke-linejoin':'round',fill:'none'});
   const limbs=[0,1].map((_,i)=>({
-    trouser:add(legs,'path',{stroke:i?'#43627e':'#334757','stroke-width':1.26}),
-    boot:add(legs,'path',{stroke:i?'#aab2b8':'#7b8690','stroke-width':.85})
+    trouser:add(legs,'path',{stroke:i?outfit.pants:'#344559','stroke-width':1.26}),
+    boot:add(legs,'path',{stroke:i?outfit.shoe:'#9daea9','stroke-width':.85})
   }));
   const shoulders=add(body,'g');
-  // The upper body and held object come from the matrix. The legs follow the pavement.
-  const figure=roleIllustration(art,134);
-  figure.setAttribute('x',-5.8);
-  figure.setAttribute('y',-15.85);
-  figure.setAttribute('width',11.6);
-  figure.setAttribute('height',11.6*134/135);
-  shoulders.append(figure);
+  // Use the original costume and face; just the lower legs are articulated.
+  const portrait=add(shoulders,'svg',{x:-4.8,y:-15.95,width:9.6,height:12.48,viewBox:'0 0 144 187.2',overflow:'hidden'});
+  add(portrait,'image',{href:new URL('./actors/'+cast+'.webp',import.meta.url).href,width:144,height:240});
+  // A small garment or accessory edge stays visible at overview scale.
+  add(shoulders,'path',{d:'M-1.6 -11.2l.78 -.38',fill:'none',stroke:outfit.accent,'stroke-width':.64,'stroke-linecap':'round',opacity:.9});
   const speed=16.5+((route.index*3+slot*5)%8),trip=route.length/speed+.86,rest=1.6+(route.index%4)*.43;
   return {element,shadow,body,limbs,shoulders,route,slot,trip,rest,step:11.2+(route.index%3)*1.1,
     offset:((route.index*.181+slot*.49+.159)%1)*2*(trip+rest),facing:1};
@@ -293,9 +299,9 @@ export function createStreetLife(sheet) {
   crowd.setAttribute('data-city-scenery','pedestrians');
   const walkers=[],furniture=[];
   for(const route of routes){
-    const people=route.restricted?[]:route.layout.people;
-    for(let i=0;i<people.length;i++){
-      const p=makeWalker(people[i],route,i);
+    const cast=route.restricted?[]:route.layout.cast;
+    for(let i=0;i<cast.length;i++){
+      const p=makeWalker(cast[i],route,i);
       crowd.append(p.element);
       walkers.push(p);
     }

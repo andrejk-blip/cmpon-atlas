@@ -1,4 +1,4 @@
-import {buffers} from './orbit-mesh.js?v=orbit1';
+import {buffers} from './orbit-mesh.js?v=life3';
 
 // The depth buffer keeps a near facade in front of a far one at every viewing angle.
 const vertex=`attribute vec3 vertex, tint; uniform vec4 axes, origin; uniform vec4 bounds; uniform float bias;

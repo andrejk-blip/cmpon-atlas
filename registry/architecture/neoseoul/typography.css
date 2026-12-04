@@ -273,3 +273,12 @@
   .arch-surface .panel-body .text-btn { min-height: 44px; }
 }
 
+
+.city-scene-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; margin:.6rem 0 .85rem; }
+.city-scene-actions > button { min-height:40px; padding:.38rem .72rem; }
+.city-scene-actions > output { flex-basis:100%; font-size:.86rem; font-weight:600; }
+.city-scene-actions > output:empty { display:none; }
+.arch-surface .city-model.model-single > img { width:auto; height:108px; object-fit:contain; }
+
+.arch-surface .city-model figcaption { flex:1; min-width:0; overflow-wrap:break-word; hyphens:auto; }
+.arch-surface .city-model:has(figcaption) > svg { width:32%; }
