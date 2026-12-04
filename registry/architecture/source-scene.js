@@ -693,7 +693,11 @@ export class SourceScene{
       }
       const plain=!flat&&!isScope&&!selected&&level<100;
       const text=create('text',{x,y,'text-anchor':'middle','dominant-baseline':'central','font-size':font,'font-weight':weight,fill:selected?'#3d321f':flat?'#233745':isScope?resolveColor(n):'#eaf3f6',stroke:plain?dark:null,'stroke-width':plain?2.75:null,'stroke-linejoin':plain?'round':null,'paint-order':plain?'stroke':null});
-      title.forEach((v,i)=>text.append(create('tspan',{x,y:y+(i-(title.length-1)/2)*lineH},v)));tagGroup.append(text);
+      title.forEach((line,i)=>{
+        const value=i+1<title.length?line+' ':line;
+        text.append(create('tspan',{x,y:y+(i-(title.length-1)/2)*lineH},value));
+      });
+      tagGroup.append(text);
     }
     // Keep source flow captions close to their original anchors and out of building silhouettes.
     for(const item of flowCaptions.sort((a,b)=>Number(b.chosen)-Number(a.chosen)||Number(b.interest)-Number(a.interest))){

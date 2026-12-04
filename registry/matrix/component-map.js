@@ -60,7 +60,7 @@ function matrixMapSource(){
     matrixMap.loading=(async()=>{
       const [book,graphics,controls,records,,catalogue]=await Promise.all([
         import(new URL('architecture/source-book.js?v=modules1',registry)),
-        import(new URL('architecture/source-scene.js?v=modules1',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),
+        import(new URL('architecture/source-scene.js?v=modules2',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),
         import(new URL('architecture/neoseoul/records-inspector.js?v=modules1',registry)),matrixLoadMx(),
         architectureCatalogue || fetch(new URL('architecture/model.json',registry)).then(r=>{if(!r.ok)throw Error('Недоступен каталог компонентов');return r.json();})
       ]);
