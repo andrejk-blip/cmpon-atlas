@@ -60,7 +60,7 @@ function matrixMapSource(){
     matrixMap.loading=(async()=>{
       const [book,graphics,controls,records,,catalogue]=await Promise.all([
         import(new URL('architecture/source-book.js?v=depth1',registry)),
-        import(new URL('architecture/source-scene.js?v=districts1',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),
+        import(new URL('architecture/source-scene.js?v=cast2',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),
         import(new URL('architecture/neoseoul/records-inspector.js?v=modules1',registry)),matrixLoadMx(),
         architectureCatalogue || fetch(new URL('architecture/model.json',registry)).then(r=>{if(!r.ok)throw Error('Недоступен каталог компонентов');return r.json();})
       ]);
@@ -191,14 +191,23 @@ function matrixMapTip(id,x,y){
     n?matrixMap.source.placeName(n):e.label||'Связь без подписи',
     n?matrixMap.catalogue.get(n.model)?.description:matrixMap.source.edgeDirection(matrixMap.sheet,e),x,y);
 }
-function matrixDrawAvatar(root,project,sheet){
+function matrixDrawAvatar(root,camera,sheet){
   const portrait=matrixMap.portrait;
   if(!portrait)return;
-  const n=sheet.byId.get(portrait.node.id)||portrait.node,[x,y]=project([n.x+n.w*.72,n.y+n.h*.42],22);
-  portrait.element.removeAttribute('transform');portrait.element.setAttribute('x',x-19);
-  portrait.element.setAttribute('y',y-41);
+  const lot=sheet.byId.get(portrait.node.id)||portrait.node;
+  const world=[lot.x+lot.w*.5,lot.y+lot.h+3,0],height=20;
+  // The animated matrix sprite stands on the pavement at the chosen component.
+  function update(view){
+    const [x,y]=view.project(world);
+    const h=height*view.k*view.sz, w=h*135/183;
+    portrait.element.setAttribute('width',w);
+    portrait.element.setAttribute('height',h);
+    portrait.element.setAttribute('x',x-w*.5);
+    portrait.element.setAttribute('y',y-h*portrait.baseline/183);
+  }
+  update(camera);
   root.append(portrait.element);
-  return {element:portrait.element,world:[n.x+n.w*.72,n.y+n.h*.42],z:22,at:[x,y]};
+  return {element:portrait.element,world,height,update};
 }
 function matrixSelectCell(id,focus=false){
   const p=matrixMap.params,n=matrixMap.sheet.byId.get(id);
@@ -210,13 +219,15 @@ function matrixSelectCell(id,focus=false){
 }
 function matrixMapPortrait(node,p){
   if(!p.role||!roleAvatarId(p.role))return null;
-  const candidate=node ? (matrixMapMatch(node,p.role)||matrixActorRoles(node).includes(p.role)?node:null) :
-    data.roles[p.role].links.map(([m])=>matrixMapPlaces().find(n=>matrixMapModule(n)===m)).find(Boolean);
+  // Each actor occurrence carries its own city likeness (including the respondent at the market).
+  if(node?.kind==='actor'||!node&&matrixMapPlaces().some(n=>matrixActorRoles(n).includes(p.role)))return null;
+  const candidate=node ? (matrixMapMatch(node,p.role)?node:null) :
+    data.roles[p.role].links.map(([m])=>matrixMapPlaces().find(n=>n.kind!=='actor'&&matrixMapModule(n)===m)).find(Boolean);
   if(!candidate)return null;
   const wrapper=document.createElementNS(matrixSvgNS,'foreignObject');
-  wrapper.setAttribute('width','38');wrapper.setAttribute('height','46');wrapper.setAttribute('aria-hidden','true');wrapper.setAttribute('pointer-events','none');
+  wrapper.setAttribute('aria-hidden','true');wrapper.setAttribute('pointer-events','none');
   const div=document.createElement('div');div.className='map-character';div.innerHTML=roleAvatar(p.role,{size:'city'});wrapper.append(div);
-  return {element:wrapper,node:candidate};
+  return {element:wrapper,node:candidate,baseline:p.role==='system'?175:179};
 }
 function matrixMapCamera(scene){
   return {origin:[...scene.origin],zoom:scene.zoom,angle:scene.angle,pitch:scene.pitch,focusRect:scene.focusRect&&{...scene.focusRect}};
@@ -285,13 +296,14 @@ async function mountMatrixMap(p){
     else if(standalone)scene.focus(standalone);
     else scene.reset();
   }
-  const roleMatches=new Map();
+  const roleMatches=new Map(),actors=new Set();
   if(p.role)for(const n of matrixMapPlaces()){
     const match=matrixMapMatch(n,p.role);if(match)roleMatches.set(n.id,match);
+    if(matrixActorRoles(n).includes(p.role))actors.add(n.id);
   }
   scene.flowMode=p.roads==='off'?'none':p.roads==='focus'?'focus':'all';
   scene.setState({view:'city',cell:id,filtered:!!p.role,
-    edgeVisible:()=>true,roleMatch:n=>roleMatches.get(n.id),isDim:n=>!!p.role&&n.kind!=='frame'&&!roleMatches.has(n.id)});
+    edgeVisible:()=>true,roleMatch:n=>roleMatches.get(n.id),isDim:n=>!!p.role&&n.kind!=='frame'&&!roleMatches.has(n.id)&&!actors.has(n.id)});
   const motion=host.querySelector('.map-motion');
   motion.onclick=()=>scene.setPaused(!scene.paused);matrixMap.controls.updateMotionControl(motion,scene);
   matrixMap.controls.bindCityScreen(document.getElementById('app'),host.querySelector('.city-screen-action'));

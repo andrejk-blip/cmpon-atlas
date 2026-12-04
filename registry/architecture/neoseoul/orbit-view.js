@@ -1,6 +1,7 @@
 import {districtIds} from './district-visits.js?v=districts1';
 import {buildingMesh} from './orbit-mesh.js?v=cutaway1';
 import {orbitSurface} from './orbit-surface.js?v=cutaway1';
+import {maskRole} from './role-occlusion.js?v=cast2';
 import {islandHull} from './system-island.js?v=cutaway1';
 import {accessOccluders} from './access-perimeter.js?v=cutaway1';
 import {paintOrbitUndercity} from './undercity.js?v=cutaway1';
@@ -71,7 +72,7 @@ export class OrbitView{
     }
     };
     layout.ready=0;this.job=setTimeout(prepare,0);
-    for(const label of layout.labels){label.world=worldAt(from,label.anchor,label.z);}
+    for(const label of layout.labels){label.world??=worldAt(from,label.anchor,label.z);}
   }
   close(){clearTimeout(this.job);this.active=false;this.surface?.host.remove();this.hull?.host.remove();}
   frame(to){const l=this.layout;if(!l)return false;
@@ -91,7 +92,7 @@ export class OrbitView{
       l.root.removeAttribute('transform');l.buildings.style.display='none';l.buildings.before(this.surface.host);
       if(this.hull&&l.nightCity){l.grid.before(this.hull.host);const skirt=l.grid.querySelector('[data-island-underside]');if(skirt)skirt.style.display='none';}
       if(l.nightCity){const movingShadows=group();l.shadows.after(movingShadows);for(const shadow of l.shadows.querySelectorAll('[data-city-scenery$="shadows"]'))movingShadows.append(shadow);}
-      const actorLayer=group();l.buildings.after(actorLayer);
+      const actorLayer=group();l.buildings.after(actorLayer);l.actorLayer=actorLayer;
       for(const role of l.roles){
         role.copy=role.element.cloneNode(!role.mount);
         actorLayer.append(role.copy);
@@ -107,24 +108,39 @@ export class OrbitView{
     l.traffic.setAttribute('transform',plane(l.from,to,1.5));
     if(l.nightCity){const occluders=covers(l.parts,to);for(const fleet of l.fleets)fleet?.reproject(to,occluders,l.clock());}
     const occupied=[];
-    for(const label of l.labels){const at=to.project(label.world,label.z),dx=at[0]-label.anchor[0],dy=at[1]-label.anchor[1];
+    for(const role of l.roles)if(role.mount){
+      const [x,y]=to.project(role.world,role.world[2]),size=role.height*to.k;
+      occupied.push([x-size*.24,y-size*(to.sz+.12),x+size*.24,y+size*.14*to.sy]);
+    }
+    for(const label of l.labels){const at=to.project(label.world,label.z);
+      if(label.offset)at[1]+=label.offset(to);
+      const dx=at[0]-label.anchor[0],dy=at[1]-label.anchor[1];
       const b=label.rect,bb=[b[0]+dx,b[1]+dy,b[2]+dx,b[3]+dy],hide=bb[2]<0||bb[0]>to.w||bb[3]<0||bb[1]>to.h||occupied.some(r=>r[0]<bb[2]&&r[2]>bb[0]&&r[1]<bb[3]&&r[3]>bb[1]);
       label.node.style.display=hide?'none':'';if(label.leader)label.leader.style.display=hide?'none':'';if(hide)continue;
       occupied.push(bb);const shift='translate('+dx+' '+dy+')';label.node.setAttribute('transform',shift);label.leader?.setAttribute('transform',shift);
     }
-    for(const role of l.roles){
+    // At low pitch the people at the side of the island can overlap one another.
+    // Reorder only when their actual order reverses in the current camera.
+    l.roles.sort((a,b)=>(a.world[0]-b.world[0])*to.si+(a.world[1]-b.world[1])*to.co);
+    for(let i=0;i<l.roles.length;i++){
+      const role=l.roles[i];
+      if(l.actorLayer.children[i]!==role.copy)l.actorLayer.insertBefore(role.copy,l.actorLayer.children[i]||null);
       const at=to.project(role.world,role.world[2]);
       if(role.mount){
         const size=role.height*to.k;
         const visible=at[0]+size*.46>=0&&at[0]-size*.46<=to.w&&at[1]+size*.24>=0&&at[1]-size<=to.h;
         role.copy.style.display=visible?'':'none';
-        if(visible){role.figure||=role.mount(role.copy);role.figure.update(to);}
+        if(visible){role.figure||=role.mount(role.copy);role.figure.update(to);maskRole(role,role.copy,to,l.parts,p=>p.mesh,l.defs);}
       }else{
         const scale=to.k/l.from.k;
         role.copy.setAttribute('transform','translate('+at.join(' ')+') scale('+scale+') translate('+(-role.anchor[0])+' '+(-role.anchor[1])+')');
       }
     }
-    if(l.decoration){const d=l.decoration,at=to.project(d.world,d.z);d.element.setAttribute('transform','translate('+(at[0]-d.at[0])+' '+(at[1]-d.at[1])+')');}
+    if(l.decoration?.update){
+      const d=l.decoration;d.update(to);
+      if(d.height)maskRole(d,d.element,to,l.parts,p=>p.mesh,l.defs);
+    }
+    else if(l.decoration){const d=l.decoration,at=to.project(d.world,d.z);d.element.setAttribute('transform','translate('+(at[0]-d.at[0])+' '+(at[1]-d.at[1])+')');}
     return true;
   }
 }

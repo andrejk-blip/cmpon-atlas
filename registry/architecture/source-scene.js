@@ -5,7 +5,9 @@ import {createMonitoringActivity} from './neoseoul/monitor-expeditions.js?v=life
 import {createSdrSkyport,sdrSkyportInspection} from './neoseoul/sdr-skyport.js?v=depth1';
 import {mountSpireLife} from './neoseoul/spire-life.js?v=spirelife1';
 import {attachCityInput} from './neoseoul/city-input.js?v=depth1';
-import {OrbitView} from './neoseoul/orbit-view.js?v=districts1';
+import {OrbitView} from './neoseoul/orbit-view.js?v=cast2';
+import {buildingMesh} from './neoseoul/orbit-mesh.js?v=cutaway1';
+import {maskRole} from './neoseoul/role-occlusion.js?v=cast2';
 import {cityDistrictSheet} from './neoseoul/district-layout.js?v=districts1';
 import {districtIds} from './neoseoul/district-visits.js?v=districts1';
 import {accessZones} from './neoseoul/access-zones.js?v=cutaway1';
@@ -26,7 +28,7 @@ import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from './city
 import {recordProfile,recordVisualVersion} from './neoseoul/records-complex.js?v=modules1';
 import {ADDRESS_ID,DATA_SWITCH_ID,mountNetworkModels} from './neoseoul/network-models.js?v=modules1';
 import {characterFor} from './neoseoul/characters.js?v=depth1';
-import {mountRoleFigure} from './neoseoul/role-volume.js?v=depth1';
+import {mountRoleFigure} from './neoseoul/role-volume.js?v=cast2';
 import {MARKET_ACTOR,cityName,cityFootprint,streetViews} from './neoseoul/city-places.js?v=districts1';
 import {MAIN,bounds,flatPlate,nativePlate,placeName} from './source-book.js?v=depth1';
 
@@ -307,6 +309,9 @@ export class SourceScene{
     this.stopFlight();
     if(!n){this.reset();return;}
     if(view==='city')n=this.citySheet.byId.get(n.id)||this.citySheet.edges.find(edge=>edge.id===n.id)||n;
+    if(view==='city'&&this.sheet.main&&!this.sheet.oct&&characterFor(n)&&!buildingProfile(n)){
+      this.focusDetail({...this.streetPose(n),angle:this.angle,pitch:this.pitch});return;
+    }
     const street=streetViews[(frameBuilding(n)?.profile||buildingProfile(n))?.[0]];
     const landmark=this.sheet.main&&!this.sheet.oct&&(n.id===SDR_LANDMARK_ID||n.id===NSUD_ID||n.id===ADDRESS_ID||n.id===DATA_SWITCH_ID||n.id===ANALYTICS_ID||n.id===MONITORING_ID||recordProfile(n));
     if(view==='city'&&(n.pts&&!n.annotation||landmark||street)){
@@ -629,9 +634,9 @@ export class SourceScene{
       return {box,tip};
     }
     function tag(g,id,title){g.setAttribute('data-cell',id);g.setAttribute('role','button');g.setAttribute('aria-label',title);g.setAttribute('tabindex','-1');}
-    function labelCandidate(n,loc,level,frame=false,leader=null){
+    function labelCandidate(n,loc,level,frame=false,leader=null,base=null){
       if(!n.label)return;
-      candidates.push({n,loc,level,frame,leader});
+      candidates.push({n,loc,level,frame,leader,base});
     }
     const paving=nightCity?pavingPattern(defs):null;
     for(const n of sheet.frames){
@@ -763,8 +768,8 @@ export class SourceScene{
       else if(portrait){
         const size=figureSize;
         figure.mount(g).update(cam);
-        const box=[feet[0]-size*.22,feet[1]-size,feet[0]+size*.22,feet[1]+2];
-        silhouettes.push(box);if(isSel)keepClear.push({id:n.id,box});
+        const box=[feet[0]-size*.24,feet[1]-size*(cam.sz+.12),feet[0]+size*.24,feet[1]+size*.14*cam.sy];
+        silhouettes.push(box);keepClear.push({id:n.id,box});
       }else if(profile){
         lightAndShadow(n,profile,dim);
         drawn=renderBuilding(g,n,profile,col,isSel);
@@ -773,10 +778,14 @@ export class SourceScene{
           const visitor=characterFor(n);
           if(visitor){
             const cameo=create('g',{'pointer-events':'none','aria-hidden':'true'});
-            const world=[n.x+n.w*.105,n.y+n.h*.89,4],height=9.5;
+            // The western stall occupies the old spot. Stand on the tiled aisle at its entrance.
+            const world=[n.x+n.w*.402,n.y+n.h*.93,4.1],height=9.5;
             const mount=host=>mountRoleFigure(host,visitor,world,height,isSel);
             g.append(cameo);mount(cameo).update(cam);
-            orbitRoles.push({element:cameo,world,height,mount});
+            const visitorRole={element:cameo,world,height,mount};
+            const market=orbitParts[orbitParts.length-1];
+            maskRole(visitorRole,cameo,cam,[market],part=>buildingMesh(part,drawBuilding,elapsedMs),defs);
+            orbitRoles.push(visitorRole);
           }
         }
       }
@@ -813,7 +822,8 @@ export class SourceScene{
       }
       if(!photo&&n.label){
         let s=priorities.indexOf(n.label);s=s<0?100:650-s*9;
-        let loc=portrait?[feet[0],feet[1]+11]:project(middle,height);
+        const base=portrait?{world:middle,offset:c=>figure.height*c.k*c.sy*.14+8}:null;
+        let loc=base?[feet[0],feet[1]+base.offset(cam)]:project(middle,height);
         let leader=null;
         const isShowcase=nightCity&&n.id===NSUD_ID;
         if(isShowcase)s=900;
@@ -823,7 +833,7 @@ export class SourceScene{
           loc=[center,drawn.box[1]-10];
           leader=[center,drawn.box[1]];
         }
-        labelCandidate(n,loc,isSel?1010:s,false,leader);
+        labelCandidate(n,loc,isSel?1010:s,false,leader,base);
       }
       if(isSel&&!photo&&!profile&&!portrait){polygon(g,foot,{fill:'none',stroke:'#ffdf9a','stroke-width':2.1});}
       const role=this.state.roleMatch(n);
@@ -879,20 +889,22 @@ export class SourceScene{
       const width=Math.min(w-6,Math.max(12,...title.map(v=>measure(v,font)))+(flat?(isScope?11:7):horizontalPad));
       const height=title.length*lineH+(isScope?7:flat?3:4);
       if(frame){x+=width*.50+2;y+=!flat&&n.frame==='secure'?-height*.56:height*.50+1;}
+      else if(entry.base)y+=height*.5+1;
       else if(!flat)y-=.5;
       const anchorX=x,anchorY=y;
       x=caps(x,width/2+3,w-width/2-3);
       y=caps(y,height/2+2,h-height/2-2);
-      const positions=(!flat&&(frame||level>=510))?[[0,0],[0,-height-4],[0,height+4],
+      const positions=entry.base?[[0,0],[0,height*.55+3],[0,height+5]]:
+        (!flat&&(frame||level>=510))?[[0,0],[0,-height-4],[0,height+4],
         [-width*.35,-height-3],[width*.35,-height-3],[0,-2*height-5],[0,2*height+5]]:[[0,0]];
       const boxAt=(xx,yy)=>[xx-width/2-2,yy-height/2-1,xx+width/2+2,yy+height/2+1];
-      const free=positions.find(([dx,dy])=>{const r=boxAt(x+dx,y+dy);return r[0]>=0&&r[1]>=0&&r[2]<=w&&r[3]<=h&&!keepClear.some(b=>b.id!==n.id&&overlaps(r,b.box))&&(selected||!occupied.some(b=>overlaps(r,b)));});
+      const free=positions.find(([dx,dy])=>{const r=boxAt(x+dx,y+dy);return r[0]>=0&&r[1]>=0&&r[2]<=w&&r[3]<=h&&!keepClear.some(b=>(entry.base||b.id!==n.id)&&overlaps(r,b.box))&&(selected||!occupied.some(b=>overlaps(r,b)));});
       if(!free)continue;x+=free[0];y+=free[1];const rect=boxAt(x,y);
       const from=entry.leader||[anchorX,anchorY];
       const leader=!flat&&Math.hypot(x-from[0],y-from[1])>8?polyline(labels,[from,[x,y]],{stroke:'#b6cfd3','stroke-width':.75,'pointer-events':'none'}):null;
       if(x+width/2<1||x-width/2>w-1)continue;
       occupied.push(rect);const tagGroup=create('g',{'pointer-events':'none','data-map-label':n.id});labels.append(tagGroup);
-      if(!flat)orbitLabels.push({node:tagGroup,leader,anchor:entry.loc,z:frame?0:labelHeights.get(n.id)||0,rect});
+      if(!flat)orbitLabels.push({node:tagGroup,leader,anchor:entry.loc,z:frame?0:labelHeights.get(n.id)||0,rect,...entry.base});
       if(isScope||selected||!flat&&level>=100){
         tagGroup.append(create('rect',{x:x-width/2,y:y-height/2,width,height,rx:isScope?3.5:3,
           fill:selected?'#fee6ba':flat?'#eef4f3':isScope?'#173341':'#0d2130','fill-opacity':isScope||selected?.96:.86,
@@ -960,10 +972,11 @@ export class SourceScene{
     }
     this.transit.mount(traffic,activePath?edgeSelected:null,activePath||[],k,{
       elapsedMs:this.elapsedMs,reducedMotion:this.reducedMotion,paused:this.paused});
-    const decoration=this.cb.decorate?.(root,project,sheet);
+    const decoration=this.cb.decorate?.(root,cam,sheet);
+    if(!flat&&decoration?.height)maskRole(decoration,decoration.element,cam,orbitParts,p=>buildingMesh(p,drawBuilding,elapsedMs),defs);
     svg.dataset.life=flat?'off':this.reducedMotion?'reduced':this.paused?'paused':'running';
     svg.replaceChildren(root);this.renderRoot=root;
-    this.orbitView.bind(flat?null:{from:cam,root,buildings,grid,labelLayer:labels,route:links,sheet,nightCity,
+    this.orbitView.bind(flat?null:{from:cam,root,defs,buildings,grid,labelLayer:labels,route:links,sheet,nightCity,
       parts:orbitParts,draw:drawBuilding,roles:orbitRoles,labels:orbitLabels,decoration,clock:()=>this.elapsedMs,
       terrain:[grid,ground,shadows,reflections,pavement].filter(Boolean),shadows,traffic,fleets:[this.street,this.air,this.figures,this.showcase,this.skyport,this.patrol,this.crews,this.accessStaff]});
   }

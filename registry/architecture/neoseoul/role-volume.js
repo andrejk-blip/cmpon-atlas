@@ -1,3 +1,5 @@
+import {sideMaterial,roleReference} from './role-materials.js?v=cast2';
+
 // The original RGBA cutout supplies front albedo and a silhouette with real
 // holes. Two asymmetric depth surfaces close around that silhouette. Y is the
 // front of the person; Z is vertical and the floor is at the soles.
@@ -30,7 +32,7 @@ const tailoring={
     cloth:[[41,57,24,4,9],[53,67,46,3,3],[81,58,66,5,6],[210,63,150,4,13],[240,63,221,3,5]]}
 };
 const generic=tailoring['field-worker'];
-const EYE=0,SHOULDER=1,WAIST=2;
+const SHOULDER=1,WAIST=2;
 function crown(tail,y){
   const [,cy,rx,tall]=tail.head,hair=tail.hair;
   const h=tall*.58,skull=Math.sqrt(Math.max(0,1-((y-cy)/h)**2));
@@ -48,23 +50,31 @@ function bodyDepth(t,x,y,lo,hi){
   function lobe(cx,rx,depth,shift=0){
     const u=(x-cx)/Math.max(1,rx);
     if(Math.abs(u)>=1)return;
-    const chord=Math.sqrt(1-u*u)*depth;
-    front=Math.max(front,shift+chord);back=Math.min(back,shift-chord);
+    // A broad front carries the illustrated features. Most roundness belongs
+    // to the flanks and the back, as on a clothed body, rather than a balloon.
+    const round=Math.sqrt(1-u*u);
+    const facing=Math.cbrt(Math.max(0,1-Math.abs(u)**3));
+    front=Math.max(front,shift+facing*depth*.89);
+    back=Math.min(back,shift-round*depth*1.21);
   }
   const neckEnd=hy+headLength*.55,mane=t.hair==='long'||t.hair==='bob';
   if(y<=neckEnd+2){
     const r=crown(t,y),cheek=r*(mane?.90:1);
-    lobe(hx,r*1.12,r*.96,-1.7);
-    lobe(hx+2.7,cheek*.88,r*.82,1);
-    const chin=gauss(y-(hy+headLength*.30),3.7);
-    if(front>-500)front+=5.8*gauss(x-t.nose[EYE],4.6)*gauss(y-t.nose[1],3.2)+2.5*gauss(x-hx-6,5.5)*chin;
-    if(mane)lobe(hx-3,hr*.93,hr*.77,-2.8);
+    lobe(hx,r*1.12,r*.97,-1.6);
+    lobe(hx+2.7,cheek*.88,r*.8,1.3);
+    // Keep the eye–nose–mouth plane continuous. A sharp bump underneath a
+    // painted nose folds the mouth over itself in a pitched orthographic view.
+    if(front>-500){
+      const features=3.15*gauss(y-t.nose[1],4.8)+1.55*gauss(y-hy-headLength*.28,4);
+      front+=features*gauss(x-t.nose[0]+2,7.8);
+    }
+    if(mane)lobe(hx-2,Math.max(r,hr*.62)*1.03,Math.max(r,hr*.53)*.94,-2.3);
   }
   if(y>neckEnd-8&&y<60)lobe(hx+(sx-hx)*.37,10.8,9.3,.55);
   if(y>43&&y<152){
     const waist=smooth(63,104,y),hip=smooth(103,134,y),shoulders=smooth(43,63,y);
     const cx=mix(sx,wx,waist),rx=(9+21*shoulders-8*waist+4*hip)*(1-.20*smooth(136,152,y));
-    lobe(cx,rx,8+12*shoulders-5*waist+1.6*hip,-.6);
+    lobe(cx,rx,8.5+14.2*shoulders-4.1*waist+1.6*hip,-.8);
     if(y<127){
       for(const side of [-1,1]){
         const hand=side<0?t.hands.slice(0,2):t.hands.slice(2,4);
@@ -72,7 +82,7 @@ function bodyDepth(t,x,y,lo,hi){
         const a=smooth(56,94,y),b=smooth(93,hand[1],y);
         let arm=mix(sx+side*22,elbow,a);arm=mix(arm,hand[0],b);
         const radius=7.8+3.1*gauss(y-72,11)-2.5*smooth(107,128,y);
-        if(y<=hand[1]+4)lobe(arm,radius,radius*.98,3.8+8*b);
+        if(y<=hand[1]+4)lobe(arm,radius,radius*1.16,3.5+7*b);
       }
     }
   }
@@ -214,7 +224,91 @@ function bleedEdges(front,back,mask,w,h){
     }
   }
 }
-function prepareSource(portrait,img){
+function intervals(rgba,w,y,reverse=false){
+  const found=[];
+  let start=-1;
+  for(let x=0;x<=w;x++){
+    const source=reverse?w-1-x:x;
+    const inside=x<w&&rgba[(y*w+source)*4+3]>=38;
+    if(inside&&start<0)start=x;
+    if(!inside&&start>=0){found.push([start,x-1]);start=-1;}
+  }
+  return found;
+}
+function soleCenter(rgba,w,bottom,fallback){
+  let l=w,r=-1;
+  for(let y=Math.max(0,bottom-4);y<=bottom;y++)for(let x=0;x<w;x++){
+    if(rgba[(y*w+x)*4+3]<80)continue;l=Math.min(l,x);r=Math.max(r,x);
+  }
+  return r>=l?(l+r)*.5:fallback;
+}
+function fitBack(reference,target,rgba,w,h){
+  if(reference?.w!==w||reference.h!==h)return;
+  for(let y=0;y<h;y++){
+    const dest=intervals(rgba,w,y),src=intervals(reference.rgba,w,y,true);
+    if(!dest.length||!src.length)continue;
+    const aligned=dest.length===src.length;
+    dest.forEach(([left,right],part)=>{
+      const [a,b]=aligned?src[part]:[src[0][0],src.at(-1)[1]];
+      const x0=aligned?left:dest[0][0],x1=aligned?right:dest.at(-1)[1];
+      for(let x=left;x<=right;x++){
+        const sx=clamp(w-1-mix(a,b,(x-x0)/Math.max(1,x1-x0)),0,w-1);
+        const j=(y*w+Math.floor(sx))*4,k=(y*w+Math.ceil(sx))*4,i=(y*w+x)*4,t=sx%1;
+        const alpha=mix(reference.rgba[j+3],reference.rgba[k+3],t)/255;
+        for(let col=0;col<3;col++)target[i+col]=mix(target[i+col],mix(reference.rgba[j+col],reference.rgba[k+col],t),alpha);
+      }
+    });
+  }
+}
+// Intersect horizontal sections of the front and profile silhouettes. Each
+// boot gets its own span when both reference views show two separated legs.
+function fitProfile(reference,rgba,front,back,w,h){
+  if(reference?.w!==w||reference.h!==h)return null;
+  // The profile studio sheet registers the vertical ankle axis at x=w/2.
+  const origin=w*.5;
+  for(let y=0;y<h;y++){
+    const source=intervals(reference.rgba,w,y).filter(([a,b])=>b-a>=1);
+    const dest=intervals(rgba,w,y);
+    if(!source.length||!dest.length)continue;
+    const pairs=y>h*.55&&dest.length===2&&source.length===2;
+    const groups=pairs?dest.map((run,i)=>[[run],source[i]]):[[dest,[source[0][0],source.at(-1)[1]]]];
+    for(const [runs,[left,right]] of groups){
+      let lo=Infinity,hi=-Infinity;
+      for(const [a,b] of runs)for(let x=a;x<=b;x++){
+        const i=y*w+x;lo=Math.min(lo,back[i]);hi=Math.max(hi,front[i]);
+      }
+      const scale=(right-left)/Math.max(1,hi-lo);
+      for(const [a,b] of runs)for(let x=a;x<=b;x++){
+        const i=y*w+x;front[i]=left-origin+(front[i]-lo)*scale;back[i]=left-origin+(back[i]-lo)*scale;
+      }
+    }
+  }
+  return origin;
+}
+// A hand, bag or loose fold can step into a silhouette on a single row.
+// Smooth the registration, not the artwork: otherwise that step pulls a
+// straight shirt seam back and forth over the neighbouring torso.
+function registerQuarter(rows,start,end){
+  const anchors=rows.map(row=>{
+    const span=row.diagonalHi-row.diagonalLo;
+    if(span<3||row.qHi-row.qLo<3)return null;
+    const gain=(row.qHi-row.qLo)/span;
+    return {gain,offset:(row.qLo+row.qHi-gain*(row.diagonalLo+row.diagonalHi))*.5};
+  });
+  for(let y=start;y<=end;y++){
+    const row=rows[y],local=anchors[y];
+    if(!local)continue;
+    const radius=y<48?5:12,sigma=radius*.48;
+    let gain=0,offset=0,total=0;
+    for(let i=Math.max(start,y-radius);i<=Math.min(end,y+radius);i++){
+      const anchor=anchors[i];if(!anchor)continue;
+      const weight=gauss(i-y,sigma);
+      gain+=weight*anchor.gain;offset+=weight*anchor.offset;total+=weight;
+    }
+    row.quarterGain=gain/total;row.quarterOffset=offset/total;
+  }
+}
+function prepareSource(portrait,img,profileImage,backImage,quarterImage){
   const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
   const c=canvas.getContext('2d',{willReadFrequently:true});c.drawImage(img,0,0);
@@ -236,32 +330,58 @@ function prepareSource(portrait,img){
   }
   softenFields(front,back,rgba,w,h);
   const rear=rearStitchwork(rearTexture(rgba,w,h,tail),w,h,tail,portrait.key);
+  fitBack(backImage,rear,rgba,w,h);
+  const referenceOrigin=fitProfile(profileImage,rgba,front,back,w,h);
   const albedo=new Uint8Array(rgba),reverse=new Uint8Array(rear);
+  const flank=referenceOrigin===null?sideMaterial(rgba,w,h,tail,portrait.key,rear):new Uint8Array(profileImage.rgba);
+  if(referenceOrigin!==null)bleedEdges(flank,flank,profileImage.rgba,w,h);
   bleedEdges(albedo,reverse,rgba,w,h);
-  const tex=new Uint8Array(w*h*8);
-  // One RGBA texture backed by two stacked images permits the same UV and
-  // sampling path in the GPU and in the software z-buffer.
-  tex.set(albedo);tex.set(reverse,w*h*4);
-  return {key:portrait.key,w,h,rgba,front,back,tex,minX,maxX,minY,maxY,meshes:new Map()};
+  const hasQuarter=quarterImage?.w===w&&quarterImage.h===h;
+  const plane=w*h*4,tex=new Uint8Array(plane*4);
+  tex.set(albedo);tex.set(flank,plane);tex.set(reverse,plane*2);
+  if(hasQuarter){
+    const angled=new Uint8Array(quarterImage.rgba);
+    bleedEdges(angled,angled,quarterImage.rgba,w,h);tex.set(angled,plane*3);
+  }
+  // UV on a flank follows physical depth, from the back to the front. Facial
+  // pixels from the portrait should never wrap around a temple or an ear.
+  const rows=[];
+  for(let y=0;y<h;y++){
+    let left=w,right=0,frontDepth=-Infinity,backDepth=Infinity,diagonalLo=Infinity,diagonalHi=-Infinity;
+    for(let x=0;x<w;x++){
+      const i=y*w+x;if(rgba[i*4+3]<38)continue;
+      left=Math.min(left,x);right=Math.max(right,x);
+      frontDepth=Math.max(frontDepth,front[i]);backDepth=Math.min(backDepth,back[i]);
+      diagonalLo=Math.min(diagonalLo,x-front[i]);diagonalHi=Math.max(diagonalHi,x-back[i]);
+    }
+    const q=hasQuarter?intervals(quarterImage.rgba,w,y):[];
+    const qLo=q.length?q[0][0]:w/2,qHi=q.length?q.at(-1)[1]:w/2;
+    rows.push({left,right,frontDepth,backDepth,diagonalLo,diagonalHi,qLo,qHi});
+  }
+  if(hasQuarter)registerQuarter(rows,minY,maxY);
+  const soleX=soleCenter(rgba,w,maxY,(minX+maxX)*.5);
+  return {key:portrait.key,w,h,rgba,front,back,tex,rows,hasQuarter,soleX,referenceOrigin,minX,maxX,minY,maxY,meshes:new Map()};
 }
 function loadModel(portrait){
   const key=portrait.key+'|'+portrait.url;
   if(!modelCache.has(key)){
-    const promise=new Promise((resolve,reject)=>{
+    const front=new Promise((resolve,reject)=>{
       const img=new Image();
-      img.onload=()=>{try{resolve(prepareSource(portrait,img));}catch(e){reject(e);}};
+      img.onload=()=>resolve(img);
       img.onerror=()=>reject(Error('Portrait was not loaded'));
       img.src=portrait.url;
     });
+    const promise=Promise.all([front,...['profiles','backs','quarter-left'].map(view=>roleReference(portrait.key,view))])
+      .then(([img,profile,back,quarter])=>prepareSource(portrait,img,profile,back,quarter));
     modelCache.set(key,promise);
     promise.catch(()=>modelCache.delete(key));
   }
   return modelCache.get(key);
 }
-const stride=7;
+const stride=14;
 function surfaceMesh(m,step){
   if(m.meshes.has(step))return m.meshes.get(step);
-  const {w,h,front,back,rgba}=m,height=Math.max(1,m.maxY-m.minY),ox=(m.minX+m.maxX)*.5;
+  const {w,h,front,back,rgba}=m,height=Math.max(1,m.maxY-m.minY),ox=m.soleX;
   const vertices=[],indices=[],pairs=new Map();
   const indexAt=(x,y)=>clamp(Math.round(y),0,h-1)*w+clamp(Math.round(x),0,w-1);
   const alpha=(x,y)=>rgba[indexAt(x,y)*4+3];
@@ -284,11 +404,26 @@ function surfaceMesh(m,step){
       const dx=(at(ix+1,iy)-at(ix-1,iy))*.5,dy=(at(ix,iy+1)-at(ix,iy-1))*.5;
       const inv=(reverse?-1:1)/Math.hypot(dx,1,dy),nx=-dx*inv,ny=inv,nz=dy*inv;
       const lit=Math.max(0,-nx*.38+ny*.39+nz*.81);
-      const side=reverse?1:(.19*(1-Math.max(0,ny))**2);
-      const shade=reverse?.76+.26*lit:.89+.15*lit;
+      const shade=reverse?.84+.2*lit:.95+.075*lit;
+      const depth=f[i],row=m.rows[iy],reach=row.frontDepth-row.backDepth;
+      const sideU=m.referenceOrigin===null?clamp((depth-row.backDepth)/Math.max(reach,.01),0,1):
+        (depth+m.referenceOrigin+.5)/w;
+      const diagonal=x-depth;
+      const t=clamp((diagonal-row.diagonalLo)/Math.max(.01,row.diagonalHi-row.diagonalLo),0,1);
+      const exact=mix(row.qLo,row.qHi,t);
+      const registered=row.quarterGain===undefined?exact:diagonal*row.quarterGain+row.quarterOffset;
+      const quarterU=(mix(registered,exact,.14)+.5)/w;
+      const sideLo=((m.referenceOrigin??w*.5)+row.backDepth+.5)/w;
+      const sideHi=((m.referenceOrigin??w*.5)+row.frontDepth+.5)/w;
+      const rise=(m.maxY-y)/height;
+      // The reference illustrations are slightly elevated three-quarter views.
+      // Undo this projection when building relief, tapering to zero at the
+      // soles to keep both feet on the city surface.
+      const calibration=depth*.14*smooth(0,.065,rise)*smooth(0,.065,1-rise);
       pair.push(vertices.length/stride);
-      vertices.push((x-ox)/height,f[i]/height,(m.maxY-y)/height,
-        (x+.5)/w,(y+.5)/h,side,shade);
+      vertices.push((x-ox)/height,depth/height,rise+calibration/height,
+        (x+.5)/w,(y+.5)/h,quarterU,shade,sideU,
+        (row.left+.5)/w,(row.right+.5)/w,sideLo,sideHi,(row.qLo+.5)/w,(row.qHi+.5)/w);
     }
     pairs.set(key,pair);return pair;
   }
@@ -329,8 +464,70 @@ function surfaceMesh(m,step){
   m.meshes.set(step,mesh);return mesh;
 }
 
-const VERTEX='attribute vec3 p; attribute vec2 uv; attribute float rear, light; uniform vec4 axes; uniform vec2 extent; varying vec2 coord; varying float backMix,illum; void main(){float x=p.x*axes.x-p.y*axes.y; float h=p.x*axes.y+p.y*axes.x; float y=h*axes.z-p.z*axes.w; float depth=h*axes.w+p.z*axes.z; gl_Position=vec4(2.0*x/extent.x,1.0-2.0*(y+extent.y-.21)/extent.y,-.75*depth,1.0); coord=uv;backMix=rear;illum=light;}';
-const FRAGMENT='precision mediump float; uniform sampler2D skin; varying vec2 coord; varying float backMix,illum; void main(){vec4 a=texture2D(skin,vec2(coord.x,coord.y*.5));vec4 b=texture2D(skin,vec2(coord.x,.5+coord.y*.5));gl_FragColor=vec4(mix(a.rgb,b.rgb,backMix)*illum,1.0);}';
+// Project the studio view over each physical cross section. As a face turns,
+// a single coherent photograph covers its eyes, mouth and hands. Independent
+// normal-based patches used to split features where front and side poses differ.
+const VERTEX=`
+attribute vec3 p;
+attribute vec2 uv, quarterRange;
+attribute vec4 rows;
+attribute float quarterU, light, sideU;
+uniform vec4 axes;
+uniform vec2 extent;
+uniform float measured;
+varying vec4 texcoord;
+varying float illum;
+void main(){
+  float x=p.x*axes.x-p.y*axes.y;
+  float run=p.x*axes.y+p.y*axes.x;
+  float y=run*axes.z-p.z*axes.w;
+  float depth=run*axes.w+p.z*axes.z;
+  gl_Position=vec4(2.0*x/extent.x,1.0-2.0*(y+extent.y-.21)/extent.y,-.75*depth,1.0);
+  vec2 center=vec2(rows.x+rows.y,rows.z+rows.w)*.5;
+  vec2 span=vec2(rows.y-rows.x,rows.w-rows.z);
+  float physSide=mix(mix(rows.z,rows.w,sideU),sideU,measured);
+  float screen=(uv.x-center.x)*axes.x-(physSide-center.y)*axes.y;
+  float along=clamp(.5+screen/max(.0001,length(span*axes.xy)),0.0,1.0);
+  float front=mix(uv.x,mix(rows.x,rows.y,axes.x<0.0?1.0-along:along),abs(axes.y)*.87);
+  float lateral=axes.y<0.0?along:1.0-along;
+  float side=mix(sideU,mix(lateral,mix(rows.z,rows.w,lateral),measured),abs(axes.x)*.87);
+  float delta=abs(axes.x-axes.y)*.7071;
+  float diagonal=mix(quarterU,mix(quarterRange.x,quarterRange.y,along),delta*.87);
+  texcoord=vec4(front,side,diagonal,uv.y);illum=light;
+}`;
+const FRAGMENT=`
+precision mediump float;
+uniform sampler2D skin;
+uniform vec4 weights;
+varying vec4 texcoord;
+varying float illum;
+void main(){
+  float v=texcoord.w*.25;
+  vec3 colour=vec3(0.0);
+  if(weights.x>0.0)colour+=texture2D(skin,vec2(texcoord.x,v)).rgb*weights.x;
+  if(weights.y>0.0)colour+=texture2D(skin,vec2(texcoord.y,v+.25)).rgb*weights.y;
+  if(weights.z>0.0)colour+=texture2D(skin,vec2(texcoord.x,v+.50)).rgb*weights.z;
+  if(weights.w>0.0)colour+=texture2D(skin,vec2(texcoord.z,v+.75)).rgb*weights.w;
+  gl_FragColor=vec4(colour*illum,1.0);
+}`;
+// Independently painted eyes and fingers are never in exactly the same pose.
+// Hand over fine features as a complete picture; the low secondary weight
+// softens the colour change without exposing a second pair of eyes or hands.
+function handover(lo,hi,angle){
+  const u=smooth(lo,hi,angle);
+  return u<.5?u*.14:1-(1-u)*.14;
+}
+function viewWeights(co,si,quarter){
+  const angle=Math.acos(clamp(co,-1,1))*180/Math.PI;
+  if(angle>90){
+    const back=handover(124,141,angle);return [0,1-back,back,0];
+  }
+  if(quarter&&si>0){
+    const mid=handover(17,24,angle),side=handover(61,74,angle);
+    return [1-mid,side,0,mid-side];
+  }
+  const side=handover(52,70,angle);return [1-side,side,0,0];
+}
 let renderer;
 function gpuRenderer(){
   if(renderer!==undefined)return renderer;
@@ -347,7 +544,8 @@ function gpuRenderer(){
   gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)){renderer=null;return null;}
   const axes=gl.getUniformLocation(program,'axes'),extent=gl.getUniformLocation(program,'extent'),buffers=new WeakMap(),textures=new WeakMap();
-  const fields=[['p',3,0],['uv',2,3],['rear',1,5],['light',1,6]].map(([name,size,offset])=>[gl.getAttribLocation(program,name),size,offset]);
+  const weights=gl.getUniformLocation(program,'weights'),measured=gl.getUniformLocation(program,'measured');
+  const fields=[['p',3,0],['uv',2,3],['quarterU',1,5],['light',1,6],['sideU',1,7],['rows',4,8],['quarterRange',2,12]].map(([name,size,offset])=>[gl.getAttribLocation(program,name),size,offset]);
   surface.addEventListener('webglcontextlost',event=>{event.preventDefault();renderer=null;});
   surface.addEventListener('webglcontextrestored',()=>{renderer=undefined;});
   renderer={render(c,m,mesh,view){
@@ -359,7 +557,7 @@ function gpuRenderer(){
     let tex=textures.get(m);
     if(!tex){
       tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,m.w,m.h*2,0,gl.RGBA,gl.UNSIGNED_BYTE,m.tex);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,m.w,m.h*4,0,gl.RGBA,gl.UNSIGNED_BYTE,m.tex);
       for(const mode of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,mode,gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       textures.set(m,tex);
@@ -372,6 +570,7 @@ function gpuRenderer(){
     }else{gl.bindBuffer(gl.ARRAY_BUFFER,geo[0]);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geo[1]);}
     for(const [location,size,offset] of fields){gl.enableVertexAttribArray(location);gl.vertexAttribPointer(location,size,gl.FLOAT,false,stride*4,offset*4);}
     gl.uniform4f(axes,co,si,sy,sz);gl.uniform2f(extent,width,height);
+    gl.uniform4fv(weights,view.weights);gl.uniform1f(measured,m.referenceOrigin===null?0:1);
     gl.drawElements(gl.TRIANGLES,mesh.indices.length,gl.UNSIGNED_SHORT,0);
     c.drawImage(surface,0,0);return true;
   }};
@@ -379,15 +578,25 @@ function gpuRenderer(){
 }
 function softwareFrame(c,m,mesh,view){
   const {w,h,co,si,sy,sz,width,height}=view,verts=mesh.vertices,num=verts.length/stride;
-  const projected=new Float32Array(num*3),depth=new Float32Array(w*h);depth.fill(-Infinity);
+  const projected=new Float32Array(num*6),depth=new Float32Array(w*h);depth.fill(-Infinity);
   const out=c.createImageData(w,h),pixels=out.data,skin=m.tex,plane=m.w*m.h*4;
   for(let i=0;i<num;i++){
-    const j=i*stride,k=i*3,x=verts[j],y=verts[j+1],z=verts[j+2],run=x*si+y*co;
+    const j=i*stride,k=i*6,x=verts[j],y=verts[j+1],z=verts[j+2],run=x*si+y*co;
     projected[k]=((x*co-y*si)/width+.5)*w;projected[k+1]=((run*sy-z*sz+height-.21)/height)*h;
     projected[k+2]=run*sz+z*sy;
+    const u=verts[j+3],su=verts[j+7],lf=verts[j+8],rf=verts[j+9],ls=verts[j+10],rs=verts[j+11];
+    const physical=m.referenceOrigin===null?mix(ls,rs,su):su;
+    const screen=(u-(lf+rf)*.5)*co-(physical-(ls+rs)*.5)*si;
+    const along=clamp(.5+screen/Math.max(.0001,Math.hypot((rf-lf)*co,(rs-ls)*si)),0,1);
+    const lateral=si<0?along:1-along;
+    projected[k+3]=mix(u,mix(lf,rf,co<0?1-along:along),Math.abs(si)*.87);
+    projected[k+4]=mix(su,m.referenceOrigin===null?lateral:mix(ls,rs,lateral),Math.abs(co)*.87);
+    const ql=verts[j+12],qr=verts[j+13];
+    projected[k+5]=mix(verts[j+5],mix(ql,qr,along),Math.abs(co-si)*.7071*.87);
+
   }
   for(let idx=0;idx<mesh.indices.length;idx+=3){
-    const i=mesh.indices[idx],j=mesh.indices[idx+1],k=mesh.indices[idx+2],a=i*3,b=j*3,d=k*3;
+    const i=mesh.indices[idx],j=mesh.indices[idx+1],k=mesh.indices[idx+2],a=i*6,b=j*6,d=k*6;
     const ax=projected[a],ay=projected[a+1],bx=projected[b],by=projected[b+1],dx=projected[d],dy=projected[d+1];
     const ux=bx-ax,uy=by-ay,vx=dx-ax,vy=dy-ay,den=ux*vy-uy*vx;
     if(Math.abs(den)<.0025)continue;
@@ -399,17 +608,19 @@ function softwareFrame(c,m,mesh,view){
       if(u<-.00001||v<-.00001||s<-.00001)continue;
       const pi=y*w+x,z=projected[a+2]*s+projected[b+2]*u+projected[d+2]*v;
       if(z<=depth[pi])continue;depth[pi]=z;
-      const tu=clamp((verts[ia+3]*s+verts[ib+3]*u+verts[ic+3]*v)*m.w-.5,0,m.w-1);
       const tv=clamp((verts[ia+4]*s+verts[ib+4]*u+verts[ic+4]*v)*m.h-.5,0,m.h-1);
-      const tx=tu|0,ty=tv|0,orig=(ty*m.w+tx)*4,next=tx+1<m.w?4:0,below=ty+1<m.h?m.w*4:0;
-      const fu=tu-tx,fv=tv-ty,mixBack=verts[ia+5]*s+verts[ib+5]*u+verts[ic+5]*v;
+      const ty=tv|0,fv=tv-ty,below=ty+1<m.h?m.w*4:0;
       const light=verts[ia+6]*s+verts[ib+6]*u+verts[ic+6]*v,px=pi*4;
-      for(let channel=0;channel<3;channel++){
-        const f=orig+channel,r=f+plane;
-        const front=mix(mix(skin[f],skin[f+next],fu),mix(skin[f+below],skin[f+below+next],fu),fv);
-        const back=mix(mix(skin[r],skin[r+next],fu),mix(skin[r+below],skin[r+below+next],fu),fv);
-        pixels[px+channel]=mix(front,back,mixBack)*light;
+      let red=0,green=0,blue=0;
+      for(let material=0;material<4;material++){
+        const weight=view.weights[material];if(!weight)continue;
+        const field=material===1?4:material===3?5:3;
+        const tu=clamp((projected[a+field]*s+projected[b+field]*u+projected[d+field]*v)*m.w-.5,0,m.w-1);
+        const tx=tu|0,fu=tu-tx,next=tx+1<m.w?4:0,offset=material*plane+(ty*m.w+tx)*4;
+        const sample=f=>mix(mix(skin[f],skin[f+next],fu),mix(skin[f+below],skin[f+below+next],fu),fv);
+        red+=sample(offset)*weight;green+=sample(offset+1)*weight;blue+=sample(offset+2)*weight;
       }
+      pixels[px]=red*light;pixels[px+1]=green*light;pixels[px+2]=blue*light;
       pixels[px+3]=255;
     }
   }
@@ -421,7 +632,7 @@ function getFrame(m,cam,size){
   const samples=lod===6?60:lod===3?120:240;
   const yaw=Math.round(Math.atan2(cam.si,cam.co)*samples/TAU),pitch=Math.round(Math.atan2(cam.sy,cam.sz)*samples/TAU);
   const tier=[32,48,72,100,148,220,320,464,624].find(t=>t>=requested)||624;
-  const key=m.key+'/'+tier+'/'+yaw+'/'+pitch;
+  const key=[m.key,tier,lod,yaw,pitch].join('/');
   if(frameCache.has(key)){
     const frame=frameCache.get(key);frameCache.delete(key);frameCache.set(key,frame);return frame;
   }
@@ -429,7 +640,10 @@ function getFrame(m,cam,size){
   const width=.72,height=sz+.42,w=Math.ceil(tier*width),h=Math.ceil(tier*height);
   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
   const c=canvas.getContext('2d');if(!c)return;
-  const mesh=surfaceMesh(m,lod),view={co,si,sy,sz,width,height,w,h};
+  // The studio illustrations already include vertical foreshortening. Preserve
+  // the city's projected height and apply parallax to the local relief once.
+  const reliefPitch=sy*(.32+.34*sz*sz);
+  const mesh=surfaceMesh(m,lod),view={co,si,sy:reliefPitch,sz,width,height,w,h,weights:viewWeights(co,si,m.hasQuarter)};
   if(!gpuRenderer()?.render(c,m,mesh,view))softwareFrame(c,m,mesh,view);
   const frame={canvas,width,height,bytes:w*h*4,key};
   frameCache.set(key,frame);frameBytes+=frame.bytes;
@@ -448,7 +662,7 @@ export function mountRoleFigure(host,portrait,position,worldHeight,selected){
   host.setAttribute('data-character',portrait.key);
   const layer=svg('g',{}),ellipse=svg('ellipse',{fill:'#172936',stroke:selected?'#ffe5a7':portrait.light,'stroke-width':selected?1.5:.85});
   const shadow=svg('ellipse',{fill:'#061420',opacity:'.65','pointer-events':'none'});
-  const fallback=svg('image',{href:portrait.url,preserveAspectRatio:'none','pointer-events':'none','aria-hidden':'true'});
+  const fallback=svg('image',{href:portrait.url,preserveAspectRatio:'xMidYMax meet','pointer-events':'none','aria-hidden':'true'});
   const sprite=svg('foreignObject',{'pointer-events':'none','aria-hidden':'true'});
   const hit=svg('rect',{fill:'transparent','pointer-events':'all'});
   const canvas=document.createElementNS(XHTML,'canvas');canvas.style.cssText='display:block;width:100%;height:100%;pointer-events:none';
@@ -465,7 +679,7 @@ export function mountRoleFigure(host,portrait,position,worldHeight,selected){
     shadow.setAttribute('cx',size*.022);shadow.setAttribute('cy',size*.012);shadow.setAttribute('rx',horizontal*1.15);shadow.setAttribute('ry',vertical*1.08);
     // Keep source artwork visible during same-origin image decoding or if a
     // browser cannot provide a drawable canvas. The world footprint is stable.
-    const roughH=size*(cam.sz+.09);
+    const roughH=size*cam.sz;
     fallback.setAttribute('x',-size*.31);fallback.setAttribute('y',-roughH);fallback.setAttribute('width',size*.62);fallback.setAttribute('height',roughH);
     hit.setAttribute('x',-size*.26);hit.setAttribute('y',-roughH);hit.setAttribute('width',size*.52);hit.setAttribute('height',roughH+vertical);
     if(!model||!display)return;

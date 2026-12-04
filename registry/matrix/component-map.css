@@ -409,8 +409,9 @@
   font-weight:650;
 }
 .city-role-key>span:first-child,.city-role-key>img:first-child {
-  width:28px!important;
+  width:auto!important;
   height:33px!important;
+  aspect-ratio:135/183;
   object-fit:contain;
 }
 .city-jump {
@@ -462,7 +463,7 @@
 .map-dot,.map-diamond{display:inline-block;width:9px;height:9px;background:#ffd977;border:1px solid #776537}
 .map-dot{border-radius:50%}
 .map-diamond{transform:rotate(45deg);background:#ceafe6;border-color:#74568b}
-.map-character,.map-character .role-avatar{width:38px;height:46px}
+.map-character,.map-character .role-avatar{display:block;width:100%;height:100%}
 #matrix-map-object{width:min(30vw,330px)}
 @media(max-width:720px){
   #matrix-source-map .city-viewport{height:clamp(350px,56vh,560px)}
