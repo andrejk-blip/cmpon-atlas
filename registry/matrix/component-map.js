@@ -58,16 +58,17 @@ function matrixLoadMx(){
 function matrixMapSource(){
   if(!matrixMap.loading){
     matrixMap.loading=(async()=>{
-      const [book,graphics,controls,,catalogue]=await Promise.all([
-        import(new URL('architecture/source-book.js?v=city5',registry)),
-        import(new URL('architecture/source-scene.js?v=island1',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),matrixLoadMx(),
+      const [book,graphics,controls,records,,catalogue]=await Promise.all([
+        import(new URL('architecture/source-book.js?v=modules1',registry)),
+        import(new URL('architecture/source-scene.js?v=modules1',registry)),import(new URL('architecture/neoseoul/view-controls.js?v=life1',registry)),
+        import(new URL('architecture/neoseoul/records-inspector.js?v=modules1',registry)),matrixLoadMx(),
         architectureCatalogue || fetch(new URL('architecture/model.json',registry)).then(r=>{if(!r.ok)throw Error('Недоступен каталог компонентов');return r.json();})
       ]);
       const xml=await book.diagrams();
       const diagram=Array.from(xml.querySelectorAll('diagram')).find(page=>page.getAttribute('id')===book.MAIN);
       if(!diagram)throw Error('В книге отсутствует компонентный лист');
       matrixMap.sheet=book.readSheet(diagram,book.MAIN,catalogue);
-      matrixMap.source=book;matrixMap.controls=controls;
+      matrixMap.source=book;matrixMap.controls=controls;matrixMap.records=records;
       matrixMap.catalogue=new Map(catalogue.nodes.map(n=>[n.id,n]));
       return graphics.SourceScene;
     })().catch(error=>{matrixMap.loading=null;throw error;});
@@ -138,7 +139,7 @@ function matrixMapDetails(p,selected){
   }
   const parts=[];
   if(module && data.components[module]){
-    parts.push('<section class="detail">'+(node?'<p class="map-source-path">'+esc(node.path)+'</p>':'')+componentDetail(module,p.role)+
+    parts.push('<section class="detail">'+(node?'<p class="map-source-path">'+esc(node.path)+'</p>':'')+componentDetail(module,p.role,node?{title:source.placeName(node),link:geometryLink(node.id,'roles')}:null)+
       (!node?'<p class="small">Самостоятельное размещение для этого модуля на основном листе не указано.</p>':'')+'</section>');
   }else if(node){
     const roles=matrixActorRoles(node);
@@ -194,9 +195,10 @@ function matrixDrawAvatar(root,project){
   const portrait=matrixMap.portrait;
   if(!portrait)return;
   const n=portrait.node,[x,y]=project([n.x+n.w*.72,n.y+n.h*.42],22);
-  portrait.element.setAttribute('x',x-19);
+  portrait.element.removeAttribute('transform');portrait.element.setAttribute('x',x-19);
   portrait.element.setAttribute('y',y-41);
   root.append(portrait.element);
+  return {element:portrait.element,world:[n.x+n.w*.72,n.y+n.h*.42],z:22,at:[x,y]};
 }
 function matrixSelectCell(id,focus=false){
   const p=matrixMap.params,n=matrixMap.sheet.byId.get(id);
@@ -302,6 +304,7 @@ async function mountMatrixMap(p){
   zones.innerHTML=options([['','Весь лист'],...sheet.frames.map(n=>[n.id,source.placeName(n)])],region?.id);
   zones.onchange=()=>change({zone:zones.value,area:'',cell:'',component:'',external:''});
   const panel=document.getElementById('city-inspector');panel.innerHTML=matrixMapDetails(p,selected);
+  if(node)matrixMap.records.mountRecordInspector(panel.querySelector('section')||panel,node,()=>scene.invalidate());
   panel.addEventListener('click',event=>{
     const link=event.target.closest('a[data-focus-flow]');
     if(link&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey)matrixMap.focusKey=link.hash;

@@ -1,9 +1,11 @@
 import {writeCityTip,bindCityScreen,updateMotionControl} from './neoseoul/view-controls.js?v=life1';
 import {$,el,act,anchor,dot,icons,types,normalize,takeDialog,selectOptions,fetchJSON} from './common.js?v=city5';
-import {MAIN,OCT,readSheet,diagrams,placeName,bindOccurrence,terminals,edgeDirection} from './source-book.js?v=city5';
-import {SourceScene} from './source-scene.js?v=island1';
-import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=island1';
-import {showSources} from './sources.js?v=source4';
+import {MAIN,OCT,readSheet,diagrams,placeName,bindOccurrence,terminals,edgeDirection} from './source-book.js?v=modules1';
+import {SourceScene} from './source-scene.js?v=modules1';
+import {cityAppearance,landmarks,miniature} from './neoseoul/guide.js?v=modules1';
+import {mountRecordInspector} from './neoseoul/records-inspector.js?v=modules1';
+import {DATA_SWITCH_ID} from './neoseoul/network-models.js?v=modules1';
+import {showSources} from './sources.js?v=modules1';
 import {editor,localCopy,validateModel} from './editor.js?v=source4';
 import {matrixURL,matrixPage,matrixDestination,currentProfiles,scenarioList} from './role-source.js?v=matrix1';
 const tabTitles={summary:'Обзор',flows:'Потоки',roles:'Роли',requirements:'Требования'};
@@ -21,6 +23,7 @@ const catalogueNode=()=>byId?.get(selected);
 const currentPlace=()=>sheet?.byId.get(cell);
 const currentEdge=()=>sheet?.edges.find(e=>e.id===cell);
 const groups=()=>new Map(model.groups.map(g=>[g.id,g]));
+function sheetName(id){const place=occurrences(id)[0];return place?.label||byId.get(id)?.short||id;}
 function matrixLink(node,r){return matrixPage('map',{component:node.module,role:r?.id});}
 const previousMatrixView=new URLSearchParams(location.search).get('matrix');
 function updateMatrixReturn(){
@@ -146,7 +149,7 @@ function choose(id,opt={}){
 function renderRoute(){
   $('route-strip').hidden=!activeRoute;$('step-nav').hidden=!activeRoute;const strip=$('route-strip');strip.replaceChildren();if(!activeRoute)return;
   const i=activeRoute.steps.indexOf(selected);$('prev').disabled=i<=0;$('next').disabled=i>=activeRoute.steps.length-1;$('step-count').textContent=(i+1)+' / '+activeRoute.steps.length;
-  for(const [j,id] of activeRoute.steps.entries()){const b=act((j+1)+'. '+byId.get(id).short,()=>choose(id,{keepRoute:true}));if(i===j)b.setAttribute('aria-current','step');strip.append(b);}
+  for(const [j,id] of activeRoute.steps.entries()){const b=act((j+1)+'. '+sheetName(id),()=>choose(id,{keepRoute:true}));if(i===j)b.setAttribute('aria-current','step');strip.append(b);}
 }
 function showTip(id,x,y){
   const tip=$('tip'),n=sheet?.byId.get(id),e=!n&&sheet?.edges.find(e=>e.id===id);
@@ -172,22 +175,25 @@ function overview(panel){
   const h=el('div',null,'inspect-head');h.append(el('div',sheet.oct?'Редакция от 9 октября':'Исходный лист','eyeline'),el('h2',sheet.system?'Граница ГИС ЦАП':sheet.title));
   const body=el('div',null,'panel-body');if(sheet.main){
     const city=view==='city'&&sheet.key===MAIN;
-    body.append(el('p',city?'Край острова проходит по границе ГИС ЦАП. Витрина НСУД стоит внутри, у правого края. За ним расположены внешние получатели.':'За левой границей расположены источники данных, сверху показаны участники и каналы доступа, справа получатели и внешние системы.'));
+    body.append(el('p',city?'Край острова обозначает границу ГИС ЦАП. Выберите объект, чтобы приблизиться к нему и посмотреть его связи.':'За левой границей расположены источники данных, сверху показаны участники и каналы доступа, справа получатели и внешние системы.'));
   }
   else body.append(el('p',sheets.find(s=>s.id===sheet.key)?.description||sheet.title));
   if(view==='city'&&sheet.key===MAIN){
     body.append(el('h3','Объекты на карте'));
-    const list=el('div',null,'city-landmarks');
-    for(const [id,title] of landmarks){
-      const place=sheet.byId.get(id)||occurrences(id)[0], look=cityAppearance(place);
+    const primary=el('div',null,'city-landmarks'),others=el('div',null,'city-landmarks');
+    for(const [index,id] of landmarks.entries()){
+      const place=sheet.byId.get(id),look=cityAppearance(place);
       if(!look)continue;
       const b=act('',()=>pickCell(place.id,{focus:true}));
       b.title='Приблизить · '+placeName(place);
-      b.append(miniature(look),el('span',title));list.append(b);
+      b.append(miniature(look),el('span',placeName(place)));
+      (index<4?primary:others).append(b);
     }
+    const more=el('details',null,'more-places');
+    more.append(el('summary','Другие объекты'),others);
     const airActions=el('div',null,'city-air-actions');
     airActions.append(act('Рассмотреть аэротакси',()=>scene.inspectAirTaxi(),'text-btn'),act('Рассмотреть преследователя',()=>scene.inspectAerialFigure(),'text-btn'));
-    body.append(list,airActions);
+    body.append(primary,more,airActions);
     const example=sheet.edges.find(e=>e.id==='rTouS9m5IaMMF5CkkM4Y-131');
     if(example)body.append(act('Проследить обмен ЕРН → Контур обработки',()=>{type='';scene.flowMode='focus';pickCell(example.id,{focus:true});},'text-btn'));
   }
@@ -224,9 +230,15 @@ function renderInspector(){
   if(tab==='summary'){
     const look=view==='city'&&sheet.key===MAIN&&cityAppearance(place);
     if(look){
-      const display=el('figure',null,'city-model'),caption=el('figcaption');
-      caption.append(el('strong',look.title));if(look.caption)caption.append(el('small',look.caption));
-      display.append(miniature(look),caption);content.append(display);
+      const display=el('figure',null,'city-model');
+      display.append(miniature(look));
+      if(look.caption){const caption=el('figcaption');caption.append(el('small',look.caption));display.append(caption);}
+      else display.classList.add('model-single');
+      content.append(display);
+      mountRecordInspector(content,place,()=>{
+        display.firstElementChild.replaceWith(miniature(look));
+        scene.invalidate();
+      });
     }
     if(place?.kind==='frame'){
       const inner=sheet.nodes.filter(t=>!t.caption&&t.kind!=='note'&&t.frames.at(-1)?.id===place.id);
@@ -236,12 +248,12 @@ function renderInspector(){
       content.append(el('p',shape,'source-note'));
     }
     if(n){
-      content.append(el('h3',place&&placeName(place)!==n.short?'Карточка СУТ · '+n.short:'Функции по карточке СУТ'),el('p',n.description));
+      content.append(el('h3','Функции по карточке СУТ'),el('p',n.description));
       if(n.features?.length){const list=el('ul');for(const f of n.features)list.append(el('li',f));content.append(list);}
     }
     if(place?.relatedModel&&byId.has(place.relatedModel)){
       const owner=byId.get(place.relatedModel);
-      content.append(el('h3','Связанный компонент СУТ'),act(owner.short,()=>choose(owner.id),'text-btn'));
+      content.append(el('h3','Связанный компонент СУТ'),act(sheetName(owner.id),()=>choose(owner.id),'text-btn'));
     }
     if(place){const other=selected?occurrences(selected).filter(t=>t.id!==place.id):[];
       if(other.length){const rows=el('div',null,'source-actions');content.append(el('h3','Другие вхождения этой карточки'));for(const t of other)rows.append(act(placeName(t)+' · '+t.path,()=>pickCell(t.id,{focus:true})));content.append(rows);}
@@ -253,7 +265,7 @@ function renderInspector(){
     for(const e of edges)items.append(linkRow(e));content.append(items);
     const extras=n?model.edges.filter(e=>!e.sourceCell&&(e.source===n.id||e.target===n.id)):[];
     if(extras.length){const details=el('details');details.append(el('summary','Дополнительные связи карточки · '+extras.length));
-      for(const e of extras){details.append(el('p',byId.get(e.source).short+' → '+byId.get(e.target).short+' · '+e.label,'source-note'));if(e.requirement)details.append(anchor('ДТ 2.7 · ФТ-'+e.requirement,'./cmpon.html#ft-'+encodeURIComponent(e.requirement)));}
+      for(const e of extras){details.append(el('p',sheetName(e.source)+' → '+sheetName(e.target)+' · '+e.label,'source-note'));if(e.requirement)details.append(anchor('ДТ 2.7 · ФТ-'+e.requirement,'./cmpon.html#ft-'+encodeURIComponent(e.requirement)));}
       content.append(details);}
   }else if(tab==='roles'){
     content.append(el('p','Полномочия относятся к компоненту «'+n.short+'».','source-note'));
@@ -303,7 +315,15 @@ function listItems(q){
   const terms=normalize(q).split(' ').filter(Boolean);
   const hits=sheet.nodes.filter(n=>!n.caption&&!n.attribute&&n.label&&(n.kind!=='note'||!sheet.main)).map(n=>({place:n,item:byId.get(n.model)}));
   if(sheet.key===MAIN)for(const item of model.nodes.filter(n=>!n.sourceCells.length))hits.push({item});
-  return hits.filter(({place:p,item:n})=>{const hay=normalize([p?.label,p?.path,n?.id,n?.short,n?.title,n?.description,...(n?.requirements||[]).map(x=>'ФТ '+x)].join(' '));return terms.every(t=>hay.includes(t));});
+  if(!terms.length)return hits;
+  const query=terms.join(' ');
+  return hits.map(hit=>{
+    const {place:p,item:n}=hit,title=normalize(p?.label||n?.short);
+    const alias=p?.id===DATA_SWITCH_ID?'адбд':'';
+    const rank=title===query||alias===query?0:title.startsWith(query)?1:terms.every(t=>title.includes(t))?2:3;
+    const hay=normalize([title,alias,p?.path,n?.id,n?.short,n?.title,n?.description,...(n?.requirements||[]).map(x=>'ФТ '+x)].join(' '));
+    return {hit,rank,matches:terms.every(t=>hay.includes(t))};
+  }).filter(x=>x.matches).sort((a,b)=>a.rank-b.rank).map(x=>x.hit);
 }
 function choice(hit,modal=false){
   const {place:p,item:n}=hit,b=act('',()=>{if(modal)$('modal').close();if(p)pickCell(p.id,{focus:true});else choose(n.id);},'list-entry');

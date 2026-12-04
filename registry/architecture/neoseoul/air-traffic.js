@@ -357,7 +357,7 @@ export function createAirTraffic(sheet) {
     const bodyLength=Math.max(11.6+16.8*Math.pow(Math.max(.01,k),.62),22*k);
     for(const [i,cab] of cabs.entries()){
       cab.scale=bounded(bodyLength,14,144)*cab.route.s.size/28;
-      cab.inView=(!quiet||i===0||i===3)&&visibleCorridor(cab.route,view,25*cab.scale);
+      cab.enabled=!quiet||i===0||i===3;cab.inView=cab.enabled&&visibleCorridor(cab.route,view,25*cab.scale);
       cab.root.setAttribute('opacity',quiet?'.32':i===0?'.88':'.98');
       draw(cab,view,clock);
     }
@@ -382,5 +382,10 @@ export function createAirTraffic(sheet) {
     const route=eligible[0]?.route||cabs.find(cab=>cab.visible)?.route||cabs.at(-1)?.route||flightPath(services.at(-1),box);
     return cruise(route,moment);
   }
-  return {mount,tick,inspectionPoint,get moving(){return active;}};
+  function reproject(cam,occluders,elapsedMs){
+    if(!view)return;advance(elapsedMs);Object.assign(view,cam,{fast:true,occluders});
+    const length=bounded(Math.max(11.6+16.8*Math.pow(Math.max(.01,cam.k),.62),22*cam.k),14,144);
+    for(const cab of cabs){cab.scale=length*cab.route.s.size/28;cab.inView=cab.enabled;draw(cab,view,clock);}
+  }
+  return {mount,tick,inspectionPoint,reproject,get moving(){return active;}};
 }

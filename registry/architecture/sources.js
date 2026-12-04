@@ -1,8 +1,8 @@
-import {attachSheetView} from './sheetview.js?v=2';
+import {attachSheetView} from './sheetview.js?v=modules1';
 import {$,el,act,anchor,takeDialog,fetchJSON,saveFile,selectOptions} from './common.js';
 const directory='./architecture/';
 let sheetsPromise;
-import {diagrams,MAIN,readSheet} from './source-book.js';
+import {diagrams,MAIN,readSheet} from './source-book.js?v=modules1';
 function downloadLink(label,file){const a=anchor(label,directory+file,'as-button');a.download=file;return a;}
 const engineeringFile='20261202_Компонентная_схема_ЦМПОН_АК_V2.drawio';
 async function downloadEngineering(){

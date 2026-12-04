@@ -2,20 +2,21 @@
 export const MAIN='URK8NZP98JunaqSbsnvq';
 export const OCT='october';
 const base=new URL('./',import.meta.url).href;
-const named={
-  'PB3Rh_WVXNg74qPb1PyF-19':['system','ГИС ЦАП'],
-  'MjGOwNdFPr1vsU2m5obp-28':['channel','Защищённый канал'],
-  'PB3Rh_WVXNg74qPb1PyF-16':['gateway','Шлюз с обезличиванием'],
-  'rTouS9m5IaMMF5CkkM4Y-133':['secure','Защищённый контур'],
-  'vn9TyxaR26JtDpLWQcsS-5':['open','СДР (открытый контур)'],
-  'rTouS9m5IaMMF5CkkM4Y-73':['group','СДР (защищённый контур)'],
-  'MjGOwNdFPr1vsU2m5obp-6':['group','Реестр адресов (ВСТЕ)'],
-  'PB3Rh_WVXNg74qPb1PyF-20':['group','Управление временным персоналом'],
-  'aW_HHuF0CIKw40iSz9X1-7':['group','Контур доступа респондента'],
-  'aW_HHuF0CIKw40iSz9X1-21':['group','Контур доступа сотрудника']
+// Draw.io sometimes stores the caption beside its frame. Resolve it in the current edition.
+const mainFrames={
+  'PB3Rh_WVXNg74qPb1PyF-19':['system','FktC71RaJukbrTjKr6hb-5'],
+  'MjGOwNdFPr1vsU2m5obp-28':['channel','TZLa1VwMtRhD4TXfVJar-9'],
+  'PB3Rh_WVXNg74qPb1PyF-16':['gateway','TZLa1VwMtRhD4TXfVJar-3'],
+  'rTouS9m5IaMMF5CkkM4Y-133':['secure','TZLa1VwMtRhD4TXfVJar-2'],
+  'vn9TyxaR26JtDpLWQcsS-5':['open','vn9TyxaR26JtDpLWQcsS-7'],
+  'rTouS9m5IaMMF5CkkM4Y-73':['group','rTouS9m5IaMMF5CkkM4Y-74'],
+  'MjGOwNdFPr1vsU2m5obp-6':['group','MjGOwNdFPr1vsU2m5obp-7'],
+  'PB3Rh_WVXNg74qPb1PyF-20':['group','KN3z0h4ec5h9agDNKDWo-9'],
+  'aW_HHuF0CIKw40iSz9X1-7':['group','aW_HHuF0CIKw40iSz9X1-16'],
+  'aW_HHuF0CIKw40iSz9X1-21':['group','aW_HHuF0CIKw40iSz9X1-24']
 };
-const captions=new Set(['FktC71RaJukbrTjKr6hb-5','TZLa1VwMtRhD4TXfVJar-2','TZLa1VwMtRhD4TXfVJar-3','TZLa1VwMtRhD4TXfVJar-9','vn9TyxaR26JtDpLWQcsS-7','rTouS9m5IaMMF5CkkM4Y-74','MjGOwNdFPr1vsU2m5obp-7','KN3z0h4ec5h9agDNKDWo-9','aW_HHuF0CIKw40iSz9X1-16','aW_HHuF0CIKw40iSz9X1-24','d18SSjL6e1AbpBjwYEWA-22']);
-const octLabels={'vn9TyxaR26JtDpLWQcsS-5':'СДР','rTouS9m5IaMMF5CkkM4Y-73':'СДР'};
+const assistantFigure='aaBTQh9b62-51BmfhF7l-3', assistantCaption='d18SSjL6e1AbpBjwYEWA-22';
+const captions=new Set([...Object.values(mainFrames).map(([,id])=>id),assistantCaption]);
 // These source objects have their own identity. The catalogue classifies their parent or related module.
 const contextualCells=new Set([
   'd18SSjL6e1AbpBjwYEWA-21','rTouS9m5IaMMF5CkkM4Y-75','rTouS9m5IaMMF5CkkM4Y-122',
@@ -43,7 +44,7 @@ export async function diagrams(edition='nov'){
 }
 const decode=document.createElement('textarea');
 function plain(v){
-  decode.innerHTML=String(v||'').replace(/<br\s*\/?>|<\/div>|<\/p>/gi,' ').replace(/<[^>]*>/g,'').replace(/</g,'&lt;');
+  decode.innerHTML=String(v||'').replace(/<br\s*\/?>|<\/div>|<\/p>|<\/li>/gi,' ').replace(/<[^>]*>/g,'').replace(/</g,'&lt;');
   return decode.value.replace(/\s+/g,' ').trim();
 }
 export const encloses=(a,b,tolerance=1.6)=>b.x>=a.x-tolerance&&b.y>=a.y-tolerance&&b.x+b.w<=a.x+a.w+tolerance&&b.y+b.h<=a.y+a.h+tolerance;
@@ -53,15 +54,15 @@ export function bounds(items){
   return {x,y,w:Math.max(...items.map(n=>n.x+n.w))-x,h:Math.max(...items.map(n=>n.y+n.h))-y};
 }
 const otherFrames={
- '_ZBSCBWDfJlvalZHNOhM-22':['system','ГИС ЦАП'],
- 'ajum7ukY71DjBSZwim_1-29':['secure','Закрытый контур ГИС ЦАП'],
- 'R1wWhXEqbFK4hrCTM6Rh-1':['system','ГИС ЦАП'],
- 'Ic3wPfjF5r38BBrWfj7d-3':['system','ГИС ЦАП'],
- '4HglvGLEnl1qdR0exg_b-2':['system','ГИС ЦАП'],
- 'H1p3uLOr2QdG8r2l-oLV-4':['system','ГИС ЦАП'],
- 'H1p3uLOr2QdG8r2l-oLV-5':['secure','Защищённый контур'],
- 'H1p3uLOr2QdG8r2l-oLV-3':['open','Открытый контур'],
- 'IRemty4To-c9dR15dhq1-238':['secure','Защищённый контур']
+  '_ZBSCBWDfJlvalZHNOhM-22':['system','weBSN423ED8wOZNe6TOM-1'],
+  'ajum7ukY71DjBSZwim_1-29':['secure','ajum7ukY71DjBSZwim_1-30'],
+  'R1wWhXEqbFK4hrCTM6Rh-1':['system'],
+  'Ic3wPfjF5r38BBrWfj7d-3':['system'],
+  '4HglvGLEnl1qdR0exg_b-2':['system'],
+  'H1p3uLOr2QdG8r2l-oLV-4':['system'],
+  'H1p3uLOr2QdG8r2l-oLV-5':['secure'],
+  'H1p3uLOr2QdG8r2l-oLV-3':['open'],
+  'IRemty4To-c9dR15dhq1-238':['secure']
 };
 export function readSheet(diagram,key,catalogue){
   const main=key===MAIN||key===OCT,oct=key===OCT;
@@ -76,6 +77,7 @@ export function readSheet(diagram,key,catalogue){
     new mxCodec(isolated).decode(isolated.documentElement,graph.getModel());
     graph.view.validate();
     const nodes=[],edges=[],edgeLabels=new Map(),types=new Map(),byId=new Map();
+    const frameIndex=main?mainFrames:otherFrames;
     const lookup=new Map(catalogue.nodes.flatMap(n=>n.sourceCells.map(id=>[id,n.id])));
     const edgeLookup=new Map(catalogue.edges.filter(e=>e.sourceCell).map(e=>[e.sourceCell,e]));
     for(const element of xmlModel.querySelectorAll('mxCell')){
@@ -98,8 +100,8 @@ export function readSheet(diagram,key,catalogue){
       const n={id,parent:cell.parent?.id,x:state.x,y:state.y,w:state.width,h:state.height,label,raw,model:!oct&&main?lookup.get(id):undefined,
         sourceShape:st.shape,fill:st.fillColor||'',stroke:st.strokeColor||'',dashed:!!Number(st.dashed)};
       bindOccurrence(n,n.model);
-      const tag=(main?named:otherFrames)[id];const shape=st.shape||'';
-      if(tag){n.kind='frame';n.frame=tag[0];n.label=oct&&octLabels[id]||tag[1];}
+      const tag=frameIndex[id];const shape=st.shape||'';
+      if(tag){n.kind='frame';n.frame=tag[0];}
       else if(/(?:^|;)group(?:;|$)/.test(raw)){n.kind='layout';}
       else if(/(?:^|;)text(?:;|$)|edgeLabel|strokeColor=none.*fillColor=none|fillColor=none;strokeColor=none/.test(raw)||!n.w||!n.h){n.kind='note';}
       else if(/actor|person/i.test(shape)||/shape=image;.*(?:account|person|people)/i.test(raw)){n.kind='actor';}
@@ -107,10 +109,14 @@ export function readSheet(diagram,key,catalogue){
       else if(shape==='note'||shape==='document'){n.kind='document';}
       else n.kind='node';
       n.externalColor=/#fad9d5|#ae4132/i.test(raw);
-      if(main&&id==='aaBTQh9b62-51BmfhF7l-3')n.label='ИИ-ассистент';
       n.caption=main&&captions.has(id);
       if(n.kind==='note'&&n.label.startsWith('+'))n.attribute=true;
       nodes.push(n);byId.set(id,n);
+    }
+    for(const n of nodes){
+      if(n.label)continue;
+      const captionId=frameIndex[n.id]?.[1]||(main&&n.id===assistantFigure?assistantCaption:null);
+      if(captionId)n.label=byId.get(captionId)?.label||'';
     }
     const legend=main?byId.get('TZLa1VwMtRhD4TXfVJar-15'):nodes.find(n=>n.label==='Легенда'&&n.w>200&&n.h>100);
     const visible=nodes.filter(n=>n.kind!=='layout'&&(!legend||!encloses(legend,n))&&(!main||n.id!=='_KJ0TgdzHgzlE6GSRcm0-1'));
@@ -190,7 +196,7 @@ export function nativePlate(sheet){
       style=style.replace(/light-dark\((#[a-f0-9]+)\s*,\s*[^)]+\)/gi,'$1').replace(/(fillColor|strokeColor|fontColor)=default;?/g,'');
       style=style.replace(/shape=(cylinder3|umlActor|note|document)(?=;|$)/g,(_,name)=>'shape='+coreShape[name]);
       cell.setAttribute('style',style.replace(/html=1/g,'html=0'));
-      if(cell.hasAttribute('value'))cell.setAttribute('value',String(cell.getAttribute('value')).replace(/<br\s*\/?>|<\/div>|<\/p>/gi,'\n').split('\n').map(plain).join('\n').trim());
+      if(cell.hasAttribute('value'))cell.setAttribute('value',String(cell.getAttribute('value')).replace(/<br\s*\/?>|<\/div>|<\/p>|<\/li>/gi,'\n').split('\n').map(plain).join('\n').trim());
     }
     new mxCodec(isolated).decode(isolated.documentElement,graph.getModel());graph.view.validate();
     const r=graph.getGraphBounds(),drawing=graph.view.drawPane.cloneNode(true);

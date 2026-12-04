@@ -2,6 +2,9 @@ import {painter,material as M,color as C,cutPlan,ovalPlan} from './neoseoul-geom
 import {drawSdrSpire} from './neoseoul/sdr-spire.js?v=sky1';
 import {drawNsudComplex,NSUD_ID,NSUD_HEIGHT} from './neoseoul/nsud-complex.js?v=island1';
 
+import {recordProfile,drawRecords} from './neoseoul/records-complex.js?v=modules1';
+import {ADDRESS_ID,ADDRESS_HEIGHT,DATA_SWITCH_ID,DATA_SWITCH_HEIGHT,addressDistrictFootprint,drawAddressDistrict,drawDataSwitch} from './neoseoul/network-models.js?v=modules1';
+
 // A profile changes the depiction of one source occurrence. It never creates a selectable child.
 const profiles={
   publish:['station',41],process:['factory',56],ocr:['factory',48],intake:['factory',53],gate:['factory',46],
@@ -23,7 +26,7 @@ const names={
 };
 function sourceFunction(n){
   if(n.model)return n.model;
-  if(n.id==='aaBTQh9b62-51BmfhF7l-3'&&n.label==='ИИ-ассистент')return 'assistant';
+  if(n.id==='aaBTQh9b62-51BmfhF7l-3')return 'assistant';
   if(n.kind!=='node')return undefined;
   if(names[n.label])return names[n.label];
   if(/^ЛК на ЕПГУ(?: \(|$)/.test(n.label))return 'epgu';
@@ -34,6 +37,9 @@ function sourceFunction(n){
 export function buildingProfile(n){
   if(n.caption||!['node','store','actor'].includes(n.kind))return undefined;
   if(n.model==='nsud'&&n.id===NSUD_ID)return ['showcase',NSUD_HEIGHT];
+  if(n.id===DATA_SWITCH_ID)return ['data-switch',DATA_SWITCH_HEIGHT];
+  const records=recordProfile(n);
+  if(records)return records;
   const fn=sourceFunction(n);
   if(n.kind==='store')return profiles[fn]||profiles.warehouse;
   if(n.kind==='actor')return fn==='assistant'?profiles.assistant:undefined;
@@ -46,6 +52,13 @@ export const SDR_LANDMARK_HEIGHT=248;
 export function landmarkFootprint(n){
   const w=Math.min(95,n.w*.64),h=Math.min(50,n.h*.28);
   return {...n,x:n.x+n.w*.52-w/2,y:n.y+Math.min(6,n.h*.035),w,h};
+}
+
+export function frameBuilding(node){
+  if(node.kind!=='frame')return null;
+  if(node.id===SDR_LANDMARK_ID)return {profile:['spire',SDR_LANDMARK_HEIGHT],footprint:landmarkFootprint(node)};
+  if(node.id===ADDRESS_ID)return {profile:['address-district',ADDRESS_HEIGHT],footprint:addressDistrictFootprint(node)};
+  return null;
 }
 
 // A lamp lies on the painted part itself, so a response stays anchored during orbit.
@@ -517,9 +530,12 @@ function pavilion(p,top,hall){
   }
 }
 export function drawBuilding(group,n,profile,camera){
-  const [kind,top]=profile,fn=sourceFunction(n),p=painter(group,n,camera);
+  const [kind,top]=profile,fn=sourceFunction(n),p=camera.painter||painter(group,n,camera);
   group.setAttribute('data-building',kind);
   switch(kind){
+    case 'catalogue':case 'schedule':drawRecords(p,n,kind,camera.selected);break;
+    case 'address-district':drawAddressDistrict(p,top);break;
+    case 'data-switch':drawDataSwitch(p,top);break;
     case 'showcase':drawNsudComplex(p,top);break;
     case 'station':station(p,top);break;
     case 'factory':factory(p,top,fn==='gate');break;

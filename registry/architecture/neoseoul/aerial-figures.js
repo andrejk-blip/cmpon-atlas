@@ -339,5 +339,10 @@ export function createAerialFigures(sheet){
     // Place the eye cluster just off centre to leave the long trailing limbs in frame.
     return {...p,x:p.x-p.dx*9,y:p.y-p.dy*9};
   }
-  return {mount,tick,inspectionPoint,get moving(){return active;}};
+  function reproject(cam,occluders,elapsedMs){
+    if(!view)return;advance(elapsedMs);Object.assign(view,cam,{fast:true,occluders:screenOccluders(occluders)});
+    const scale=clamp(Math.max(.49+.26*Math.sqrt(Math.max(0,cam.k)),cam.k*.84),.5,4.4);
+    for(const f of figures){f.scale=scale*f.route.size;f.inView=f.enabled;drawFigure(f,box,view,clock);}
+  }
+  return {mount,tick,inspectionPoint,reproject,get moving(){return active;}};
 }

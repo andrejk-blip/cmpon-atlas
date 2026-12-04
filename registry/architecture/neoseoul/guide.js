@@ -1,39 +1,34 @@
-import {buildingProfile,drawBuilding,SDR_LANDMARK_ID,SDR_LANDMARK_HEIGHT,landmarkFootprint} from '../city-buildings.js?v=island1';
+import {buildingProfile,drawBuilding,frameBuilding,SDR_LANDMARK_ID} from '../city-buildings.js?v=modules1';
 import {NSUD_ID} from './nsud-complex.js?v=island1';
-import {characterFor} from './characters.js?v=neoseoul1';
+import {ADDRESS_ID,DATA_SWITCH_ID} from './network-models.js?v=modules1';
+import {characterFor,roleIllustration} from './characters.js?v=roles2';
 
-const names = {
-  station:'Вокзал', factory:'Завод', warehouse:'Склад', district:'Внешний мини-город',
-  spire:'Башня СДР', showcase:'Витрина НСУД', beacon:'Маяк ИИ-ассистента', highrise:'Аналитическая высотка',
-  watchtower:'Диспетчерская башня', studio:'Проектная мастерская', hall:'Здание личного кабинета', pavilion:'Павильон'
-};
 export const landmarks = [
-  [NSUD_ID,'Витрина НСУД'],
-  ['rTouS9m5IaMMF5CkkM4Y-73','Башня СДР'],
-  ['rTouS9m5IaMMF5CkkM4Y-110','Вокзал'],
-  ['process','Завод'],
-  ['warehouse','Склад'],
-  ['ern','Город ЕРН'],
-  ['aW_HHuF0CIKw40iSz9X1-27','Переписчик']
+  'd18SSjL6e1AbpBjwYEWA-23','HVFeYzdVxzm8WvUPpK7o-1',ADDRESS_ID,DATA_SWITCH_ID,
+  NSUD_ID,SDR_LANDMARK_ID,'rTouS9m5IaMMF5CkkM4Y-110','mSq8nM16Zi0HfZogZoU2-1',
+  'HVFeYzdVxzm8WvUPpK7o-10','rTouS9m5IaMMF5CkkM4Y-92','aW_HHuF0CIKw40iSz9X1-27'
 ];
+const captions={
+  catalogue:'В ячейках картотеки видны документы и справочники.',
+  schedule:'На табло видны сроки работ и отметки выполнения.',
+  'address-district':'Кубические кварталы перестраиваются внутри границы реестра.',
+  'data-switch':'Световые импульсы проходят от стоек к портам общей шины.',
+  showcase:'На фасаде сменяются графики. Нажмите на комплекс, чтобы увидеть вылет.'
+};
 
 export function cityAppearance(node) {
-  if (!node) return null;
+  if(!node)return null;
   const portrait=characterFor(node);
-  if (portrait) return {title:portrait.name, portrait, caption:'Персонаж «Облачного атласа»'};
-  const tower=node.id===SDR_LANDMARK_ID;
-  const profile=tower?['spire',SDR_LANDMARK_HEIGHT]:buildingProfile(node);
-  if (!profile || !names[profile[0]]) return null;
-  const captions={spire:'Башня защищённого контура СДР',showcase:'На фасаде сменяются иллюстративные графики. Нажмите на комплекс, чтобы увидеть вылет.',station:'Распространение данных',district:'Внешняя информационная система'};
-  return {title:names[profile[0]], caption:captions[profile[0]], profile, footprint:tower?landmarkFootprint(node):node};
+  if(portrait)return {title:node.label,portrait};
+  const frame=frameBuilding(node);
+  const profile=frame?.profile||buildingProfile(node);
+  if(!profile)return null;
+  return {title:node.label,caption:captions[profile[0]],profile,footprint:frame?.footprint||node};
 }
 
 // Use the very same geometry in the catalogue miniature and on the source sheet.
 export function miniature(look) {
-  if (look.portrait) {
-    const img=document.createElement('img');
-    img.src=look.portrait.url; img.alt=''; img.decoding='async'; return img;
-  }
+  if(look.portrait)return roleIllustration(look.portrait);
   const ns='http://www.w3.org/2000/svg';
   const svg=document.createElementNS(ns,'svg'),g=document.createElementNS(ns,'g');
   svg.append(g); svg.setAttribute('aria-hidden','true');

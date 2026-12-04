@@ -225,7 +225,15 @@ export function createNsudActivity(sheet){
     last=NaN;render(options.elapsedMs);
     active=!options.paused&&!options.reducedMotion&&(screens.length>0||watchSky);
   }
-  return {mount,tick(time){if(active)render(time);},
+  function reproject(cam,occluders,time){
+    if(!host||!n)return;view=cam;watchSky=true;host.removeAttribute('display');
+    covers=occluders.filter(o=>o.kind!=='showcase').concat([
+      campusCover(n,cam,.075,.105,.75,.602,5.6,50),
+      campusCover(n,cam,controlCenter.x-.084,controlCenter.y-.143,controlCenter.x+.084,controlCenter.y+.13,6,39.6),
+      campusCover(n,cam,.048,.684,.165,.946,17.2,22.7)]);
+    last=NaN;render(time);
+  }
+  return {mount,reproject,tick(time){if(active)render(time);},
     activate(time){epoch=time-(rotation-.72)*1000;last=NaN;},
     get moving(){return active;}};
 }

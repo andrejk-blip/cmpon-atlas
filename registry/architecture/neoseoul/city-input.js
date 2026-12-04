@@ -3,7 +3,7 @@ export function attachCityInput(scene){
   const svg=scene.svg, pointers=new Map();
   let drag=null,lastTap=null,hoverId='',hoverPoint=null,tipTimer=0,tipOpen=false;
   const local=e=>{const box=svg.getBoundingClientRect();return [e.clientX-box.left,e.clientY-box.top];};
-  const cellAt=e=>{const el=e.target.closest?.('[data-cell],[data-pick-owner]');return el?.getAttribute('data-cell')||el?.getAttribute('data-pick-owner')||'';};
+  const cellAt=e=>{const el=(e.target||e).closest?.('[data-cell],[data-pick-owner]');return el?.getAttribute('data-cell')||el?.getAttribute('data-pick-owner')||'';};
   const center=([a,b])=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
   const distance=([a,b])=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   function hideTip(){
@@ -25,7 +25,7 @@ export function attachCityInput(scene){
   }
   function finish(){
     const locked=document.pointerLockElement===svg, captured=[...pointers.keys()];
-    drag=null;pointers.clear();delete svg.dataset.gesture;
+    scene.applyOrbitInput();drag=null;pointers.clear();delete svg.dataset.gesture;
     for(const id of captured){if(svg.hasPointerCapture?.(id))svg.releasePointerCapture(id);}
     if(locked)document.exitPointerLock();
     scene.settleCamera();hideTip();
@@ -33,7 +33,7 @@ export function attachCityInput(scene){
   function rotate(dx,dy){
     if(!drag||!drag.orbit||(!dx&&!dy))return;
     if(!drag.moved&&Math.hypot(dx,dy)<.1)return;
-    drag.moved=true;scene.orbit(dx*.006,dy*.0042,drag.world,drag.anchor);
+    drag.moved=true;scene.queueOrbit(dx*.0047,dy*.0034,drag.world,drag.anchor);
   }
   function startLock(){
     if(!svg.requestPointerLock||document.pointerLockElement)return;
@@ -46,12 +46,12 @@ export function attachCityInput(scene){
     const cam=scene.cameraGeometry();if(!cam)return;
     if(pointers.has(e.pointerId))return;
     e.preventDefault();scene.stopFlight();hideTip();
-    const at=local(e);pointers.set(e.pointerId,at);
+    const target=scene.resolvePress(e);const at=local(e);pointers.set(e.pointerId,at);
     svg.focus({preventScroll:true});
     try{svg.setPointerCapture(e.pointerId);}catch{}
     if(pointers.size>1){if(drag)drag.moved=true;lastTap=null;return;}
     const orbit=e.button===2&&scene.view==='city';
-    drag={start:at,last:at,anchor:at,world:cam.unproject(at),cell:cellAt(e),
+    drag={start:at,last:at,anchor:at,world:cam.unproject(at),cell:cellAt(target),
       moved:false,orbit,pick:e.button===0,locked:false,button:e.button};
     svg.dataset.gesture=orbit?'orbit':'pan';
     if(orbit)startLock();

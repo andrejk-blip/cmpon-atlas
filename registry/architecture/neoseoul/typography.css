@@ -177,7 +177,7 @@
 }
 .arch-surface .tabs button[aria-pressed=true] { font-weight: 630; }
 .arch-surface .city-landmarks {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 84px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr));
   gap: .38rem;
   margin: .55rem 0 .8rem;
 }
@@ -205,20 +205,27 @@
   border-color: #b7ecec;
 }
 .arch-surface .city-landmarks > button:is(:hover, :focus-visible, :active) span { color: inherit; }
-.arch-surface .city-landmarks > button:first-child {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
-  justify-items: start;
-  text-align: start;
-  column-gap: .55rem;
-  padding: .24rem .65rem;
+.arch-surface .city-landmarks button { justify-content:center; padding:.4rem .42rem .5rem; gap:.3rem; }
+.arch-surface .city-landmarks button span { text-wrap:balance; }
+.arch-surface .city-landmarks button > svg { height:54px; }
+.arch-surface .panel-body:has(.city-landmarks) { container: place-library / inline-size; }
+@container place-library (max-width: 260px) {
+  .arch-surface .city-landmarks { grid-template-columns:1fr; }
+  .arch-surface .city-landmarks button {
+    display:grid;
+    grid-template-columns:minmax(40px, .53fr) minmax(0, 1fr);
+    gap:.4rem;
+    align-items:center;
+    padding:.3rem .48rem;
+    min-height:52px;
+    text-align:start;
+  }
+  .arch-surface .city-landmarks button > svg { height:42px; }
+  .arch-surface .city-landmarks button span { text-wrap:pretty; }
 }
-.arch-surface .city-landmarks > button:first-child span {
-  font: 600 .97rem/1.26 var(--city-title-type);
-  letter-spacing: -.012em;
-}
-.arch-surface .city-landmarks > button:first-child svg { height: 54px; }
+.arch-surface .more-places > summary { cursor:pointer; padding:.38rem 0; font-weight:600; }
+.arch-surface .city-model.model-single { justify-content:center; }
+.arch-surface .city-model.model-single > svg { width:80%; }
 #matrix-source-map .city-air-actions {
   display: flex;
   flex-wrap: wrap;
@@ -265,13 +272,4 @@
   #matrix-source-map .city-air-actions button,
   .arch-surface .panel-body .text-btn { min-height: 44px; }
 }
-@media (min-width: 650px) and (max-width: 1050px) {
-  .arch-surface .city-landmarks > button:first-child {
-    display: flex;
-    grid-column: auto;
-    text-align: center;
-    padding: .25rem .25rem .4rem;
-  }
-  .arch-surface .city-landmarks > button:first-child svg { height: 43px; }
-  .arch-surface .city-landmarks > button:first-child span { font: inherit; }
-}
+

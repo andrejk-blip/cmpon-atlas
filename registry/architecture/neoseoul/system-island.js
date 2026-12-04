@@ -26,7 +26,7 @@ const stone=[
 ];
 const metal=['#264451','#335965','#263e55','#405b6b'];
 
-function hullFor(s){
+export function islandHull(s){
   if(meshes.has(s))return meshes.get(s);
   const unit=Math.min(s.w,s.h),ring=[],faces=[],girders=[],motors=[];
   const corners=[[0,0],[1,0],[1,1],[0,1]];
@@ -206,9 +206,12 @@ function makeDeck(parent,s,cam,id,still,quiet,fast){
 
 export function drawSystemIsland(parent,system,cam,{elapsedMs=0,paused=false,reducedMotion=false,fastView=false,quiet=false}={}){
   if(!system||!(system.w>0&&system.h>0)||!cam||!(cam.k>0))return dormant;
-  const mesh=hullFor(system),screen=p=>cam.project(p,p[2]);
+  const mesh=islandHull(system),screen=p=>cam.project(p,p[2]);
   const top=mesh.corners.map(screen),below=mesh.corners.map(p=>cam.project(p,-mesh.unit*.34));
-  if(!visibleBox([...top,...below],cam.w,cam.h))return dormant;
+  if(!visibleBox([...top,...below],cam.w,cam.h)){
+    // Keep a light, world-anchored grid for an island entering the viewport during a drag.
+    return makeDeck(parent,system,cam,'system-island-'+(++sequence),{time:elapsedMs,frozen:true},quiet,true);
+  }
   const root=add(parent,'g',{'pointer-events':'none','aria-hidden':'true','data-city-island':'system'});
   const id='system-island-'+(++sequence),defs=add(root,'defs',{});
   const clip=add(defs,'clipPath',{id:id+'-skirt',clipPathUnits:'userSpaceOnUse'});
@@ -247,6 +250,6 @@ export function drawSystemIsland(parent,system,cam,{elapsedMs=0,paused=false,red
   ]){
     if(segments[name])add(hull,'path',{d:segments[name],fill:'none',stroke:color,'stroke-opacity':alpha,'stroke-width':width});
   }
-  if(!deckOnScreen(top,cam.w,cam.h))return dormant;
+  if(!deckOnScreen(top,cam.w,cam.h))return makeDeck(root,system,cam,id,{time:elapsedMs,frozen:true},quiet,true);
   return makeDeck(root,system,cam,id,{time:elapsedMs,frozen:paused||reducedMotion},quiet,fastView);
 }

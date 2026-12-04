@@ -10,7 +10,7 @@ function paint(c,fallback){
   if(!c)return fallback;if(c==='none')return 'none';const m=String(c).match(/#[a-f\d]{3,8}/i);return m?m[0]:fallback;
 }
 function content(cell){
-  const raw=(cell.getAttribute('value')||'').replace(/<br\s*\/?>|<\/div>|<\/p>/gi,'\n').replace(/<[^>]*>/g,'');
+  const raw=(cell.getAttribute('value')||'').replace(/<br\s*\/?>|<\/div>|<\/p>|<\/li>/gi,'\n').replace(/<[^>]*>/g,'');
   const box=el('textarea');box.innerHTML=raw.replace(/</g,'&lt;');return box.value.replace(/\u00a0/g,' ').trim();
 }
 function wrap(text,cap){
