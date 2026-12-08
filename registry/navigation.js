@@ -33,6 +33,7 @@ sidebar.innerHTML = `
         <li><a href="./cmpon.html" data-nav-page="cmpon"><i data-icon="map" aria-hidden="true"></i>Карта требований ЦМПОН</a></li>
         <li><a href="${home}#registry" data-view="registry"><i data-icon="list" aria-hidden="true"></i>Реестр</a></li>
         <li><a href="${home}#integrations" data-view="integrations"><i data-icon="layers" aria-hidden="true"></i>Таблицы интеграций</a></li>
+        <li><a href="./trace.html" data-nav-page="trace"><i data-icon="branch" aria-hidden="true"></i>Матрица трассировки</a></li>
         <li><a href="${home}#porting" data-view="porting"><i data-icon="branch" aria-hidden="true"></i>Портирование функций</a></li>
       </ul>
     </div>
@@ -65,7 +66,7 @@ function showBranch(open){
   branchButton.setAttribute('aria-label',(open?'Свернуть':'Развернуть')+' подразделы карты требований');
 }
 function routeIsChild(){
-  return page==='cmpon'||page==='registry'&&childRoutes.has(location.hash.slice(1).split('/')[0]);
+  return page==='cmpon'||page==='trace'||page==='registry'&&childRoutes.has(location.hash.slice(1).split('/')[0]);
 }
 let preferredOpen=true;
 try { preferredOpen=sessionStorage.getItem(preferenceKey)!=='false'; } catch { /* Storage is optional. */ }
