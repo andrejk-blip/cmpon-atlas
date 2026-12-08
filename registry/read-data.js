@@ -1,5 +1,5 @@
 (() => {
-  const files = {"cmpon27": "data/cmpon-dt-2.7-source.gz", "cmponTrace59": "data/cmpon-2.7-to-ftt-5.9.gz", "requirements": "data/requirements-8556e77f8a38.gz", "quality": "data/quality-b1c4a46a7c42.gz", "trace": "data/trace-8aedb0c3972a.gz"};
+  const files = {"trace3d": "data/trace-3d-b6604cd2e755db.json.gz", "cmpon27": "data/cmpon-dt-2.7-source.gz", "cmponTrace59": "data/cmpon-2.7-to-ftt-5.9.gz", "requirements": "data/requirements-8556e77f8a38.gz", "quality": "data/quality-b1c4a46a7c42.gz", "trace": "data/trace-8aedb0c3972a.gz"};
   const registryBase = new URL('.', document.currentScript.src);
   let fallback;
   async function inflate(bytes) {

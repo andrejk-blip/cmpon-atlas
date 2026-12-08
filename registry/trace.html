@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="styles.css?v=navhier1">
   <link rel="stylesheet" href="trace.css?v=3">
   <script defer src="read-data.js?v=5.9.5"></script>
-  <script defer src="navigation.js?v=trace1"></script>
+  <script defer src="navigation.js?v=trace3d-8a941bbfb7"></script>
   <link rel="stylesheet" href="uc-card.css?v=3">
   <script defer src="trace-sources.js?v=3"></script>
   <script defer src="uc-card.js?v=3"></script>
@@ -25,7 +25,7 @@
   <main class="trace-main" id="workspace" tabindex="-1">
     <header class="topbar"><div class="path"><button class="icon-btn mobile-toggle" id="mobileToggle" aria-label="Открыть меню" aria-controls="sidebar" aria-expanded="false"><i data-icon="menu"></i></button><span>ГИС ЦАП</span><i data-icon="chevron"></i><strong>Матрица трассировки</strong></div><a href="./index.html#registry" class="registry-link">Реестр ФТТ 5.9</a></header>
     <div class="trace-wrap">
-      <header class="trace-title"><div><h1>Матрица трассировки ЦМПОН</h1><p id="subtitle">Сценарии использования, требования и целевые процессы.</p></div><div class="trace-key"><span class="key-mark"></span>ФТТ 5.9</div></header>
+      <header class="trace-title"><div><h1>Матрица трассировки ЦМПОН</h1><p id="subtitle">Сценарии использования, требования и целевые процессы.</p></div><a class="registry-link" href="./trace-3d.html">3D-карта трассировки</a><div class="trace-key"><span class="key-mark"></span>ФТТ 5.9</div></header>
       <div id="notice" role="status">Загружаем связи…</div>
       <div id="trace-app" hidden>
         <div class="trace-bar"><div class="trace-modes" aria-label="Представление"><button id="mode-over" type="button" aria-pressed="true">Обзор матрицы</button><button id="mode-graph" type="button" aria-pressed="false">Схема связей</button><button id="mode-uml" type="button" aria-pressed="false">Диаграмма UML</button><button id="mode-card" type="button" aria-pressed="false">Карточка UC</button><button id="mode-coverage" type="button" aria-pressed="false" hidden>Полнота процессов</button></div><div class="trace-search"><label for="trace-query">Найти узел</label><input id="trace-query" type="search" placeholder="Код, название или роль" aria-controls="hits" autocomplete="off"></div></div>

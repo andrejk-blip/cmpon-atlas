@@ -34,6 +34,7 @@ sidebar.innerHTML = `
         <li><a href="${home}#registry" data-view="registry"><i data-icon="list" aria-hidden="true"></i>Реестр</a></li>
         <li><a href="${home}#integrations" data-view="integrations"><i data-icon="layers" aria-hidden="true"></i>Таблицы интеграций</a></li>
         <li><a href="./trace.html" data-nav-page="trace"><i data-icon="branch" aria-hidden="true"></i>Матрица трассировки</a></li>
+        <li><a href="./trace-3d.html" data-nav-page="trace3d"><i data-icon="branch" aria-hidden="true"></i>3D-карта трассировки</a></li>
         <li><a href="${home}#porting" data-view="porting"><i data-icon="branch" aria-hidden="true"></i>Портирование функций</a></li>
       </ul>
     </div>
