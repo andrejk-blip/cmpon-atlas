@@ -64,7 +64,7 @@
     m.append(svg('path',{d:type==='generalization'?'M1 1L11 6L1 11Z':'M1 1L10 6L1 11',fill:type==='generalization'?'white':'none',stroke:color,'stroke-width':1.4}));defs.append(m);
   }
   function refsFor(n,data) {
-    const index=new Map(data.nodes.map(x=>[x.id,x])), actors=new Map(), deps=[], related=[];
+    const index=new Map(data.nodes.map(x=>[x.id,x])), actors=new Map(), deps=[], related=[], parents=[], children=[], reused=[], usedBy=[];
     for(const e of data.edges){
       if(e.from!==n.id && e.to!==n.id)continue;
       const peer=index.get(e.from===n.id?e.to:e.from);
@@ -74,6 +74,11 @@
         if(e.note)actors.get(peer.id).notes.add(e.note);continue;
       }
       if(peer.type!=='uc')continue;
+      if(e.kind==='reuse'){(e.from===n.id?reused:usedBy).push(peer);continue;}
+      if(e.kind==='hierarchy'){
+        const targets=e.to===n.id?parents:children;
+        targets.push(peer);continue;
+      }
       const type=relationType(e.kind);if(!type)continue;
       const r={peer,e,type,outgoing:e.from===n.id};
       if(type==='related')related.push(r);else deps.push(r);
@@ -81,7 +86,8 @@
     const cmp=(a,b)=>getCode(a.peer).localeCompare(getCode(b.peer),'ru',{numeric:true});
     const result=[...actors.values()].map(a=>({...a,notes:[...a.notes]}));
     result.sort((a,b)=>Number(b.notes.some(t=>/основн|главн/iu.test(t)))-Number(a.notes.some(t=>/основн|главн/iu.test(t))) || getTitle(a.node).localeCompare(getTitle(b.node),'ru'));
-    return {actors:result, deps:deps.sort(cmp),related:related.sort(cmp)};
+    const byNumber=(a,b)=>getCode(a).localeCompare(getCode(b),'ru',{numeric:true});
+    return {actors:result, deps:deps.sort(cmp),related:related.sort(cmp),parents:parents.sort(byNumber),children:children.sort(byNumber),reused:reused.sort(byNumber),usedBy:usedBy.sort(byNumber)};
   }
   function box(g,x,y,w,h,title,external){
     g.append(svg('rect',{x,y,width:w,height:h,rx:3,fill:external?'#faf8fc':'#f6f8fc',stroke:palette.boundary,'stroke-width':1.3}));
@@ -158,7 +164,12 @@
     function draw(){
       container.replaceChildren();
       const head=create('div','section-head');
-      head.append(create('div','code',[getCode(n),n.uc].filter(Boolean).join(' · ')),create('h2','focus-heading',getTitle(n)));
+      if(refs.parents.length){
+        const trail=create('div','uml-parent');
+        trail.append(create('span','','Вложенная цель сценария'));
+        refs.parents.forEach(p=>trail.append(anchor(p)));head.append(trail);
+      }
+      head.append(create('div','code',[getCode(n),typeof n.uc==='string' && !n.uc.includes(',')?n.uc:''].filter(Boolean).join(' · ')),create('h2','focus-heading',getTitle(n)));
       container.append(head);
       const legend=create('div','uml-legend');
       for(const [cls,t] of [['','Ассоциация актора'],['inc','«include» — обязательное включение'],['ext','«extend» — условное расширение']]){
@@ -178,6 +189,17 @@
           const li=create('li');li.append(document.createTextNode(getCode(from)+' '+names[r.type]+' '+getCode(to)+(r.e.note?' — '+r.e.note+' ': ' ')),anchor(r.peer));ul.append(li);
         }
         d.append(s,ul);container.append(d);
+      }
+      if(refs.children.length){
+        const list=create('div','uml-links');list.append(create('h3','','Вложенные самостоятельные цели'));
+        for(const child of refs.children){const row=create('div');row.append(anchor(child));if(child.result)row.append(create('span','uml-note',child.result));list.append(row);}
+        container.append(list);
+      }
+      for(const [title,goals] of [['Повторно используемые цели',refs.reused],['Используется в целях',refs.usedBy]]){
+        if(!goals.length)continue;
+        const list=create('div','uml-links');list.append(create('h3','',title));
+        for(const target of goals){const row=create('div');row.append(anchor(target),create('span','uml-note',component(target)));list.append(row);}
+        container.append(list);
       }
       if(refs.related.length){
         const rel=create('div','uml-links');rel.append(create('h3','','Связанные цели'));

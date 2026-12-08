@@ -7,13 +7,14 @@
   <title>Матрица трассировки ЦМПОН · СУТ ГИС ЦАП</title>
   <link rel="icon" href="favicon.svg?v=sut2" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=navhier1">
-  <link rel="stylesheet" href="trace.css?v=1">
+  <link rel="stylesheet" href="trace.css?v=2">
   <script defer src="read-data.js?v=5.9.5"></script>
   <script defer src="navigation.js?v=trace1"></script>
-  <link rel="stylesheet" href="uc-card.css?v=1">
-  <script defer src="uc-card.js?v=1"></script>
-  <script defer src="uc-uml.js?v=1"></script>
-  <script defer src="trace.js?v=1"></script>
+  <link rel="stylesheet" href="uc-card.css?v=2">
+  <script defer src="uc-card.js?v=2"></script>
+  <script defer src="uc-uml.js?v=2"></script>
+  <script defer src="process-coverage.js?v=2"></script>
+  <script defer src="trace.js?v=2"></script>
 </head>
 <body data-sut-page="trace">
 <a class="skip" href="#workspace">К рабочей области</a>
@@ -26,10 +27,12 @@
       <header class="trace-title"><div><h1>Матрица трассировки ЦМПОН</h1><p id="subtitle">Сценарии использования, требования и целевые процессы.</p></div><div class="trace-key"><span class="key-mark"></span>ФТТ 5.9</div></header>
       <div id="notice" role="status">Загружаем связи…</div>
       <div id="trace-app" hidden>
-        <div class="trace-bar"><div class="trace-modes" aria-label="Представление"><button id="mode-over" type="button" aria-pressed="true">Обзор матрицы</button><button id="mode-graph" type="button" aria-pressed="false">Схема связей</button><button id="mode-uml" type="button" aria-pressed="false">Диаграмма UML</button><button id="mode-card" type="button" aria-pressed="false">Карточка UC</button></div><div class="trace-search"><label for="trace-query">Найти узел</label><input id="trace-query" type="search" placeholder="Код, название или роль" aria-controls="hits" autocomplete="off"></div></div>
+        <div class="trace-bar"><div class="trace-modes" aria-label="Представление"><button id="mode-over" type="button" aria-pressed="true">Обзор матрицы</button><button id="mode-graph" type="button" aria-pressed="false">Схема связей</button><button id="mode-uml" type="button" aria-pressed="false">Диаграмма UML</button><button id="mode-card" type="button" aria-pressed="false">Карточка UC</button><button id="mode-coverage" type="button" aria-pressed="false" hidden>Полнота процессов</button></div><div class="trace-search"><label for="trace-query">Найти узел</label><input id="trace-query" type="search" placeholder="Код, название или роль" aria-controls="hits" autocomplete="off"></div></div>
+        <aside id="alias-note" class="trace-panel alias-note" hidden aria-label="Прежний код сценария"></aside>
         <section id="hits" class="trace-panel" aria-label="Результаты поиска" hidden></section>
-        <section id="overview" class="trace-panel"><div class="section-head"><div class="title-line"><span class="head-mark"></span><h2>Покрытие сценариев</h2></div><p>Числа показывают, сколько разных объектов связано со сценариями ветви. Выберите ячейку, чтобы посмотреть связи.</p></div><div id="matrix" class="matrix-scroll"></div></section>
-        <div class="scenario-choice trace-panel" id="scenario-choice" hidden><label for="scenario-picker">Сценарий использования</label><select id="scenario-picker"></select></div>
+        <section id="overview" class="trace-panel"><div class="section-head"><div class="title-line"><span class="head-mark"></span><h2>Покрытие сценариев</h2></div><p>Выберите цель, чтобы увидеть результат, вложенные цели и шаги. Числа в матрице показывают количество связанных объектов.</p><div id="view-scope" class="scope-switch" role="group" aria-label="Группировка матрицы"></div></div><div id="matrix" class="matrix-scroll"></div></section>
+        <div class="scenario-choice trace-panel" id="scenario-choice" hidden><label for="scenario-picker">Сценарий использования</label><select id="scenario-picker"></select><a id="case-coverage" class="origin-link" hidden>Проверка по процессам</a></div>
+        <section id="coverage" aria-label="Полнота процессов" hidden></section>
         <section id="uml" class="trace-panel" aria-label="Диаграмма вариантов использования" hidden></section>
         <section id="case-card" aria-label="Табличная карточка сценария" hidden></section>
         <section id="focus" hidden>
