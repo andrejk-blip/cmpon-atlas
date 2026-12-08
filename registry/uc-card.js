@@ -303,6 +303,11 @@
     row(main.body, 'Код', node.code || node.id);
     row(main.body, 'Название', node.title);
     row(main.body, 'Компонент', node.component);
+    if(window.AKSourceLinks){
+      const roles=window.AKSourceLinks.list(node.roleSources),schemes=window.AKSourceLinks.list(node.schemeSources);
+      if(roles)row(main.body,'Роль в матрице полномочий',roles);
+      if(schemes)row(main.body,'Схема и каталог процесса To-Be',schemes);
+    }
     row(main.body, 'Модуль', node.module);
     row(main.body, 'Условие применения', node.condition);
     participantRows(main.body, node, direct, steps, adjacent);
@@ -313,6 +318,13 @@
     if (!steps.length) row(main.body, 'Уровень', node.level);
     if (parents.length) row(main.body, 'Родительская цель', linkedList(parents, peerName, focusUrl));
     if (children.length) row(main.body, 'Вложенные самостоятельные цели', linkedList(children, peerName, focusUrl));
+    const transfers = direct.filter(({ edge, peer }) => edge.kind === 'Передача результата' && peer.type === 'uc');
+    for (const [outgoing, caption] of [[true, 'Кому передаётся результат'], [false, 'Что поступает от других ролей']]) {
+      const entries = transfers.filter(({ edge }) => (edge.from === node.id) === outgoing);
+      if (entries.length) row(main.body, caption, linkedList(entries,
+        item => [item.peer.actor, peerName(item)].filter(Boolean).join(' · '),
+        focusUrl, item => item.edge.note));
+    }
     const relations = direct.filter(({ edge, peer }) => peer.type === 'uc' && Object.hasOwn(relationTitles, edge.kind));
     if (relations.length) row(main.body, 'Связи UML', linkedList(relations, item => {
       const label = relationTitles[item.edge.kind][item.edge.from === node.id ? 0 : 1];

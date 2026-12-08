@@ -54,13 +54,24 @@
   function render(container,data,goalId=''){
     container.replaceChildren();const allRows=data.coverage?.rows || [],index=new Map(data.nodes.map(n=>[n.id,n]));
     const goal=index.get(goalId),hasGoal=goal?.type==='uc';
-    if(goalId!==savedGoal){savedGoal=goalId;savedFilter='all';savedFlow='';}
-    const rows=hasGoal?allRows.filter(r=>r.goalKeys?.includes(goal.id) || r.workflowIds?.includes(goal.id)):allRows;
-    if(hasGoal){
-      const hint=create('aside','trace-panel alias-note');hint.append(create('b','','Проверка для цели'),cardLink(goal),document.createTextNode(' '+goal.title+' '));
-      const reset=create('a','','Снять фильтр по цели');reset.href='#coverage';hint.append(reset);container.append(hint);
+    const workflows=new Map((data.coverage?.workflows||[]).map(w=>[w.id,w.title||w.id]));
+    for(const entry of Object.values(data.redirects||{})){
+      if(entry.view==='coverage' && entry.workflowId && !workflows.has(entry.workflowId))workflows.set(entry.workflowId,entry.title || entry.workflowId);
     }
-    if(!rows.length){container.append(create('p','empty',hasGoal?'В проверке нет операций для этой цели или её маршрута.':'Оценки процессов отсутствуют.'));return;}
+    const archived=data.redirects?.[goalId],hasWorkflow=workflows.has(goalId) || allRows.some(r=>r.workflowIds?.includes(goalId));
+    const targets=(archived?.targets||[]).map(t=>typeof t==='string'?t:t.id).filter(k=>index.has(k));
+    if(goalId!==savedGoal){savedGoal=goalId;savedFilter='all';savedFlow='';}
+    const requestedIds=new Set([goalId,archived?.workflowId,...targets].filter(Boolean));
+    const rows=goalId?allRows.filter(r=>[...(r.goalKeys||[]),...(r.workflowIds||[])].some(id=>requestedIds.has(id))):allRows;
+    if(goalId){
+      const hint=create('aside','trace-panel alias-note');
+      if(hasGoal)hint.append(create('b','','Проверка для цели'),cardLink(goal),document.createTextNode(' '+goal.title+' '));
+      else if(hasWorkflow)hint.append(create('b','','Маршрут процесса'),document.createTextNode((workflows.get(goalId)||goalId)+' '));
+      else if(archived)hint.append(create('b','','Проверка по прежней цели'),document.createTextNode((archived.title||goalId)+' '));
+      else hint.append(create('b','','Запрошенная цель'),document.createTextNode(goalId+' '));
+      const reset=create('a','','Полная проверка процессов');reset.href='#coverage';hint.append(reset);container.append(hint);
+    }
+    if(!rows.length){container.append(create('p','empty',goalId?'В проверке нет операций для этой цели или её маршрута.':'Оценки процессов отсутствуют.'));return;}
     const flows=[...new Set(rows.map(r=>r.flow).filter(Boolean))];
     const priority=f=>f==='Выборочное обследование'?0:f.startsWith('Сплошное обследование')?1:2;
     flows.sort((a,b)=>priority(a)-priority(b)||a.localeCompare(b,'ru'));
@@ -76,7 +87,15 @@
       const opt=create('option','',title);opt.value=id;filter.append(opt);
     }filter.value=savedFilter;filterLabel.append(filter);filters.append(flowLabel,filterLabel);
     const metrics=create('div','coverage-metrics'),out=create('div','coverage-results');out.setAttribute('aria-live','polite');
-    main.append(intro,filters,metrics);container.append(main,out);
+    main.append(intro);
+    if(!goalId && workflows.size){
+      const nav=create('nav','workflow-chips');nav.setAttribute('aria-label','Сквозные маршруты процессов');nav.append(create('span','','Маршруты'));
+      for(const [id,title] of workflows){
+        const a=create('a','',title);a.href='#coverage&goal='+encodeURIComponent(id);nav.append(a);
+      }
+      main.append(nav);
+    }
+    main.append(filters,metrics);container.append(main,out);
     function refresh(){
       savedFlow=flow.value;savedFilter=filter.value;metrics.replaceChildren();out.replaceChildren();
       const scope=filtered(rows,savedFlow,'all'),visible=filtered(rows,savedFlow,savedFilter);
@@ -89,7 +108,7 @@
       for(const name of (savedFlow?[savedFlow]:flows)){
         const list=visible.filter(r=>r.flow===name);if(!list.length)continue;
         let dest=out, standalone=true;
-        if(!savedFlow && !hasGoal && visible.length>32){
+        if(!savedFlow && !goalId && visible.length>32){
           const section=create('details','trace-panel coverage-fold coverage-flow'),header=create('summary');
           header.append(create('span','coverage-flow-title',name));
           const parts=[list.length+' оп.'];

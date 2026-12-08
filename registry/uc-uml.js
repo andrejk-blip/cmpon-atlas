@@ -38,21 +38,27 @@
     const t=svg('text',{x,y,fill:color,'text-anchor':'middle','font-size':size,'font-weight':weight});
     lines.forEach((v,i)=>t.append(svg('tspan',{x,dy:i?lineHeight:0},v)));g.append(t);
   }
-  function ellipsePlan(n,x){
+  function ellipsePlan(n,x,nested=false){
     const lines=wrap(getTitle(n),204,14), codes=wrap(getCode(n),190,12);
-    return {n,x,rx:143,ry:Math.max(39,(lines.length*17+codes.length*15)/2+15),lines,codes,y:0};
+    return {n,x,nested,rx:143,ry:Math.max(39,(lines.length*17+codes.length*15+(nested?15:0))/2+15),lines,codes,y:0};
   }
   function ellipse(g,o,focus){
     const n=o.n, cont=focus?svg('g'):svg('a',{href:route(n),'aria-label':getCode(n)+' '+getTitle(n)});
     cont.append(svg('title',{},getCode(n)+' · '+getTitle(n)),svg('ellipse',{cx:o.x,cy:o.y,rx:o.rx,ry:o.ry,fill:focus?'#e7edf9':'#fff',stroke:focus?'#4963a2':'#788eae','stroke-width':focus?2.1:1.6}));
-    const total=o.codes.length*15+o.lines.length*17;
-    multi(cont,o.codes,o.x,o.y-total/2+12,12,700,'#36517d',15);
-    multi(cont,o.lines,o.x,o.y-total/2+o.codes.length*15+14,14,500,palette.ink,17);
+    cont.setAttribute('data-uc-id',n.id);
+    if(o.nested)cont.setAttribute('data-child-id',n.id);
+    const total=o.codes.length*15+o.lines.length*17+(o.nested?15:0),top=o.y-total/2;
+    if(o.nested)multi(cont,['Вложенная цель'],o.x,top+11,11,580,'#536782',15);
+    multi(cont,o.codes,o.x,top+(o.nested?15:0)+12,12,700,'#36517d',15);
+    multi(cont,o.lines,o.x,top+(o.nested?15:0)+o.codes.length*15+14,14,500,palette.ink,17);
     g.append(cont);
   }
   function actorPlan(a){return {...a,lines:wrap(getTitle(a.node),147,13),x:89,y:0};}
   function actor(g,a){
-    const x=a.x,y=a.y, n=a.node, cont=a.fallback?svg('g'):svg('a',{href:route(n,''),'aria-label':getTitle(n)});
+    const x=a.x,y=a.y,n=a.node;
+    const source=window.AKSourceLinks?.webUrl(n.roleSources?.find(r=>r.url)?.url || n.url);
+    const cont=a.fallback?svg('g'):svg('a',{href:source || route(n,''),'aria-label':getTitle(n)});
+    if(source){cont.setAttribute('target','_blank');cont.setAttribute('rel','noopener noreferrer');}
     cont.append(svg('title',{},[getTitle(n),...a.notes].join(' · ')));
     cont.append(svg('circle',{cx:x,cy:y-18,r:8,fill:'#fff',stroke:palette.ink,'stroke-width':2}));
     cont.append(svg('path',{d:'M'+x+' '+(y-10)+'v20 M'+(x-12)+' '+(y-2)+'H'+(x+12)+' M'+x+' '+(y+10)+'l-10 14 M'+x+' '+(y+10)+'l10 14',fill:'none',stroke:palette.ink,'stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round'}));
@@ -102,6 +108,7 @@
     const bend=sx+(ex-sx)*(.32+lane*.05);
     const color=palette[r.type]||palette.edge;
     const path=svg('path',{d:'M'+sx+' '+sy+' C'+bend+' '+sy+' '+bend+' '+ey+' '+ex+' '+ey,fill:'none',stroke:color,'stroke-width':'1.65'});
+    path.setAttribute('data-related-id',r.peer.id);
     if(r.type!=='generalization')path.setAttribute('stroke-dasharray','7 5');
     path.setAttribute(incoming?'marker-start':'marker-end','url(#ak-uml-'+r.type+')');
     path.append(svg('title',{},getCode(r.outgoing?focus.n:target.n)+' '+names[r.type]+' '+getCode(r.outgoing?target.n:focus.n)));
@@ -117,7 +124,7 @@
     const grouped=new Map();
     for(const r of dependencyRows){
       const label=component(r.peer);if(!grouped.has(label))grouped.set(label,[]);
-      grouped.get(label).push({...ellipsePlan(r.peer,842),r});
+      grouped.get(label).push({...ellipsePlan(r.peer,842,r.nested),r});
     }
     const base=component(n), same=grouped.get(base)||[]; grouped.delete(base);
     const roles=actorRows.map(actorPlan), roleH=a=>Math.max(88,62+a.lines.length*15);
@@ -137,7 +144,7 @@
       box(boundaries,635,nextY,367,y-nextY,name,true);nextY=y+15;
     }
     const targets=[...same,...others];
-    targets.forEach((o,i)=>branch(wires,labels,o,focus,o.r,i));
+    targets.forEach((o,i)=>{if(o.r.type!=='contained')branch(wires,labels,o,focus,o.r,i);});
     let roleY=(mainH-actorSpace)/2+45;
     roles.forEach(a=>{
       a.y=roleY;roleY+=roleH(a);
@@ -160,7 +167,13 @@
   function anchor(n){const l=create('a','',getCode(n)+' · '+getTitle(n));l.href=route(n);return l;}
   function render(container,n,data) {
     const refs=refsFor(n,data);
-    let actorPage=0,depPage=0;const step=4;
+    const childIds=new Set(refs.children.map(v=>v.id));
+    const nested=refs.children.flatMap(peer=>{
+      const links=refs.deps.filter(link=>link.peer.id===peer.id);
+      return links.length?links.map(r=>({...r,nested:true})):[{peer,type:'contained',nested:true}];
+    });
+    const relations=[...nested,...refs.deps.filter(r=>!childIds.has(r.peer.id))];
+    let actorPage=0,depPage=0;const step=4,relationLimit=Math.max(5,nested.length);
     function draw(){
       container.replaceChildren();
       const head=create('div','section-head');
@@ -170,16 +183,21 @@
         refs.parents.forEach(p=>trail.append(anchor(p)));head.append(trail);
       }
       head.append(create('div','code',[getCode(n),typeof n.uc==='string' && !n.uc.includes(',')?n.uc:''].filter(Boolean).join(' · ')),create('h2','focus-heading',getTitle(n)));
+      if(window.AKSourceLinks){const sources=window.AKSourceLinks.panel(n);if(sources)head.append(sources);}
       container.append(head);
       const legend=create('div','uml-legend');
-      for(const [cls,t] of [['','Ассоциация актора'],['inc','«include» — обязательное включение'],['ext','«extend» — условное расширение']]){
+      const items=[['','Ассоциация актора']];
+      if(refs.children.length)items.push(['nested','Вложенная цель в иерархии']);
+      if(refs.deps.some(e=>e.type==='include'))items.push(['inc','«include» — обязательное включение']);
+      if(refs.deps.some(e=>e.type==='extend'))items.push(['ext','«extend» — условное расширение']);
+      for(const [cls,t] of items){
         const v=create('span');v.append(create('i',cls),document.createTextNode(t));legend.append(v);
       }
       container.append(legend);
-      const visActors=refs.actors.slice(actorPage*step,(actorPage+1)*step), visDeps=refs.deps.slice(depPage*step,(depPage+1)*step);
+      const visActors=refs.actors.slice(actorPage*step,(actorPage+1)*step), visDeps=relations.slice(depPage*relationLimit,(depPage+1)*relationLimit);
       const wrap=create('div','uml-wrap');wrap.append(diagram(n,visActors,visDeps));container.append(wrap);
       pageBar(container,'Акторы',refs.actors.length,actorPage,step,p=>{actorPage=p;draw();});
-      pageBar(container,'Отношения UML',refs.deps.length,depPage,step,p=>{depPage=p;draw();});
+      pageBar(container,'Цели на диаграмме',relations.length,depPage,relationLimit,p=>{depPage=p;draw();});
       if(!refs.actors.length && n.actor){const text=create('p','uml-limit','Роль в реестре: '+n.actor);container.append(text);}
       if(refs.actors.length || refs.deps.length){
         const d=create('details','uml-notes'),s=create('summary','','Участники и основания связей'),ul=create('ul','uml-note');

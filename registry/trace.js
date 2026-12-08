@@ -25,7 +25,7 @@
   const ord = new Intl.Collator('ru', {numeric:true, sensitivity:'base'});
   const fmt = new Intl.NumberFormat('ru');
   const normal = value => String(value || '').toLocaleLowerCase('ru').replaceAll('ё','е').replaceAll('cmpon','цмпон').replace(/[‐‑–—]/g,'-');
-  let nodes, edges, index, adj, children, parents, roots, allTypes, selected, activeType, page, chosen, mode, queryLimit, activeResult, familyRows, graphData, scenarios, topGoals, scope, aliases, aliasWords, facets;
+  let nodes, edges, index, adj, children, parents, roots, allTypes, selected, activeType, page, chosen, mode, queryLimit, activeResult, familyRows, graphData, scenarios, topGoals, scope, aliases, aliasWords, facets, redirects;
   const branchCache = new Map(), openRows=new Set(), pageSize = 7;
 
   function typePill(type) {
@@ -71,6 +71,7 @@
   }
   function indexData(data) {
     graphData=data;
+    redirects=new Map(Object.entries(data.redirects||{}).map(([id,obj])=>[normal(id),{...obj,original:id}]));
     nodes = data.nodes;
     scenarios=nodes.filter(n=>n.type==='uc').sort(ordered);
     edges = data.edges;
@@ -228,14 +229,40 @@
     if(location.hash.slice(1)===hash){readRoute();return;}
     location.hash=hash;
   }
+  function redirectTargets(record){
+    if(!record)return [];
+    return (record.targets||[]).map(t=>({node:index.get(typeof t==='string'?t:t.id),reason:typeof t==='string'?'':t.reason})).filter(t=>t.node?.type==='uc');
+  }
+  function showChoices(panel,record,choices,desired){
+    panel.replaceChildren(el('h2','',record.title || 'Прежний сценарий'));
+    panel.append(el('p','',choices.length?'Содержание прежней карточки распределено между следующими сценариями. Выберите нужный результат.':'Для этой записи доступна общая проверка процессов.'));
+    const list=el('ul'),view=['uml','card'].includes(desired)?'&view='+desired:'';
+    for(const {node,reason} of choices){
+      const li=el('li'),a=el('a','',code(node)+' · '+summary(node));a.href='#node='+encodeURIComponent(node.id)+view;li.append(a);
+      if(reason || node.result)li.append(el('small','',reason || node.result));
+      list.append(li);
+    }
+    if(choices.length)panel.append(list);
+    const link=el('a','origin-link',choices.length?'Проверить связанные операции':'Открыть проверку процессов');
+    link.href=choices.length?'#coverage&goal='+encodeURIComponent(record.original):'#coverage';panel.append(link);
+  }
   function readRoute(){
     const p=new URLSearchParams(location.hash.slice(1)), original=p.get('node'), t=p.get('type') || '';
-    const matches=original && !index.has(original)?aliases.get(normal(original)):null;
-    const id=matches?.[0].owner.id || original;
-    aliasNotice(original,matches);
+    const rec=original && !index.has(original)?redirects.get(normal(original)):null,desired=p.get('view');
+    if(rec?.view==='coverage'){
+      const hash=rec.workflowId?'#coverage&goal='+encodeURIComponent(rec.workflowId):'#coverage';
+      history.replaceState(null,'',hash);readRoute();return;
+    }
+    const choices=redirectTargets(rec);
+    const needsChoice=!!rec && choices.length!==1;
+    const matches=original && !index.has(original) && !rec?aliases.get(normal(original)):null;
+    const id=choices.length===1?choices[0].node.id:matches?.[0].owner.id || original;
+    aliasNotice(original,matches || (choices.length===1?[{owner:choices[0].node}]:null));
     byId('trace-query').value='';byId('hits').hidden=true;
-    const desired=p.get('view'),coverageRequested=(p.has('coverage') || desired==='coverage') && !!graphData.coverage?.rows?.length;
-    mode=coverageRequested?'coverage':(id && index.get(id)?.type==='uc' && ['uml','card'].includes(desired)?desired:id?'graph':'overview');
+    const coverageRequested=(p.has('coverage') || desired==='coverage') && !!graphData.coverage?.rows?.length;
+    mode=needsChoice?'choices':coverageRequested?'coverage':(id && index.get(id)?.type==='uc' && ['uml','card'].includes(desired)?desired:id?'graph':'overview');
+    const oldPanel=byId('legacy-choices');oldPanel.hidden=mode!=='choices';
+    if(needsChoice)showChoices(oldPanel,rec,choices,desired);
     if(mode==='graph' && !index.has(id)){
       byId('notice').textContent='Узел по этой ссылке не найден. Выберите цель в матрице.';
       byId('notice').hidden=false;mode='overview';
@@ -329,7 +356,7 @@
     const cap=el('div','node-line');cap.append(typePill(n.type),el('span','code',code(n)));
     heading.replaceChildren(cap,el('h2','focus-heading',summary(n)));
     if(n.detail && n.detail!==n.title)heading.append(el('p','',n.detail));
-    const url=urlFor(n);if(url){const a=el('a','origin-link',n.type==='ftt'?'Открыть в реестре ФТТ 5.9':'Открыть источник');a.href=url;const actions=el('div','focus-actions');actions.append(a);heading.append(actions);}
+    const url=urlFor(n);if(url){const a=el('a','origin-link',n.type==='ftt'?'Открыть в реестре ФТТ 5.9':n.type==='actor'?'Открыть роль в матрице':n.type==='uc'?'Открыть строку на листе АК':'Открыть источник');a.href=url;const actions=el('div','focus-actions');actions.append(a);heading.append(actions);}
     if(n.type==='uc' && n.result){const result=el('p','goal-result');result.append(el('strong','','Результат. '),document.createTextNode(n.result));heading.append(result);}
     if(n.type==='step' && n.actor)heading.append(el('p','',n.actor));
     const owner=owningGoal(n.id);
@@ -343,6 +370,7 @@
       }
       heading.append(links);
     }
+    if(window.AKSourceLinks){const sources=window.AKSourceLinks.panel(n);if(sources)heading.append(sources);}
     showFamilies(n);
     let rels=relationsFor(n);
     if(activeType)rels=rels.filter(r=>activeType==='reuse'?edges[r.i].kind==='reuse':r.peer.type===activeType && !(activeType==='uc' && canExpand(n) && edges[r.i].kind==='reuse'));
@@ -440,7 +468,13 @@
       if(x.n.type==='uc' && [x.n.id,x.n.oldCode,sourceCode(x.n),x.n.code,...(aliasWords.get(x.n.id)||[])].some(v=>normal(v)===query))return -1;
       return x.a===query||x.c===query?0:x.a.startsWith(query)?1:x.b.startsWith(query)?2:3;
     }
-    hits.replaceChildren(el('h2','',results.length?'Найдено объектов: '+fmt.format(results.length):'Совпадений нет'));
+    const archived=[...redirects.values()].filter(r=>words.every(w=>normal((r.original||'')+' '+(r.title||'')).includes(w)));
+    const total=results.length+archived.length;
+    hits.replaceChildren(el('h2','',total?'Найдено объектов: '+fmt.format(total):'Совпадений нет'));
+    for(const r of archived.slice(0,6)){
+      const b=button('','result-row',()=>route(r.original,'',mode==='uml'?'uml':'card'));
+      b.append(el('span','code',r.original),el('span','',r.title||r.original),el('span','result-type',r.view==='coverage'?'Маршрут процесса':'Прежняя карточка'));hits.append(b);
+    }
     for(const {n} of results.slice(0,queryLimit)){
       const aliasMatch=aliases.get(query)?.[0]?.owner.id===n.id;
       const b=button('','result-row',()=>route(aliasMatch?query:n.id,'',n.type==='uc'?(mode==='uml'?'uml':'card'):''));b.append(el('span','code',[code(n),sourceCode(n)].filter(Boolean).join(' · ')),el('span','',summary(n)),el('span','result-type',typeInfo(n.type)[0]));hits.append(b);
@@ -448,7 +482,7 @@
     if(results.length>queryLimit) hits.append(button('Показать ещё','text-action hit-more',()=>{queryLimit+=25;search();}));
   }
   async function loadData(){
-    const r=await fetch('trace-data-706700a8788e.json.gz');if(!r.ok)throw Error('Не удалось загрузить матрицу.');
+    const r=await fetch('trace-data-088d6b85cea5.json.gz');if(!r.ok)throw Error('Не удалось загрузить матрицу.');
     const bytes=new Uint8Array(await r.arrayBuffer());
     if(bytes[0]!==31 || bytes[1]!==139)return JSON.parse(new TextDecoder().decode(bytes));
     if('DecompressionStream' in window){
