@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Функция схемы · ЦМПОН</title>
+<link rel="icon" href="favicon.svg"><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4ed;color:#172e32;font:16px/1.45 system-ui,sans-serif}main{max-width:1540px;margin:auto;padding:20px clamp(14px,4vw,70px)}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #becac3;padding-bottom:12px}a{color:#0e6466;text-underline-offset:3px}header a{text-decoration:none}small,#meta{font:600 .76rem/1.45 ui-monospace,monospace;letter-spacing:.03em;color:#476368}h1{font:500 clamp(23px,3vw,42px)/1.13 Georgia,serif;max-width:1100px;margin:.3em 0}#title{margin-bottom:20px}#title p{margin:5px 0}#tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}button,.catalogLink{font:inherit;background:#fcfcf7;border:1px solid #afbfb5;border-radius:20px;padding:6px 14px;cursor:pointer;text-decoration:none;color:#214548}button[aria-pressed=true]{background:#18494e;color:white}button:focus-visible,a:focus-visible{outline:3px solid #ee9f49;outline-offset:2px}svg{width:100%;height:clamp(345px,60vh,840px);display:block;background:#fff;border:1px solid #b8c5bd;border-radius:9px;touch-action:pan-y}svg text{font:11px system-ui,sans-serif;fill:#253d40}.sourceFigure{max-width:100%;height:auto;border:1px solid #becac3;margin-top:12px}.neighbors{display:flex;flex-wrap:wrap;gap:6px}.neighbors a{padding:4px 8px}#catalog{max-width:960px}#catalog h2{font-size:1.04em}#catalog ul{padding-left:1.2em}#catalog li{margin:.5em 0}#catalog details{margin-top:20px}[hidden]{display:none!important}@media(max-width:620px){main{padding:13px}header{font-size:.82rem}svg{height:51vh}#tools{font-size:.88rem}}
+</style></head>
+<body><main><header><a id="back" href="trace-3d.html#layer=akta">← Карта трассировок</a><small>ГИС ЦАП / ЦМПОН</small></header><section id="title"><p id="meta"></p><h1 id="fn">Загрузка функции…</h1><p id="context"></p></section><div id="tools" hidden><button id="focus">К функции</button><button id="all">Вся схема</button><button id="zoomIn" aria-label="Приблизить">＋</button><button id="zoomOut" aria-label="Отдалить">−</button></div><svg id="figure" role="img" aria-label="Фрагмент схемы с выделенной функцией" hidden></svg><section id="catalog"></section></main>
+<script>
+'use strict';
+(async()=>{
+ const $=id=>document.getElementById(id),q=new URLSearchParams(location.search),base='data/trace-20261211/',s=q.get('scheme'),f=q.get('function'),diagram=q.get('diagram'),element=q.get('element');
+ if(/^akta:\d+(\.\d+)+$/.test(q.get('from')||''))$('back').href='trace-3d.html#node='+encodeURIComponent(q.get('from'));
+ const r=await fetch(base+'functions.json');if(!r.ok)throw Error();const d=(await r.json())[diagram],node=d?.nodes.find(n=>n.id===element);
+ if(!node||s!==d.schema||node.name.match(/^\d+(?:\.\d+)*/)?.[0]!==f)throw Error();
+ const title=node.name.replace(/^\d+(?:\.\d+)*\.?\s*/,''), svg=$('figure'), panel=$('catalog');
+ $('meta').textContent=(d.catalog||d.source.startsWith('AS IS')?'AS IS':'BPMN TO BE')+'  /  '+s+'  /  '+f;
+ $('fn').textContent=title;$('context').textContent=d.title+' · '+d.source;document.title=s+' · '+f+' · '+title;
+ function html(tag,text,el){const v=document.createElement(tag);v.textContent=text;el.append(v);return v}
+ if(node.catalog){const a=html('a','Открыть функцию '+f+' в каталоге ↗',d.catalog?panel:$('tools'));a.className='catalogLink';a.href=node.catalog;a.target='_blank';a.rel='noopener'}
+ if(d.catalog){
+   if(node.image){const det=html('details','',panel);html('summary','Оригинал схемы · с. '+node.page,det);const image=new Image();image.src=base+node.image;image.alt='Исходная схема '+s+', страница '+node.page;image.className='sourceFigure';det.append(image)}
+   const peers=d.nodes.filter(n=>n!==node);if(peers.length){html('h2','Другие функции этой схемы на карте',panel);const ul=html('ul','',panel);for(const n of peers){const a=html('a',n.name,html('li','',ul)),next=new URLSearchParams(q);next.set('element',n.id);next.set('function',n.name.match(/^\d+(?:\.\d+)*/)[0]);a.href='?'+next}}return;
+ }
+ $('tools').hidden=false;svg.removeAttribute('hidden');
+ const ns='http://www.w3.org/2000/svg';function shape(tag,attrs={},parent=svg){const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);parent.append(el);return el}
+ function rect(box,attrs={}){return shape('rect',{x:box[0],y:box[1],width:box[2],height:box[3],...attrs})}
+ function text(x,y,txt,attrs={},host=svg){const el=shape('text',{x,y,...attrs},host);el.textContent=txt;return el}
+ const defs=shape('defs'),arrow=shape('marker',{id:'head',markerWidth:7,markerHeight:7,refX:6,refY:3.5,orient:'auto'},defs);shape('path',{d:'M0 0 L6 3.5 L0 7',fill:'none',stroke:'#697b7c'},arrow);
+ const elements=new Map(d.nodes.map(n=>[n.id,n]));
+ if(d.image){shape('image',{href:base+d.image,x:0,y:0,width:d.size[0],height:d.size[1]});}
+ else {
+  for(const l of d.lanes){const [x,y,w,h]=l.box;rect(l.box,{fill:'#f9fbfa',stroke:'#a4b9b8'});text(x+10,y+16,l.name)}
+  for(const [a,b,pts] of d.edges){if(!pts.length)continue;shape('polyline',{points:pts.map(p=>p.join(',')).join(' '),fill:'none',stroke:'#75898a','stroke-width':1.2,'marker-end':'url(#head)'})}
+  for(const n of d.nodes){
+   const [x,y,w,h]=n.box,selected=n.id===element,stroke=selected?'#087f85':'#789094',fill=selected?'#d9f3eb':'#f2f7f6';
+   if(n.kind==='event')shape('ellipse',{cx:x+w/2,cy:y+h/2,rx:w/2,ry:h/2,fill:'#f2f6de',stroke});
+   else if(n.kind==='gateway')shape('polygon',{points:[[x+w/2,y],[x+w,y+h/2],[x+w/2,y+h],[x,y+h/2]].map(p=>p.join(',')).join(' '),fill:'#fff2d6',stroke});
+   else rect(n.box,{rx:7,fill,stroke,'stroke-width':selected?2.8:1.25});
+   if(!n.name)continue;
+   const sourceTitle=shape('title');sourceTitle.textContent=n.name;
+   const m=n.name.match(/^(\d+(?:\.\d+)*)\.?\s/);
+   let host=svg;
+   if(m&&n.kind==='task'){const next=new URLSearchParams(q);next.set('function',m[1]);next.set('element',n.id);host=shape('a',{href:'?'+next,'aria-label':n.name});shape('rect',{x,y,width:w,height:h,fill:'transparent'},host);}
+   if(n.kind!=='task')continue;
+   const font=Math.min(11,Math.max(7,Math.sqrt((w-10)*(h-8)/(Math.max(1,n.name.length)*.64))));
+   const lines=[];let current='';const lim=Math.max(9,Math.floor((w-10)/(font*.56)));for(const wd of n.name.split(' ')){if(current&&(current+' '+wd).length>lim){lines.push(current);current=wd}else current+=(current?' ':'')+wd}if(current)lines.push(current);
+   const max=Math.max(1,Math.floor((h-4)/(font*1.12)));lines.slice(0,max).forEach((line,i)=>{const label=text(x+w/2,y+h/2+(i-(Math.min(max,lines.length)-1)/2)*font*1.12+font*.33,line+(i===max-1&&lines.length>max?'…':''),{'text-anchor':'middle'},host);label.style.fontSize=font+'px'});
+  }
+ }
+ const [x,y,w,h]=node.box;rect([x-5,y-5,w+10,h+10],{rx:6,fill:'none',stroke:'#d87921','stroke-width':d.image?6:2,'stroke-dasharray':d.image?'14 7':'5 3','pointer-events':'none'});
+ const boxes=d.image?[[0,0,...d.size]]:d.nodes.map(n=>n.box).concat((d.lanes||[]).map(l=>l.box));const minX=Math.min(...boxes.map(b=>b[0])),minY=Math.min(...boxes.map(b=>b[1])),maxX=Math.max(...boxes.map(b=>b[0]+b[2])),maxY=Math.max(...boxes.map(b=>b[1]+b[3]));
+ const full=[minX-15,minY-15,maxX-minX+30,maxY-minY+30];let view;
+ function setView(v,mode=''){view=v;svg.setAttribute('viewBox',v.join(' '));$('focus').setAttribute('aria-pressed',mode==='focus');$('all').setAttribute('aria-pressed',mode==='all')}
+ function center(){const fw=Math.max(w*3,d.image?500:300),fh=Math.max(h*3,d.image?290:175);setView([x+w/2-fw/2,y+h/2-fh/2,fw,fh],'focus')}
+ function zoom(k){const [a,b,c,e]=view;setView([a+c*(1-k)/2,b+e*(1-k)/2,c*k,e*k])}
+ $('focus').onclick=center;$('all').onclick=()=>setView(full,'all');$('zoomIn').onclick=()=>zoom(.77);$('zoomOut').onclick=()=>zoom(1.3);
+ center();
+})().catch(()=>{document.getElementById('fn').textContent='Функцию по этой ссылке открыть не удалось';document.getElementById('context').textContent='Откройте карточку юзкейса на карте и выберите схему.'});
+</script></body></html>
